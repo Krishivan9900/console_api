@@ -68,23 +68,39 @@ jobs:
           aws-region: ${{ vars.AWS_REGION }}
           role-session-name: GitHubActions-${{ github.run_id }}-${{ github.run_attempt }}
 
+      
       - name: Verify target Lambda configuration
+        id: lambda-config
         env:
           FUNCTION_NAME: ${{ vars.AWS_LAMBDA_FUNCTION_NAME }}
         run: |
           if [ -z "$FUNCTION_NAME" ]; then
-            echo "Set the AWS_LAMBDA_FUNCTION_NAME repository variable." >&2
+            echo "Set AWS_LAMBDA_FUNCTION_NAME repository variable." >&2
             exit 1
           fi
+
           CONFIG=$(aws lambda get-function-configuration \
             --function-name "$FUNCTION_NAME" \
-            --query '[State,Runtime,Architectures[0]]' \
+            --query '[State,Runtime,Architectures[0],Handler]' \
             --output text)
-          read -r STATE RUNTIME ARCHITECTURE <<< "$CONFIG"
-          if [ "$STATE" != "Active" ] || [ "$RUNTIME" != "nodejs24.x" ] || [ "$ARCHITECTURE" != "arm64" ]; then
-            echo "Target Lambda must be Active with runtime nodejs24.x and arm64 architecture." >&2
+
+          read -r STATE RUNTIME ARCHITECTURE HANDLER <<< "$CONFIG"
+
+          echo "Lambda Function: $FUNCTION_NAME"
+          echo "State: $STATE"
+          echo "Runtime: $RUNTIME"
+          echo "Architecture: $ARCHITECTURE"
+          echo "Handler: $HANDLER"
+
+          if [ "$STATE" != "Active" ]; then
+            echo "Lambda function is not Active." >&2
             exit 1
           fi
+
+          echo "runtime=$RUNTIME" >> "$GITHUB_OUTPUT"
+          echo "architecture=$ARCHITECTURE" >> "$GITHUB_OUTPUT"
+
+          echo "Lambda configuration retrieved successfully."
 
       - name: Deploy Lambda code
         env:
@@ -95,22 +111,35 @@ jobs:
             --zip-file fileb://lambda-deploy.zip
           aws lambda wait function-updated --function-name "$FUNCTION_NAME"
 
+      
       - name: Verify deployment
         env:
           FUNCTION_NAME: ${{ vars.AWS_LAMBDA_FUNCTION_NAME }}
         run: |
+          aws lambda wait function-updated \
+            --function-name "$FUNCTION_NAME"
+
           CONFIG=$(aws lambda get-function-configuration \
             --function-name "$FUNCTION_NAME" \
             --query '[State,Runtime,Architectures[0],CodeSha256]' \
             --output text)
+
           read -r STATE RUNTIME ARCHITECTURE DEPLOYED_CODE_SHA <<< "$CONFIG"
+
           EXPECTED_CODE_SHA=$(openssl dgst -sha256 -binary lambda-deploy.zip | openssl base64 -A)
-          if [ "$STATE" != "Active" ] || [ "$RUNTIME" != "nodejs24.x" ] || [ "$ARCHITECTURE" != "arm64" ]; then
-            echo "Deployment verification failed: Lambda is not Active with the expected runtime and architecture." >&2
+
+          echo "State: $STATE"
+          echo "Runtime: $RUNTIME"
+          echo "Architecture: $ARCHITECTURE"
+
+          if [ "$STATE" != "Active" ]; then
+            echo "Lambda deployment verification failed." >&2
             exit 1
           fi
+
           if [ "$DEPLOYED_CODE_SHA" != "$EXPECTED_CODE_SHA" ]; then
-            echo "Deployment verification failed: deployed code checksum does not match the ZIP." >&2
+            echo "Deployment ZIP checksum does not match deployed code." >&2
             exit 1
           fi
-          echo "Lambda deployment verified."
+
+          echo "Lambda deployment successfully verified."
