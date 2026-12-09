@@ -1,0 +1,149 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Console API on AWS Lambda with API Gateway and S3-backed contact imports
+
+Parameters:
+  ArtifactBucket:
+    Type: String
+    Description: S3 bucket containing lambda-deploy.zip
+  ArtifactKey:
+    Type: String
+    Description: Object key of lambda-deploy.zip in ArtifactBucket
+  AppConfigSecretArn:
+    Type: String
+    Description: ARN of a Secrets Manager secret containing the application's environment variables as a JSON object
+  VpcSubnetIds:
+    Type: String
+    Default: ''
+    Description: Optional comma-separated subnet IDs for private database or Redis access
+  VpcSecurityGroupIds:
+    Type: String
+    Default: ''
+    Description: Optional comma-separated security group IDs; required with VpcSubnetIds
+
+Conditions:
+  HasVpc: !And
+    - !Not [!Equals [!Ref VpcSubnetIds, '']]
+    - !Not [!Equals [!Ref VpcSecurityGroupIds, '']]
+
+Resources:
+  ContactImportBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      LifecycleConfiguration:
+        Rules:
+          - Id: ExpireContactImportFiles
+            Status: Enabled
+            Prefix: contact-imports/
+            ExpirationInDays: 30
+
+  LambdaExecutionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - !Sub arn:${AWS::Partition}:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+        - !If
+          - HasVpc
+          - !Sub arn:${AWS::Partition}:iam::aws:policy/service-role/AWSLambdaVPCAccessExecutionRole
+          - !Ref AWS::NoValue
+      Policies:
+        - PolicyName: ContactImportObjects
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action:
+                  - s3:GetObject
+                  - s3:PutObject
+                Resource: !Sub ${ContactImportBucket.Arn}/contact-imports/*
+        - PolicyName: ReadApplicationConfiguration
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: secretsmanager:GetSecretValue
+                Resource: !Ref AppConfigSecretArn
+
+  ApiFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      Runtime: nodejs24.x
+      Architectures:
+        - arm64
+      Handler: index.handler
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref ArtifactKey
+      Role: !GetAtt LambdaExecutionRole.Arn
+      MemorySize: 512
+      Timeout: 30
+      EphemeralStorage:
+        Size: 512
+      VpcConfig: !If
+        - HasVpc
+        - SubnetIds: !Split [',', !Ref VpcSubnetIds]
+          SecurityGroupIds: !Split [',', !Ref VpcSecurityGroupIds]
+        - !Ref AWS::NoValue
+      Environment:
+        Variables:
+          NODE_ENV: production
+          LAMBDA_MODE: 'true'
+          UPLOADS_BUCKET: !Ref ContactImportBucket
+          APP_CONFIG_SECRET_ARN: !Ref AppConfigSecretArn
+
+  HttpApi:
+    Type: AWS::ApiGatewayV2::Api
+    Properties:
+      Name: console-api
+      ProtocolType: HTTP
+
+  HttpApiIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref HttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !GetAtt ApiFunction.Arn
+      PayloadFormatVersion: '2.0'
+      TimeoutInMillis: 29000
+
+  HttpApiRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref HttpApi
+      RouteKey: '$default'
+      Target: !Sub integrations/${HttpApiIntegration}
+
+  HttpApiStage:
+    Type: AWS::ApiGatewayV2::Stage
+    Properties:
+      ApiId: !Ref HttpApi
+      StageName: '$default'
+      AutoDeploy: true
+
+  ApiGatewayInvokePermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref ApiFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${HttpApi}/*
+
+Outputs:
+  ApiUrl:
+    Description: HTTP API endpoint
+    Value: !Sub https://${HttpApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}/
+  ContactImportBucketName:
+    Value: !Ref ContactImportBucket

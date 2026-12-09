@@ -65,7 +65,7 @@ const createBaseApp = async (routes: RouteConfig[] = []): Promise<Application> =
     console.error('❌ Unable to connect to database');
     console.error(error);
 
-    process.exit(1);
+    throw error;
   }
 
   // Health route
@@ -99,7 +99,10 @@ const createBaseApp = async (routes: RouteConfig[] = []): Promise<Application> =
   app.use(errorHandler);
 
   // Start server
-  if (process.env.WORKER_MODE !== 'true') {
+  if (
+    process.env.WORKER_MODE !== 'true' &&
+    process.env.LAMBDA_MODE !== 'true'
+  ) {
     app.listen(PORT, () => {
       console.log(`🚀 Server is running on port ${PORT}`);
       console.log(`📦 Environment: ${process.env.NODE_ENV || 'development'}`);

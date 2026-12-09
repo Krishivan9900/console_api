@@ -1,6 +1,8 @@
 node_modules/
 dist/
 build/
+lambda-deploy.zip
+.aws-sam/
 .env
 .env.*
 !.env.example

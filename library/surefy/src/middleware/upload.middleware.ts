@@ -1,13 +1,16 @@
 import multer from 'multer';
 import * as path from 'path';
 import * as fs from 'fs';
-import { Request } from 'express';
+import * as os from 'os';
+import { NextFunction, Request, RequestHandler, Response } from 'express';
 import HTTP400Error from '@surefy/exceptions/HTTP400Error';
 
 // Configure storage for file uploads
 const storage = multer.diskStorage({
   destination: (req: Request, file: any, cb: any) => {
-    const uploadDir = path.join(process.cwd(), 'uploads', 'temp');
+    const uploadDir = process.env.LAMBDA_MODE === 'true'
+      ? path.join(os.tmpdir(), 'console-api', 'uploads', 'temp')
+      : path.join(process.cwd(), 'uploads', 'temp');
 
     // Create directory if it doesn't exist
     if (!fs.existsSync(uploadDir)) {
@@ -89,7 +92,30 @@ const uploadMedia = multer({
   },
 });
 
+function withTemporaryFileCleanup(upload: RequestHandler): RequestHandler {
+  return (req: Request, res: Response, next: NextFunction) => {
+    upload(req, res, (error: Error | string | undefined) => {
+      res.once('finish', () => {
+        const files = [
+          ...(req.file ? [req.file] : []),
+          ...(Array.isArray(req.files) ? req.files : []),
+        ];
+
+        for (const file of files) {
+          fs.promises.unlink(file.path).catch((cleanupError: NodeJS.ErrnoException) => {
+            if (cleanupError.code !== 'ENOENT') {
+              console.error(`Unable to remove temporary upload ${file.path}:`, cleanupError);
+            }
+          });
+        }
+      });
+
+      next(error);
+    });
+  };
+}
+
 // Export middleware
-export const uploadXLSXMiddleware = uploadXLSX.single('file');
-export const uploadMediaMiddleware = uploadMedia.single('file');
-export const uploadMutipleMedia = uploadMedia.array('images')
+export const uploadXLSXMiddleware = withTemporaryFileCleanup(uploadXLSX.single('file'));
+export const uploadMediaMiddleware = withTemporaryFileCleanup(uploadMedia.single('file'));
+export const uploadMutipleMedia = withTemporaryFileCleanup(uploadMedia.array('images'));

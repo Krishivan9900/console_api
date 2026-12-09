@@ -9,11 +9,12 @@ dotenv.config({
 })
 
 
+const databaseUrl = process.env.DATABASE_URL || ''
+const requiresSsl = process.env.DATABASE_SSL === 'true' || /\.render\.com(?:[:/]|$)/i.test(databaseUrl)
+
 const connection: Knex.StaticConnectionConfig = {
-  connectionString: process.env.DATABASE_URL,
-  ssl: {
-    rejectUnauthorized: false,
-  },
+  connectionString: databaseUrl,
+  ...(requiresSsl ? { ssl: { rejectUnauthorized: false } } : {}),
 }
 
 const config: Record<string, Knex.Config> = {
