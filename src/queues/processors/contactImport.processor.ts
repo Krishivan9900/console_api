@@ -10,15 +10,24 @@ import ContactTagRelationModel from '@surefy/console/models/contactTagRelation.m
 import ContactTagModel from '@surefy/console/models/contactTag.model';
 import XLSXParserService from '@surefy/console/services/xlsxParser.service';
 import * as path from 'path';
+import * as fs from 'fs';
+import { downloadContactImportFile } from '../../app/services/contactImportFileStorage.service';
 import { normalizePhoneNumber } from "@surefy/console/utils"
 
 const BATCH_SIZE = 500; // Process 500 contacts at a time
 
 async function processContactImport(job: Job<ContactImportJobData>) {
-  const { jobId, userId, companyId, filePath, listName, options } = job.data;
-  console.log(`[Job ${jobId}] Processing contact import from file: ${filePath}`);
+  const { jobId, userId, companyId, filePath: storedFilePath, fileKey, originalFileName, listName, options } = job.data;
+  let filePath = storedFilePath;
+  let downloadedFilePath: string | undefined;
+  console.log(`[Job ${jobId}] Processing contact import from file: ${storedFilePath}`);
 
   try {
+    if (fileKey) {
+      downloadedFilePath = await downloadContactImportFile(fileKey);
+      filePath = downloadedFilePath;
+    }
+
     console.log(`[Job ${jobId}] Starting contact import processing`);
 
     // Update job status to processing
@@ -48,8 +57,8 @@ async function processContactImport(job: Job<ContactImportJobData>) {
       user_id: userId,
       company_id: companyId,
       name: listName,
-      file_name: path.basename(filePath),
-      file_path: filePath,
+      file_name: originalFileName || path.basename(filePath),
+      file_path: storedFilePath,
       file_headers: parseResult.headers,
       total_contacts: parseResult.contacts.length,
       valid_contacts: parseResult.valid,
@@ -291,6 +300,14 @@ async function processContactImport(job: Job<ContactImportJobData>) {
     await ImportJobModel.markAsFailed(jobId, error);
 
     throw error; // Re-throw to let BullMQ handle retry logic
+  } finally {
+    if (downloadedFilePath) {
+      await fs.promises.unlink(downloadedFilePath).catch((cleanupError: NodeJS.ErrnoException) => {
+        if (cleanupError.code !== 'ENOENT') {
+          console.error(`Unable to remove temporary contact import ${downloadedFilePath}:`, cleanupError);
+        }
+      });
+    }
   }
 }
 

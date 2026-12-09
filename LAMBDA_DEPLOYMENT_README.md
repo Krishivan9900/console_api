@@ -1,35 +1,57 @@
 # AWS Lambda deployment
 
-The Lambda handler runs the Express API behind API Gateway. It does not start
-the campaign scheduler or BullMQ workers; run those separately, and use
-EventBridge Scheduler or a dedicated worker for scheduled tasks.
+This package runs the Express API behind API Gateway. It does not start the
+campaign scheduler or BullMQ workers. Run workers separately with the same
+Redis URL and `UPLOADS_BUCKET`; grant the worker role `s3:GetObject` access to
+the contact-import prefix.
 
-## Build the deployment package
+## Build and upload
 
 Build on Linux ARM64 with Node.js 24.x and the `zip` utility. This is required
-because `bcrypt` includes native code. Do not package Windows `node_modules`.
+because `bcrypt` contains native code. Do not package Windows `node_modules`.
 
 ```bash
 bash build-lambda.sh
+aws s3 cp lambda-deploy.zip s3://YOUR_ARTIFACT_BUCKET/console-api/releases/UNIQUE_VERSION/lambda-deploy.zip
 ```
 
-The script creates `lambda-deploy.zip` with the handler, compiled application,
-production dependencies, and Swagger specification. It does not include `.env`
-files.
+The archive contains the Lambda handler, compiled application, production
+dependencies, and Swagger specification. `.env` files are not included.
 
-## Lambda configuration
+## Deploy the CloudFormation stack
 
-- Runtime: Node.js 24.x
-- Architecture: arm64
-- Handler: `index.handler`
-- Memory: 512 MB to start
-- Timeout: 15 seconds to start
-- Ephemeral storage: 512 MB
+Deploy [template.yaml](template.yaml) from the AWS CloudFormation console,
+acknowledging IAM resource creation, and provide the artifact bucket/key and
+the ARN of an AWS Secrets Manager secret. The secret must be a JSON object with
+string values for the application's environment variables. At minimum provide
+`DATABASE_URL`, `REDIS_URL`, `JWT_SECRET`, `API_KEY_SALT`,
+`FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY`, and
+`FIREBASE_BUCKET`; add provider credentials and other settings used by your
+deployment. Set `DATABASE_SSL` to `true` if the database requires TLS. Store
+the secret in the same AWS Region as the Lambda. Do not put
+`APP_CONFIG_SECRET_ARN`, `UPLOADS_BUCKET`, or `LAMBDA_MODE` in the secret; the
+template manages those values.
 
-Configure API Gateway as the HTTP trigger. Set production environment
-variables in Lambda configuration or AWS Secrets Manager; never upload `.env`.
-Ensure the Lambda can reach PostgreSQL and Redis. If they are in a VPC,
-configure the required subnets and security groups.
+The template creates an HTTP API, Lambda execution role, and private S3 bucket
+for contact-import files. Existing database and Redis services are not created
+by the template. Use a new artifact key for each release so CloudFormation
+detects code updates. If the secret uses a customer-managed KMS key, grant the
+Lambda role `kms:Decrypt` for that key.
 
-Run database migrations as a separate deployment step; do not run migrations
-from the Lambda handler. Configure CloudWatch log retention separately.
+Set both VPC subnet and security-group parameters when PostgreSQL or Redis is
+private. Run migrations separately before sending production traffic.
+
+## Runtime and operations
+
+- Runtime: Node.js 24.x; architecture: arm64; handler: `index.handler`.
+- Start with 512 MB memory and 30 seconds timeout; adjust from measurements.
+- API Gateway HTTP APIs have a 10 MB request payload limit. Larger media uploads
+  need a direct-to-object-storage upload flow.
+- Contact import files are retained in S3 for 30 days. The API function's role
+  can read/write only the contact-import prefix.
+- The Lambda filesystem is temporary. Contact imports use S3 so a separate
+  worker can access them; other uploaded files use `/tmp` while the request is
+  running.
+- Use EventBridge Scheduler or a dedicated worker service for scheduled and
+  BullMQ work; do not run persistent workers inside the API Lambda.
+- Configure CloudWatch log retention and alarms separately.

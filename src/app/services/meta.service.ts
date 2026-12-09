@@ -3,6 +3,7 @@ import HTTP400Error from '@surefy/exceptions/HTTP400Error';
 import { bucket } from '@surefy/config/firebase.config';
 import fs from 'fs';
 import path from 'path';
+import os from 'os';
 import { ProductVariant } from '../interfaces/catalog.interface';
 import { productGroups } from '../interfaces/catalog.interface';
 import XLSXParserService from './xlsxParser.service';
@@ -167,7 +168,9 @@ class MetaService {
       console.log("✅ Firebase URL:", firebaseUrl);
 
       // Optional: Save locally
-      const uploadsDir = path.join(__dirname, '../uploads');
+      const uploadsDir = process.env.LAMBDA_MODE === 'true'
+        ? path.join(os.tmpdir(), 'console-api', 'uploads')
+        : path.join(__dirname, '../uploads');
       fs.mkdirSync(uploadsDir, { recursive: true });
 
       const filePath = path.join(uploadsDir, fileName);

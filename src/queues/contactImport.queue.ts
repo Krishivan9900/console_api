@@ -8,6 +8,8 @@ export interface ContactImportJobData {
   userId:string,
   companyId:string
   filePath: string;
+  fileKey?: string;
+  originalFileName?: string;
   listName: string;
   options: {
     phoneColumn?: string;
