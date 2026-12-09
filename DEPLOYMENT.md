@@ -1,5 +1,7 @@
 # Deployment Guide
 
+For AWS Lambda deployment, see [LAMBDA_DEPLOYMENT_README.md](LAMBDA_DEPLOYMENT_README.md).
+
 ## Pre-Deployment Checklist
 
 ### 1. Environment Setup
