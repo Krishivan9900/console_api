@@ -51,3 +51,4 @@ export const handler = async (event, context) => {
   const proxy = await proxyPromise;
   return proxy(event, context);
 };
+
