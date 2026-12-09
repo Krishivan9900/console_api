@@ -1,0 +1,116 @@
+name: Deploy Lambda
+
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: deploy-lambda-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Test, package, and deploy
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run tests
+        run: |
+          npm run test:lambda-storage
+          npm run test:fpo-import
+          npm run test:product-search
+
+      - name: Build application
+        run: npm run build
+
+      - name: Verify build architecture
+        run: |
+          test "$(node -p 'process.platform + "-" + process.arch')" = "linux-arm64"
+          test "$(node -p 'process.versions.node.split(".")[0]')" = "24"
+
+      - name: Create Lambda deployment ZIP
+        run: |
+          cp swagger.json dist/swagger.json
+          npm prune --omit=dev
+          zip -r -X lambda-deploy.zip index.mjs dist node_modules package.json package-lock.json \
+            -x '.env' '.env.*' '*/.env' '*/.env.*' '*.map' '*.tsbuildinfo'
+          test -f lambda-deploy.zip
+          test "$(unzip -Z1 lambda-deploy.zip | grep -xc 'index.mjs')" -eq 1
+          if unzip -Z1 lambda-deploy.zip | grep -Eq '(^|/)\.env(\.|$)'; then
+            echo "Deployment ZIP must not contain .env files." >&2
+            exit 1
+          fi
+          if [ "$(stat -c %s lambda-deploy.zip)" -gt 52428800 ]; then
+            echo "Deployment ZIP exceeds Lambda's 50 MB direct-upload limit." >&2
+            exit 1
+          fi
+
+      - name: Configure AWS credentials with GitHub OIDC
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+          role-session-name: GitHubActions-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - name: Verify target Lambda configuration
+        env:
+          FUNCTION_NAME: ${{ vars.AWS_LAMBDA_FUNCTION_NAME }}
+        run: |
+          if [ -z "$FUNCTION_NAME" ]; then
+            echo "Set the AWS_LAMBDA_FUNCTION_NAME repository variable." >&2
+            exit 1
+          fi
+          CONFIG=$(aws lambda get-function-configuration \
+            --function-name "$FUNCTION_NAME" \
+            --query '[State,Runtime,Architectures[0]]' \
+            --output text)
+          read -r STATE RUNTIME ARCHITECTURE <<< "$CONFIG"
+          if [ "$STATE" != "Active" ] || [ "$RUNTIME" != "nodejs24.x" ] || [ "$ARCHITECTURE" != "arm64" ]; then
+            echo "Target Lambda must be Active with runtime nodejs24.x and arm64 architecture." >&2
+            exit 1
+          fi
+
+      - name: Deploy Lambda code
+        env:
+          FUNCTION_NAME: ${{ vars.AWS_LAMBDA_FUNCTION_NAME }}
+        run: |
+          aws lambda update-function-code \
+            --function-name "$FUNCTION_NAME" \
+            --zip-file fileb://lambda-deploy.zip
+          aws lambda wait function-updated --function-name "$FUNCTION_NAME"
+
+      - name: Verify deployment
+        env:
+          FUNCTION_NAME: ${{ vars.AWS_LAMBDA_FUNCTION_NAME }}
+        run: |
+          CONFIG=$(aws lambda get-function-configuration \
+            --function-name "$FUNCTION_NAME" \
+            --query '[State,Runtime,Architectures[0],CodeSha256]' \
+            --output text)
+          read -r STATE RUNTIME ARCHITECTURE DEPLOYED_CODE_SHA <<< "$CONFIG"
+          EXPECTED_CODE_SHA=$(openssl dgst -sha256 -binary lambda-deploy.zip | openssl base64 -A)
+          if [ "$STATE" != "Active" ] || [ "$RUNTIME" != "nodejs24.x" ] || [ "$ARCHITECTURE" != "arm64" ]; then
+            echo "Deployment verification failed: Lambda is not Active with the expected runtime and architecture." >&2
+            exit 1
+          fi
+          if [ "$DEPLOYED_CODE_SHA" != "$EXPECTED_CODE_SHA" ]; then
+            echo "Deployment verification failed: deployed code checksum does not match the ZIP." >&2
+            exit 1
+          fi
+          echo "Lambda deployment verified."
