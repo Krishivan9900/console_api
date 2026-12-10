@@ -67,7 +67,18 @@ jobs:
           role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
           aws-region: ${{ vars.AWS_REGION }}
           role-session-name: GitHubActions-${{ github.run_id }}-${{ github.run_attempt }}
-
+          
+      - name: Check Lambda configuration
+        env:
+          FUNCTION_NAME: ${{ vars.AWS_LAMBDA_FUNCTION_NAME }}
+        run: |
+          aws lambda get-function-configuration \
+            --function-name "$FUNCTION_NAME" \
+            --region ap-south-1 \
+            --query '{State:State,Runtime:Runtime,Architecture:Architectures[0],Handler:Handler}' \
+            --output json
+          echo "Stopping here for configuration verification."
+          exit 1
       
       - name: Verify target Lambda configuration
         id: lambda-config
