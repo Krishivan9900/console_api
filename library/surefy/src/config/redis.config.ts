@@ -19,7 +19,7 @@ export const redisConnection = process.env.REDIS_URL
     db: Number(process.env.REDIS_DB || 0),
   });
 
-redisConnection.on('connect', () => console.log('Redis connected successfully'));
+redisConnection.on('ready', () => console.log('Redis connection ready'));
 redisConnection.on('error', error => console.error('Redis connection error:', error.message));
 
 export default redisConfig;

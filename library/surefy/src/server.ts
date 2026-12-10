@@ -63,7 +63,9 @@ const createBaseApp = async (routes: RouteConfig[] = []): Promise<Application> =
     console.log('✅ Database connected successfully');
   } catch (error) {
     console.error('❌ Unable to connect to database');
-    console.error(error);
+    console.error(
+      error instanceof Error ? error.message : 'Unknown database connection error'
+    );
 
     throw error;
   }

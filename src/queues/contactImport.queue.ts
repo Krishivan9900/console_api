@@ -52,5 +52,5 @@ export const contactImportQueue = new Queue<ExcelImportJobData>('contact-import'
 });
 
 contactImportQueue.on('error', (error) => {
-  console.error('Contact Import Queue Error:', error);
+  console.error('Contact Import Queue Error:', error.message);
 });

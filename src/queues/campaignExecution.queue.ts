@@ -26,5 +26,5 @@ export const campaignExecutionQueue = new Queue<CampaignExecutionJobData>('campa
 });
 
 campaignExecutionQueue.on('error', (error) => {
-  console.error('Campaign Execution Queue Error:', error);
+  console.error('Campaign Execution Queue Error:', error.message);
 });

@@ -9,7 +9,7 @@ const serverlessExpressModule = require('@codegenie/serverless-express');
 const serverlessExpress =
   serverlessExpressModule.default ?? serverlessExpressModule;
 
-const proxyPromise = (async () => {
+const initializeProxy = async () => {
   const { default: createBaseApp } = require('./dist/library/surefy/src/server.js');
   const { default: ApiRoute } = require('./dist/src/routes/api.route.js');
 
@@ -18,9 +18,22 @@ const proxyPromise = (async () => {
   ]);
 
   return serverlessExpress({ app });
-})();
+};
+
+let proxyPromise = initializeProxy();
 
 export const handler = async (event, context) => {
-  const proxy = await proxyPromise;
+  const initialization = proxyPromise || (proxyPromise = initializeProxy());
+  let proxy;
+
+  try {
+    proxy = await initialization;
+  } catch (error) {
+    if (proxyPromise === initialization) {
+      proxyPromise = undefined;
+    }
+    throw error;
+  }
+
   return proxy(event, context);
 };
