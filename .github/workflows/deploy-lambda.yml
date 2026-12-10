@@ -1,3 +1,4 @@
+
 name: Deploy Lambda
 
 on:
@@ -17,74 +18,89 @@ jobs:
   deploy:
     name: Test, package, and deploy
     runs-on: ubuntu-24.04-arm
+
     steps:
+      # 1. Checkout source code
       - name: Check out source
         uses: actions/checkout@v4
 
-      - name: Set up Node.js 24
+      # 2. Setup Node.js 26
+      - name: Set up Node.js 26
         uses: actions/setup-node@v4
         with:
-          node-version: 24
+          node-version: 26
           cache: npm
 
+      # 3. Install dependencies
       - name: Install dependencies
         run: npm ci
 
+      # 4. Run tests
       - name: Run tests
         run: |
           npm run test:lambda-storage
           npm run test:fpo-import
           npm run test:product-search
 
+      # 5. Build application
       - name: Build application
         run: npm run build
 
+      # 6. Verify build architecture
       - name: Verify build architecture
         run: |
           test "$(node -p 'process.platform + "-" + process.arch')" = "linux-arm64"
-          test "$(node -p 'process.versions.node.split(".")[0]')" = "24"
+          test "$(node -p 'process.versions.node.split(".")[0]')" = "26"
 
+          echo "Build architecture verified: linux-arm64"
+          echo "Node.js version: $(node --version)"
+
+      # 7. Create Lambda deployment ZIP
       - name: Create Lambda deployment ZIP
         run: |
           cp swagger.json dist/swagger.json
+
           npm prune --omit=dev
-          zip -r -X lambda-deploy.zip index.mjs dist node_modules package.json package-lock.json \
+
+          zip -r -X lambda-deploy.zip \
+            index.mjs \
+            dist \
+            node_modules \
+            package.json \
+            package-lock.json \
             -x '.env' '.env.*' '*/.env' '*/.env.*' '*.map' '*.tsbuildinfo'
+
           test -f lambda-deploy.zip
+
           test "$(unzip -Z1 lambda-deploy.zip | grep -xc 'index.mjs')" -eq 1
+
           if unzip -Z1 lambda-deploy.zip | grep -Eq '(^|/)\.env(\.|$)'; then
             echo "Deployment ZIP must not contain .env files." >&2
             exit 1
           fi
+
           if [ "$(stat -c %s lambda-deploy.zip)" -gt 52428800 ]; then
             echo "Deployment ZIP exceeds Lambda's 50 MB direct-upload limit." >&2
             exit 1
           fi
 
+          echo "Lambda deployment ZIP created successfully."
+
+      # 8. Configure AWS credentials using GitHub OIDC
       - name: Configure AWS credentials with GitHub OIDC
         uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
           aws-region: ${{ vars.AWS_REGION }}
           role-session-name: GitHubActions-${{ github.run_id }}-${{ github.run_attempt }}
-          
-      - name: Check Lambda configuration
-        env:
-          FUNCTION_NAME: ${{ vars.AWS_LAMBDA_FUNCTION_NAME }}
-        run: |
-          aws lambda get-function-configuration \
-            --function-name "$FUNCTION_NAME" \
-            --region ap-south-1 \
-            --query '{State:State,Runtime:Runtime,Architecture:Architectures[0],Handler:Handler}' \
-            --output json
-          echo "Stopping here for configuration verification."
-          exit 1
-      
+
+      # 9. Verify target Lambda configuration
       - name: Verify target Lambda configuration
-        id: lambda-config
         env:
           FUNCTION_NAME: ${{ vars.AWS_LAMBDA_FUNCTION_NAME }}
         run: |
+          set -euo pipefail
+
           if [ -z "$FUNCTION_NAME" ]; then
             echo "Set AWS_LAMBDA_FUNCTION_NAME repository variable." >&2
             exit 1
@@ -108,43 +124,68 @@ jobs:
             exit 1
           fi
 
-          echo "runtime=$RUNTIME" >> "$GITHUB_OUTPUT"
-          echo "architecture=$ARCHITECTURE" >> "$GITHUB_OUTPUT"
+          if [ "$RUNTIME" != "nodejs26.x" ]; then
+            echo "Expected Lambda runtime nodejs26.x." >&2
+            exit 1
+          fi
 
-          echo "Lambda configuration retrieved successfully."
+          if [ "$ARCHITECTURE" != "arm64" ]; then
+            echo "Expected Lambda architecture arm64." >&2
+            exit 1
+          fi
 
+          if [ "$HANDLER" != "index.handler" ]; then
+            echo "Expected Lambda handler index.handler." >&2
+            exit 1
+          fi
+
+          echo "Lambda configuration verified successfully."
+
+      # 10. Deploy Lambda code
       - name: Deploy Lambda code
         env:
           FUNCTION_NAME: ${{ vars.AWS_LAMBDA_FUNCTION_NAME }}
         run: |
+          set -euo pipefail
+
           aws lambda update-function-code \
             --function-name "$FUNCTION_NAME" \
             --zip-file fileb://lambda-deploy.zip
-          aws lambda wait function-updated --function-name "$FUNCTION_NAME"
 
-      
+          aws lambda wait function-updated \
+            --function-name "$FUNCTION_NAME"
+
+          echo "Lambda code update completed."
+
+      # 11. Verify deployment
       - name: Verify deployment
         env:
           FUNCTION_NAME: ${{ vars.AWS_LAMBDA_FUNCTION_NAME }}
         run: |
+          set -euo pipefail
+
           aws lambda wait function-updated \
             --function-name "$FUNCTION_NAME"
 
           CONFIG=$(aws lambda get-function-configuration \
             --function-name "$FUNCTION_NAME" \
-            --query '[State,Runtime,Architectures[0],CodeSha256]' \
+            --query '[State,Runtime,Architectures[0],Handler,CodeSha256]' \
             --output text)
 
-          read -r STATE RUNTIME ARCHITECTURE DEPLOYED_CODE_SHA <<< "$CONFIG"
+          read -r STATE RUNTIME ARCHITECTURE HANDLER DEPLOYED_CODE_SHA <<< "$CONFIG"
 
           EXPECTED_CODE_SHA=$(openssl dgst -sha256 -binary lambda-deploy.zip | openssl base64 -A)
 
           echo "State: $STATE"
           echo "Runtime: $RUNTIME"
           echo "Architecture: $ARCHITECTURE"
+          echo "Handler: $HANDLER"
 
-          if [ "$STATE" != "Active" ]; then
-            echo "Lambda deployment verification failed." >&2
+          if [ "$STATE" != "Active" ] || \
+             [ "$RUNTIME" != "nodejs26.x" ] || \
+             [ "$ARCHITECTURE" != "arm64" ] || \
+             [ "$HANDLER" != "index.handler" ]; then
+            echo "Lambda deployment configuration verification failed." >&2
             exit 1
           fi
 
