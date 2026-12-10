@@ -12,6 +12,7 @@
     "test:fpo-import": "node -r ts-node/register/transpile-only -r tsconfig-paths/register --test tests/fpo-import-*.test.js tests/inbound-dedupe.test.js tests/registration-role.test.js tests/registration-phone-lookup.test.js",
     "test:redis-import": "node test-redis.js",
     "test:lambda-storage": "node -r ts-node/register/transpile-only -r tsconfig-paths/register --test tests/lambda-storage.test.js",
+    "test:firebase-credentials": "node -r ts-node/register/transpile-only --test tests/firebase-credentials.test.js",
     "test:product-search": "node -r ts-node/register/transpile-only -r tsconfig-paths/register --test tests/product-search.test.js tests/unified-chatbot-flow.test.js",
     "knex": "knex --knexfile library/surefy/src/config/knex.config.ts",
     "migrate:latest": "npm run knex -- migrate:latest",

@@ -1,4 +1,3 @@
-
 name: Deploy Lambda
 
 on:
@@ -39,6 +38,7 @@ jobs:
       - name: Run tests
         run: |
           npm run test:lambda-storage
+          npm run test:firebase-credentials
           npm run test:fpo-import
           npm run test:product-search
 

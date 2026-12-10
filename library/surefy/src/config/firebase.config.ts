@@ -1,15 +1,20 @@
 import { initializeApp, cert } from 'firebase-admin/app';
 import { getStorage } from 'firebase-admin/storage';
 import * as fs from 'fs';
+import { normalizeFirebasePrivateKey, requireFirebaseEnvironmentVariable } from './firebaseCredentials';
 
-// Firebase App Initialization
+const projectId = requireFirebaseEnvironmentVariable('FIREBASE_PROJECT_ID');
+const clientEmail = requireFirebaseEnvironmentVariable('FIREBASE_CLIENT_EMAIL');
+const privateKey = normalizeFirebasePrivateKey(requireFirebaseEnvironmentVariable('FIREBASE_PRIVATE_KEY'));
+const storageBucket = requireFirebaseEnvironmentVariable('FIREBASE_BUCKET');
+
 export const app = initializeApp({
   credential: cert({
-    projectId: process.env.FIREBASE_PROJECT_ID!,
-    clientEmail: process.env.FIREBASE_CLIENT_EMAIL!,
-    privateKey: process.env.FIREBASE_PRIVATE_KEY?.replace(/\\n/g, '\n')!,
+    projectId,
+    clientEmail,
+    privateKey,
   }),
-  storageBucket: process.env.FIREBASE_BUCKET,
+  storageBucket,
 });
 
 // Firebase Storage Bucket
@@ -18,9 +23,7 @@ export const bucket = getStorage(app).bucket();
 /**
  * Upload image to Firebase Storage
  */
-export const uploadImage = async (
-  file: Express.Multer.File
-): Promise<string> => {
+export const uploadImage = async (file: Express.Multer.File): Promise<string> => {
   try {
     const fileName = `products/${Date.now()}-${file.originalname}`;
 
