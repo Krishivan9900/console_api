@@ -26,8 +26,9 @@ the ARN of an AWS Secrets Manager secret. The secret must be a JSON object with
 string values for the application's environment variables. At minimum provide
 `DATABASE_URL`, `REDIS_URL`, `JWT_SECRET`, `API_KEY_SALT`,
 `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY`, and
-`FIREBASE_BUCKET`; add provider credentials and other settings used by your
-deployment. Set `DATABASE_SSL` to `true` if the database requires TLS. Store
+`FIREBASE_BUCKET`; also provide `KRISHIVAN_INTERNAL_API_KEY` for the external
+farmer-registration API. Add provider credentials and other settings used by
+your deployment. Set `DATABASE_SSL` to `true` if the database requires TLS. Store
 the secret in the same AWS Region as the Lambda. Do not put
 `APP_CONFIG_SECRET_ARN`, `UPLOADS_BUCKET`, or `LAMBDA_MODE` in the secret; the
 template manages those values.

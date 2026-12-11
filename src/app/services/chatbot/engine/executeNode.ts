@@ -69,8 +69,6 @@ export const executeNode = async ({
                 }
             }
 
-            console.log("Session", session.variables)
-
             // Replace variables
             requestBody = replaceVariables(
                 requestBody,

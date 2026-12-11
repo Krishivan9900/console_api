@@ -188,15 +188,14 @@ class AuthService {
         coordinates: { type: 'Point', coordinates: [location.longitude, location.latitude] },
       } : {}),
     };
-    console.log("Krishivan registration request", {
-      mobile_number: payload.mobile_number,
-      role: payload.role,
-      createdById: payload.createdById,
-    });
+    const internalApiKey = process.env.KRISHIVAN_INTERNAL_API_KEY?.trim();
+    if (!internalApiKey) {
+      throw new Error('KRISHIVAN_INTERNAL_API_KEY must be configured.');
+    }
     const requestConfig = {
       timeout: 10000,
       headers: {
-        'X-Internal-Api-Key': 'krishiwhatsappskjf4543k',
+        'X-Internal-Api-Key': internalApiKey,
         'Content-Type': 'application/json'
       }
     };
@@ -208,8 +207,6 @@ class AuthService {
         payload,
         requestConfig
       );
-
-      console.log('Response krishivan', response.data)
 
       return response.data;
     } catch (error: any) {
@@ -386,8 +383,6 @@ class AuthService {
     if (!role) {
       throw new HTTP400Error({ message: 'Please select a role before registering' });
     }
-
-    console.log("Register User",companyDetails,data,parent_user_id)
 
     const normalizedRole = normalizeRole(role)
 
@@ -600,9 +595,7 @@ class AuthService {
   }
 
   async verifyOtp(otp: string, email: string,) {
-    console.log('Verifying OTP for email:', email);
     const record = await passwordResetModel.findLatestByEmail(email);
-    console.log('OTP Record:', record);
 
     if (!record) {
       throw new HTTP400Error({ message: 'Invalid request' });
@@ -647,8 +640,6 @@ class AuthService {
     user_role?: any
   }) {
     const { name, email, phone, company_id, password, user_role } = data;
-
-    console.log('Registering user with data:', data);
 
     // Validate
     if (!email && !phone) {
@@ -738,8 +729,6 @@ class AuthService {
       user_id,
       user_role,
     } = data;
-
-    console.log("Registering user with data:", data);
 
     // Validate
     if (!email && !phone && !options.allowMissingContact) {
@@ -1033,7 +1022,10 @@ class AuthService {
         user,
       };
     } catch (error) {
-      console.error("storedChatSession Error:", error);
+      console.error(
+        'storedChatSession failed:',
+        error instanceof Error ? error.name : 'Unknown error'
+      );
       throw error;
     }
   }
@@ -1206,7 +1198,11 @@ class AuthService {
         };
         failed.push(failure);
         // Keep the service's validation reason, without logging Axios headers or payloads.
-        console.error('FPO lead import row failed:', failure);
+        console.error('FPO lead import row failed:', {
+          row: failure.row,
+          code: failure.code || 'ROW_VALIDATION_ERROR',
+          http_status: failure.http_status,
+        });
       }
       // Persist outside the row catch: a checkpoint failure must stop the job,
       // rather than turn a successfully registered farmer into a failed row.
@@ -1262,9 +1258,7 @@ class AuthService {
     return XLSX.write(workbook, { type: 'buffer', bookType: 'xlsx' });
   }
   async checkExistUser(phone_number: any) {
-    console.log("Phone number", phone_number)
     const existUser = await userModel.findByPhone(phone_number)
-    console.log("Existisng user", existUser)
     return existUser
   }
 

@@ -97,8 +97,12 @@ function runtime(existingUser, options = {}) {
     create: async data => { calls.created.push(data); return { ...data, id: `new-user-${calls.created.length}` }; },
   };
   class BadRequest extends Error { constructor({ message }) { super(message); } }
+  const internalApiKey = Object.hasOwn(options, 'internalApiKey')
+    ? options.internalApiKey
+    : 'test-internal-api-key';
   const { service, replaceVariables } = vm.runInNewContext(ts.transpileModule(sourceText, { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText, {
     console: { log() {}, error() {} },
+    process: { env: { KRISHIVAN_INTERNAL_API_KEY: internalApiKey } },
     axios: { post: async (url, data, config) => {
       calls.requestConfigs.push(config);
       if (url.endsWith('/check-user')) {
@@ -768,9 +772,20 @@ test('register-user HTTP boundary still handles duplicate registration responses
   assert.equal(result.message, duplicate.response.data.message);
   assert.equal(calls.requestConfigs.length, 2);
   assert(calls.requestConfigs.every(config => config.timeout === 10000));
+  assert(calls.requestConfigs.every(config => config.headers['X-Internal-Api-Key'] === 'test-internal-api-key'));
   const failure = new Error('Service unavailable');
   const failing = runtime(undefined, { apiError: failure });
   await assert.rejects(failing.service.registerkrishivanUser({ mobile_number: '919372597458' }), error => error === failure);
+});
+
+test('external registration fails clearly when its API key is not configured', async () => {
+  const { service, calls } = runtime(undefined, { internalApiKey: '' });
+  await assert.rejects(
+    service.registerkrishivanUser({ mobile_number: '919372597458' }),
+    /KRISHIVAN_INTERNAL_API_KEY must be configured/
+  );
+  assert.equal(calls.requestConfigs.length, 0);
+  assert.equal(calls.external.length, 0);
 });
 
 test('duplicate registrations link new and existing console users to the existing Krishivan ID', async () => {

@@ -18,6 +18,10 @@ class catalogService {
      */
     private async getAllOrgVariants() {
         const url = 'https://l07yapr0ub.execute-api.ap-south-1.amazonaws.com/prod/farmer-function/api/integrations/whatsapp/product-variants';
+        const internalApiKey = process.env.KRISHIVAN_INTERNAL_API_KEY?.trim();
+        if (!internalApiKey) {
+            throw new Error('KRISHIVAN_INTERNAL_API_KEY must be configured.');
+        }
 
         try {
             const { data } = await axios.get(
@@ -26,7 +30,7 @@ class catalogService {
                 {
                     timeout: 30000,
                     headers: {
-                        'X-Internal-Api-Key': 'krishiwhatsappskjf4543k',
+                        'X-Internal-Api-Key': internalApiKey,
                         // 'Content-Type': 'application/json',
                     },
                 },

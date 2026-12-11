@@ -45,7 +45,10 @@ class MessageService {
       );
       return result === 'OK';
     } catch (error) {
-      console.error('Redis dedupe failed, falling back to DB check:', error);
+      console.error(
+        'Redis dedupe failed, falling back to DB check:',
+        error instanceof Error ? error.name : 'Unknown error'
+      );
       const existing = await MessageModel.findByWamid(wamid);
       return !existing;
     }
@@ -58,7 +61,12 @@ class MessageService {
     const previous = this.senderQueues.get(sender) || Promise.resolve();
     const current = previous
       .then(task)
-      .catch((error) => console.error(`❌ Inbound message processing failed for ${sender}:`, error));
+      .catch((error) =>
+        console.error(
+          'Inbound message processing failed:',
+          error instanceof Error ? error.name : 'Unknown error'
+        )
+      );
 
     this.senderQueues.set(sender, current);
     current.finally(() => {
@@ -463,10 +471,9 @@ class MessageService {
    * Save incoming message
    */
   async saveIncomingMessage(data: any) {
-    console.log("Saving incoming message", data)
     const phoneNumber = await PhoneNumberModel.findByPhoneNumberId(data.phone_number_id);
     if (!phoneNumber) {
-      console.warn(`Phone number not found: ${data.phone_number_id}`);
+      console.warn('Phone number not found for incoming message');
       return;
     }
 
@@ -474,7 +481,7 @@ class MessageService {
     if (data.message_id) {
       const existingMessage = await MessageModel.findByWamid(data.message_id);
       if (existingMessage) {
-        console.log(`Message with WAMID ${data.message_id} already exists. Skipping.`);
+        console.log('Incoming message already exists. Skipping.');
         return existingMessage;
       }
     }
@@ -547,7 +554,7 @@ class MessageService {
 
         const phoneNumber = await PhoneNumberModel.findByPhoneNumberId(phoneNumberId);
         if (!phoneNumber) {
-          console.warn(`Phone number not found in DB: ${phoneNumberId}`);
+          console.warn('Phone number not found in DB for chatbot reply');
         }
 
         let metaPayload: any = {
@@ -588,7 +595,7 @@ class MessageService {
         }
 
         const metaResponse = await MetaService.sendMessage(phoneNumberId, metaPayload);
-        console.log("✅ Message Sent:", metaResponse);
+        console.log('WhatsApp chatbot message sent');
 
         // Save bot response to database as outbound message
         if (phoneNumber && metaResponse && metaResponse.messages && metaResponse.messages[0]) {
@@ -631,7 +638,10 @@ class MessageService {
 
         return metaResponse;
       } catch (error: any) {
-        console.error("❌ Send Message Error:", error?.response?.data || error.message);
+        console.error(
+          'WhatsApp chatbot message failed:',
+          error instanceof Error ? error.name : 'Unknown error'
+        );
         return null;
       }
     }

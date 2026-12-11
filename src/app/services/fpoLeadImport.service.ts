@@ -94,7 +94,10 @@ export async function processFpoLeadImport(data: FpoLeadImportJobData, onProgres
     try {
       await notifyFpoImportComplete(data, result);
     } catch (error: any) {
-      console.error('FPO import completed but notification failed:', error?.message || error);
+      console.error(
+        'FPO import completed but notification failed:',
+        error instanceof Error ? error.name : 'Unknown error'
+      );
       await ImportJobModel.update(data.jobId, { error_message: 'Import completed; notification failed.' });
     }
   }
@@ -129,11 +132,17 @@ async function notifyFpoImportProgress(data: FpoLeadImportJobData, checkpoint: a
       if (!sent) throw new Error('Progress message could not be confirmed');
     } catch (error: any) {
       // A notification failure must never stop storing farmers or replay rows.
-      console.error(`FPO import ${data.jobId} progress notification failed:`, error?.message || error);
+      console.error(
+        'FPO import progress notification failed:',
+        error instanceof Error ? error.name : 'Unknown error'
+      );
       try {
         await ImportJobModel.update(data.jobId, { error_message: 'Import progress message could not be confirmed.' });
       } catch (recordError: any) {
-        console.error('Unable to record FPO progress notification error:', recordError?.message || recordError);
+        console.error(
+          'Unable to record FPO progress notification error:',
+          recordError instanceof Error ? recordError.name : 'Unknown error'
+        );
       }
     }
   }
@@ -171,7 +180,10 @@ async function notifyFpoImportComplete(data: FpoLeadImportJobData, result: any) 
     });
     if (response) await MessageService.sendChatBotMessage(data.phoneNumberId, data.uploadingFpoPhone, response);
   } catch (error: any) {
-    console.error('FPO leads imported but chatbot continuation failed:', error?.message || error);
+    console.error(
+      'FPO leads imported but chatbot continuation failed:',
+      error instanceof Error ? error.name : 'Unknown error'
+    );
   }
 }
 

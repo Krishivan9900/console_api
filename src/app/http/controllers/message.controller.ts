@@ -54,7 +54,6 @@ class MessageController {
    */
   sendPublicMessage = tryCatchAsync(async (req: AuthRequest, res: Response) => {
     const { user_id,company_id, phone_number_id, to, type,profile_name, text, template, image, video, document, audio, interactive, location, contacts, sticker, reaction, context, campaign_id } = req.body;
-    console.log("Req body",req.body)
     if (!phone_number_id || !to || !type || !user_id) {
       throw new HTTP400Error({ message: 'Phone number ID, recipient, and message type are required' });
     }
@@ -170,13 +169,14 @@ class MessageController {
     try {
       await this.processWebhookPayload(req.body);
     } catch (error) {
-      console.error('❌ Webhook processing error:', error);
+      console.error(
+        'Webhook processing failed:',
+        error instanceof Error ? error.name : 'Unknown error'
+      );
     }
   };
 
   private processWebhookPayload = async ({ entry }: any) => {
-    console.log('JSON stringify',JSON.stringify(entry))
-
     for (const item of entry || []) {
       for (const change of item.changes || []) {
         if (change.field === 'messages') {
@@ -197,7 +197,7 @@ class MessageController {
             // Skip redeliveries of a message we've already started handling
             const isFirstDelivery = await MessageService.claimInboundMessage(message.id);
             if (!isFirstDelivery) {
-              console.log(`⏭️ Duplicate webhook delivery skipped: ${message.id}`);
+              console.log('Duplicate webhook delivery skipped');
               continue;
             }
 
@@ -207,8 +207,6 @@ class MessageController {
                  message.productItems = message.order.product_items
                  await MessageService.processIncomingOrderMessage({ ...message, phone_number_id: value.metadata.phone_number_id })
               }
-
-              console.log('message',message)
 
               await MessageService.saveIncomingMessage({
                 phone_number_id: value.metadata.phone_number_id,
@@ -243,7 +241,10 @@ class MessageController {
                     document,
                   });
                 } catch (error: any) {
-                  console.error('FPO lead Excel import failed:', error?.message || error);
+                  console.error(
+                    'FPO lead Excel import failed:',
+                    error instanceof Error ? error.name : 'Unknown error'
+                  );
                   await MessageService.sendChatBotMessage(
                     value.metadata.phone_number_id,
                     message.from,
@@ -291,7 +292,9 @@ class MessageController {
   bulkSendMessages = tryCatchAsync(async (req: AuthRequest, res: Response) => {
     const { messages } = req.body;
 
-    console.log("Bulk send messages request received", messages);
+    console.log('Bulk send messages request received', {
+      count: Array.isArray(messages) ? messages.length : 0,
+    });
 
     if (!messages || !Array.isArray(messages)) {
       throw new HTTP400Error({ message: 'Messages array is required' });

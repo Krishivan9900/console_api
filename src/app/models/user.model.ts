@@ -88,7 +88,6 @@ class UserModel extends BaseModel {
   }
 
   async findByPhone(phone_number: any) {
-    console.log("Phone", phone_number)
     return await this.query().whereIn('phone', getPhoneNumberVariants(phone_number)).first();
   }
 
