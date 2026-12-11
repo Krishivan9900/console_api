@@ -5,7 +5,7 @@ import MessageService from '@surefy/console/services/message.service';
 import { AuthRequest } from '@surefy/middleware/auth.middleware';
 import HTTP400Error from '@surefy/exceptions/HTTP400Error';
 import { v4 as uuidv4, validate as uuidValidate } from "uuid";
-import { handleIncomingMessageChatBot } from "@surefy/console/app/services/chatbot/chatbot.service"
+import { handleIncomingMessageChatBot } from  "@surefy/console/app/services/chatbot/chatbot.service"
 import MetaService from '@surefy/console/services/meta.service';
 import { submitFpoLeadImport } from '../../services/fpoLeadImport.service';
 import { stringify } from 'querystring';
@@ -16,7 +16,7 @@ class MessageController {
    * Send a message
    */
   sendMessage = tryCatchAsync(async (req: AuthRequest, res: Response) => {
-    const { phone_number_id, to, type, profile_name, text, template, image, video, document, audio, interactive, location, contacts, sticker, reaction, context, campaign_id } = req.body;
+    const { phone_number_id, to, type,profile_name, text, template, image, video, document, audio, interactive, location, contacts, sticker, reaction, context, campaign_id } = req.body;
 
     if (!phone_number_id || !to || !type) {
       throw new HTTP400Error({ message: 'Phone number ID, recipient, and message type are required' });
@@ -53,8 +53,8 @@ class MessageController {
    * Send a message
    */
   sendPublicMessage = tryCatchAsync(async (req: AuthRequest, res: Response) => {
-    const { user_id, company_id, phone_number_id, to, type, profile_name, text, template, image, video, document, audio, interactive, location, contacts, sticker, reaction, context, campaign_id } = req.body;
-    console.log("Req body", req.body)
+    const { user_id,company_id, phone_number_id, to, type,profile_name, text, template, image, video, document, audio, interactive, location, contacts, sticker, reaction, context, campaign_id } = req.body;
+    console.log("Req body",req.body)
     if (!phone_number_id || !to || !type || !user_id) {
       throw new HTTP400Error({ message: 'Phone number ID, recipient, and message type are required' });
     }
@@ -124,7 +124,7 @@ class MessageController {
       sort_order
     } = req.query;
 
-    const result = await MessageService.getMessages(req.companyId!, req.userId!, {
+    const result = await MessageService.getMessages(req.companyId!,req.userId!, {
       status,
       direction,
       type,
@@ -174,140 +174,48 @@ class MessageController {
     }
   };
 
-  // private processWebhookPayload = async ({ entry }: any) => {
-  //   console.log('JSON stringify',JSON.stringify(entry))
-
-  //   for (const item of entry || []) {
-  //     for (const change of item.changes || []) {
-  //       if (change.field === 'messages') {
-  //         const value = change.value;
-
-  //         // Handle status updates
-  //         for (const status of value.statuses || []) {
-  //           await MessageService.handleStatusUpdate({
-  //             wamid: status.id,
-  //             status: status.status,
-  //             timestamp: status.timestamp,
-  //             error: status.errors?.[0],
-  //           });
-  //         }
-
-  //         // Handle incoming messages
-  //         for (const message of value.messages || []) {
-  //           // Skip redeliveries of a message we've already started handling
-  //           const isFirstDelivery = await MessageService.claimInboundMessage(message.id);
-  //           if (!isFirstDelivery) {
-  //             console.log(`⏭️ Duplicate webhook delivery skipped: ${message.id}`);
-  //             continue;
-  //           }
-
-  //           // Handle one sender's messages in order so chatbot sessions don't race
-  //           MessageService.runInSenderQueue(`${value.metadata.phone_number_id}:${message.from}`, async () => {
-  //             if(message.type === 'order' && message.order && Array.isArray(message.order.product_items)){
-  //                message.productItems = message.order.product_items
-  //                await MessageService.processIncomingOrderMessage({ ...message, phone_number_id: value.metadata.phone_number_id })
-  //             }
-
-  //             console.log('message',message)
-
-  //             await MessageService.saveIncomingMessage({
-  //               phone_number_id: value.metadata.phone_number_id,
-  //               profile_name: value.contacts?.[0]?.profile?.name || "",
-  //               message_id: message.id,
-  //               from: message.from,
-  //               type: message.type,
-  //               content: message,
-  //               context: message?.context?.id,
-  //             });
-
-  //             const document = message.document;
-  //             const filename = String(document?.filename || '').toLowerCase();
-  //             const isSpreadsheet = message.type === 'document' && Boolean(document?.id) && (
-  //               [
-  //                 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-  //                 'application/vnd.ms-excel',
-  //                 'text/csv',
-  //                 'application/csv',
-  //               ].includes(document?.mime_type) ||
-  //               /\.(xlsx|xls|csv)$/.test(filename)
-  //             );
-
-  //             if (isSpreadsheet) {
-  //               try {
-  //                 const media = await MetaService.downloadMediaBuffer(document.id);
-  //                 await submitFpoLeadImport({
-  //                   file: media.buffer,
-  //                   phoneNumberId: value.metadata.phone_number_id,
-  //                   uploadingFpoPhone: message.from,
-  //                   messageId: message.id,
-  //                   document,
-  //                 });
-  //               } catch (error: any) {
-  //                 console.error('FPO lead Excel import failed:', error?.message || error);
-  //                 await MessageService.sendChatBotMessage(
-  //                   value.metadata.phone_number_id,
-  //                   message.from,
-  //                   {
-  //                     type: 'text',
-  //                     text: error?.details?.code === 'FPO_IMPORT_FORMAT' ? error.message
-  //                       : 'We could not process this Excel file. Please use the FPO lead template and try again.',
-  //                   }
-  //                 );
-  //               }
-
-  //               // A spreadsheet is handled as a lead import, not as chatbot input.
-  //               return;
-  //             }
-
-  //             await handleIncomingMessageChatBot(value.metadata.phone_number_id,message,value.contacts?.[0]?.profile?.name)
-  //           });
-  //         }
-  //       }
-  //     }
-  //   }
-
-  // };
   private processWebhookPayload = async ({ entry }: any) => {
 
-    console.log("STEP 1: ENTRY COUNT", entry?.length);
+  console.log("STEP 1: ENTRY COUNT", entry?.length);
 
-    for (const item of entry || []) {
-      console.log("STEP 2: WABA ID", item.id);
+  for (const item of entry || []) {
+    console.log("STEP 2: WABA ID", item.id);
 
-      for (const change of item.changes || []) {
+    for (const change of item.changes || []) {
 
-        console.log("STEP 3: FIELD", change.field);
+      console.log("STEP 3: FIELD", change.field);
 
-        if (change.field === "messages") {
-          const value = change.value;
+      if (change.field === "messages") {
+        const value = change.value;
 
-          console.log(
-            "STEP 4: PHONE NUMBER ID",
-            value.metadata?.phone_number_id
-          );
+        console.log(
+          "STEP 4: PHONE NUMBER ID",
+          value.metadata?.phone_number_id
+        );
 
-          console.log(
-            "STEP 5: INCOMING MESSAGES",
-            value.messages?.length
-          );
+        console.log(
+          "STEP 5: INCOMING MESSAGES",
+          value.messages?.length
+        );
 
-          for (const message of value.messages || []) {
+        for (const message of value.messages || []) {
 
-            console.log("STEP 6: MESSAGE ID", message.id);
-            console.log("STEP 7: MESSAGE FROM", message.from);
-            console.log("STEP 8: MESSAGE TEXT", message.text?.body);
+          console.log("STEP 6: MESSAGE ID", message.id);
+          console.log("STEP 7: MESSAGE FROM", message.from);
+          console.log("STEP 8: MESSAGE TEXT", message.text?.body);
 
-            const isFirstDelivery =
-              await MessageService.claimInboundMessage(message.id);
+          const isFirstDelivery =
+            await MessageService.claimInboundMessage(message.id);
 
-            console.log("STEP 9: FIRST DELIVERY", isFirstDelivery);
+          console.log("STEP 9: FIRST DELIVERY", isFirstDelivery);
 
-            // Continue with your existing processing logic.
-          }
+          // Continue with your existing processing logic.
         }
       }
     }
-  };
+  }
+};
+
   /**
    * GET /v1/webhook
    * Verify Meta webhook
@@ -342,22 +250,22 @@ class MessageController {
     return successResponse(req, res, 'Bulk messages queued for sending', result, HttpStatusCode.ACCEPTED);
   });
 
-  getMessagesConversations = tryCatchAsync(async (req: AuthRequest, res: Response) => {
-    const { phone_number_id } = req.query
-    const userMessages = await MessageService.getMessagesConversation(req.userId!, phone_number_id)
+  getMessagesConversations = tryCatchAsync(async(req:AuthRequest,res:Response)=>{
+    const {phone_number_id} = req.query
+    const userMessages = await MessageService.getMessagesConversation(req.userId!,phone_number_id)
     return successResponse(req, res, 'Message Retrived succesfully', userMessages);
   })
 
-  getLeadConversations = tryCatchAsync(async (req: AuthRequest, res: Response) => {
-    const { phone_number_id, leadNumber, time_frame } = req.query
-    const userMessages = await MessageService.getLeadConversations(leadNumber, phone_number_id, req.userId!, time_frame)
-    return successResponse(req, res, "Lead Message Retreived Succesfuly", userMessages)
+  getLeadConversations = tryCatchAsync(async(req:AuthRequest,res:Response)=>{
+    const {phone_number_id,leadNumber,time_frame} = req.query
+    const userMessages = await MessageService.getLeadConversations(leadNumber,phone_number_id, req.userId!,time_frame)
+    return successResponse(req,res,"Lead Message Retreived Succesfuly",userMessages)
   })
 
-  getUserStats = tryCatchAsync(async (req: AuthRequest, res: Response) => {
-    console.log("User Id", req.userId!)
-    const userStats = await MessageService.getUserStats(req.userId!)
-    return successResponse(req, res, 'User Stats retrieved successfully', userStats)
+  getUserStats = tryCatchAsync(async(req:AuthRequest,res:Response)=>{
+      console.log("User Id",req.userId!)
+      const userStats = await MessageService.getUserStats(req.userId!)
+      return successResponse(req,res, 'User Stats retrieved successfully', userStats)
   })
 
 }
