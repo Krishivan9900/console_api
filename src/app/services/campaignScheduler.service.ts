@@ -29,7 +29,7 @@ class CampaignSchedulerService {
   /**
    * Check for campaigns that are scheduled to run now
    */
-  private async checkScheduledCampaigns() {
+  async checkScheduledCampaigns() {
     try {
       const now = new Date();
       console.log(`[Campaign Scheduler] Checking for scheduled campaigns at ${now.toISOString()}`);
@@ -42,6 +42,7 @@ class CampaignSchedulerService {
         return;
       }
 
+      let failed = false;
       // Start each campaign
       for (const campaign of campaigns) {
         try {
@@ -50,12 +51,14 @@ class CampaignSchedulerService {
           console.log(`[Campaign Scheduler] Campaign ${campaign.id} queued successfully:`, result);
         } catch (error: any) {
           console.error(`[Campaign Scheduler] Failed to start campaign ${campaign.id}:`, error.message);
-          // Mark campaign as failed
-          await CampaignModel.updateStatus(campaign.id, 'failed');
+          // Leave scheduled work eligible for the next tick / EventBridge retry.
+          failed = true;
         }
       }
+      if (failed) throw new Error('One or more scheduled campaigns could not be queued');
     } catch (error: any) {
       console.error('[Campaign Scheduler] Error checking scheduled campaigns:', error.message);
+      throw error;
     }
   }
 

@@ -1,9 +1,11 @@
+import { uploadDirectory } from '../../../runtime/temporaryFiles';
 import e, { Request, Response } from 'express';
 import { successResponse, tryCatchAsync } from '@surefy/utils/Controller';
 import { HttpStatusCode } from '@surefy/utils/HttpStatusCode';
 import ContactService from '@surefy/console/services/contact.service';
 import { AuthRequest } from '@surefy/middleware/auth.middleware';
 import HTTP400Error from '@surefy/exceptions/HTTP400Error';
+import * as path from 'path';
 import * as fs from 'fs';
 import userPlansModel from '../../models/userPlans.model';
 import contactService from '@surefy/console/services/contact.service';
@@ -107,13 +109,13 @@ class ContactController {
       throw new HTTP400Error({ message: 'XLSX file is required' });
     }
 
-    try {
-      const preview = await ContactService.getXLSXPreview(file.path);
-      console.log(`Generated preview: ${JSON.stringify(preview)}`);
-      return successResponse(req, res, 'File preview generated successfully', preview);
-    } finally {
-      if (fs.existsSync(file.path)) fs.unlinkSync(file.path);
-    }
+    const preview = await ContactService.getXLSXPreview(file.path);
+    console.log(`Generated preview: ${JSON.stringify(preview)}`);
+
+    // Clean up temporary file
+    fs.unlinkSync(file.path);
+
+    return successResponse(req, res, 'File preview generated successfully', preview);
   });
 
   /**
@@ -134,25 +136,31 @@ class ContactController {
       throw new HTTP400Error({ message: 'List name is required' });
     }
 
-    let importJob;
-    try {
-      importJob = await ContactService.queueContactImport(
-        req.userId!,
-        req.companyId!,
-        file.path,
-        list_name,
-        {
-          phoneColumn: phone_column,
-          nameColumn: name_column,
-          emailColumn: email_column,
-          countryCodeColumn: country_code,
-          tagIds: tag_ids ? tag_ids.split(',') : undefined,
-        },
-        file.originalname
-      );
-    } finally {
-      if (fs.existsSync(file.path)) fs.unlinkSync(file.path);
+    // Define upload directory
+    // Define upload directory
+    const uploadDir = uploadDirectory('contacts', req.userId!);
+
+    if (!fs.existsSync(uploadDir)) {
+      fs.mkdirSync(uploadDir, { recursive: true });
     }
+
+    // Permanent file path
+    const fileName = `${Date.now()}_${path.basename(file.originalname)}`;
+    const filePath = path.join(uploadDir, fileName);
+
+    // Copy file
+    fs.copyFileSync(file.path, filePath);
+
+    // Remove temp file
+    fs.unlinkSync(file.path);
+    // Queue the import job instead of processing synchronously
+    const importJob = await ContactService.queueContactImport(req.userId!, req.companyId!, filePath, list_name, {
+      phoneColumn: phone_column,
+      nameColumn: name_column,
+      emailColumn: email_column,
+      countryCodeColumn: country_code,
+      tagIds: tag_ids ? tag_ids.split(',') : undefined,
+    });
 
     return successResponse(
       req,

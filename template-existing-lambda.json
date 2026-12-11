@@ -1,0 +1,745 @@
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Transform": "AWS::Serverless-2016-10-31",
+  "Description": "Background jobs for an existing Console API Lambda. Keeps the API function and its public endpoint outside this stack.",
+  "Parameters": {
+    "AppSecretArn": {
+      "Type": "String",
+      "Description": "ARN of an existing Secrets Manager JSON secret containing app configuration.",
+      "AllowedPattern": "^arn:[^:]+:secretsmanager:[^:]+:[0-9]{12}:secret:.+$"
+    },
+    "SecretKmsKeyArn": {
+      "Type": "String",
+      "Default": "",
+      "Description": "Only needed when the app secret uses a customer managed KMS key."
+    },
+    "VpcSubnetIds": {
+      "Type": "String",
+      "Default": "",
+      "Description": "Optional comma-separated private subnet IDs. Private databases need this plus outbound internet/NAT for external APIs."
+    },
+    "VpcSecurityGroupIds": {
+      "Type": "String",
+      "Default": "",
+      "Description": "Optional comma-separated security group IDs. Required with VpcSubnetIds."
+    },
+    "ExistingApiRoleName": {
+      "Type": "String",
+      "AllowedPattern": "[\\w+=,.@-]+",
+      "Description": "Name (not ARN or path) of the existing API Lambda execution role."
+    }
+  },
+  "Conditions": {
+    "HasVpc": {
+      "Fn::Not": [
+        {
+          "Fn::Equals": [
+            {
+              "Ref": "VpcSubnetIds"
+            },
+            ""
+          ]
+        }
+      ]
+    },
+    "HasSecretKmsKey": {
+      "Fn::Not": [
+        {
+          "Fn::Equals": [
+            {
+              "Ref": "SecretKmsKeyArn"
+            },
+            ""
+          ]
+        }
+      ]
+    }
+  },
+  "Rules": {
+    "VpcParametersTogether": {
+      "Assertions": [
+        {
+          "Assert": {
+            "Fn::Or": [
+              {
+                "Fn::And": [
+                  {
+                    "Fn::Equals": [
+                      {
+                        "Ref": "VpcSubnetIds"
+                      },
+                      ""
+                    ]
+                  },
+                  {
+                    "Fn::Equals": [
+                      {
+                        "Ref": "VpcSecurityGroupIds"
+                      },
+                      ""
+                    ]
+                  }
+                ]
+              },
+              {
+                "Fn::And": [
+                  {
+                    "Fn::Not": [
+                      {
+                        "Fn::Equals": [
+                          {
+                            "Ref": "VpcSubnetIds"
+                          },
+                          ""
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "Fn::Not": [
+                      {
+                        "Fn::Equals": [
+                          {
+                            "Ref": "VpcSecurityGroupIds"
+                          },
+                          ""
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "AssertDescription": "Supply both VpcSubnetIds and VpcSecurityGroupIds, or leave both empty."
+        }
+      ]
+    }
+  },
+  "Globals": {
+    "Function": {
+      "Runtime": "nodejs24.x",
+      "Architectures": [
+        "arm64"
+      ],
+      "Environment": {
+        "Variables": {
+          "NODE_ENV": "production",
+          "QUEUE_BACKEND": "sqs",
+          "DB_POOL_MAX": "2",
+          "APP_SECRET_ARN": {
+            "Ref": "AppSecretArn"
+          },
+          "JOB_STATE_TABLE": {
+            "Ref": "JobStateTable"
+          },
+          "JOB_PAYLOAD_BUCKET": {
+            "Ref": "JobPayloadBucket"
+          },
+          "CONTACT_IMPORT_QUEUE_URL": {
+            "Ref": "ContactImportQueue"
+          },
+          "CAMPAIGN_QUEUE_URL": {
+            "Ref": "CampaignQueue"
+          },
+          "BULK_MESSAGE_QUEUE_URL": {
+            "Ref": "BulkMessageQueue"
+          },
+          "WEBHOOK_QUEUE_URL": {
+            "Ref": "WebhookQueue"
+          }
+        }
+      },
+      "VpcConfig": {
+        "Fn::If": [
+          "HasVpc",
+          {
+            "SubnetIds": {
+              "Fn::Split": [
+                ",",
+                {
+                  "Ref": "VpcSubnetIds"
+                }
+              ]
+            },
+            "SecurityGroupIds": {
+              "Fn::Split": [
+                ",",
+                {
+                  "Ref": "VpcSecurityGroupIds"
+                }
+              ]
+            }
+          },
+          {
+            "Ref": "AWS::NoValue"
+          }
+        ]
+      }
+    }
+  },
+  "Resources": {
+    "ContactImportDeadLetterQueue": {
+      "Type": "AWS::SQS::Queue",
+      "Properties": {
+        "FifoQueue": true,
+        "SqsManagedSseEnabled": true,
+        "MessageRetentionPeriod": 1209600
+      }
+    },
+    "ContactImportQueue": {
+      "Type": "AWS::SQS::Queue",
+      "Properties": {
+        "FifoQueue": true,
+        "SqsManagedSseEnabled": true,
+        "VisibilityTimeout": 5400,
+        "MessageRetentionPeriod": 1209600,
+        "ReceiveMessageWaitTimeSeconds": 20,
+        "RedrivePolicy": {
+          "deadLetterTargetArn": {
+            "Fn::GetAtt": [
+              "ContactImportDeadLetterQueue",
+              "Arn"
+            ]
+          },
+          "maxReceiveCount": 5
+        }
+      }
+    },
+    "CampaignDeadLetterQueue": {
+      "Type": "AWS::SQS::Queue",
+      "Properties": {
+        "FifoQueue": true,
+        "SqsManagedSseEnabled": true,
+        "MessageRetentionPeriod": 1209600
+      }
+    },
+    "CampaignQueue": {
+      "Type": "AWS::SQS::Queue",
+      "Properties": {
+        "FifoQueue": true,
+        "SqsManagedSseEnabled": true,
+        "VisibilityTimeout": 5400,
+        "MessageRetentionPeriod": 1209600,
+        "ReceiveMessageWaitTimeSeconds": 20,
+        "RedrivePolicy": {
+          "deadLetterTargetArn": {
+            "Fn::GetAtt": [
+              "CampaignDeadLetterQueue",
+              "Arn"
+            ]
+          },
+          "maxReceiveCount": 5
+        }
+      }
+    },
+    "BulkMessageDeadLetterQueue": {
+      "Type": "AWS::SQS::Queue",
+      "Properties": {
+        "FifoQueue": true,
+        "SqsManagedSseEnabled": true,
+        "MessageRetentionPeriod": 1209600
+      }
+    },
+    "BulkMessageQueue": {
+      "Type": "AWS::SQS::Queue",
+      "Properties": {
+        "FifoQueue": true,
+        "SqsManagedSseEnabled": true,
+        "VisibilityTimeout": 5400,
+        "MessageRetentionPeriod": 1209600,
+        "ReceiveMessageWaitTimeSeconds": 20,
+        "RedrivePolicy": {
+          "deadLetterTargetArn": {
+            "Fn::GetAtt": [
+              "BulkMessageDeadLetterQueue",
+              "Arn"
+            ]
+          },
+          "maxReceiveCount": 5
+        }
+      }
+    },
+    "WebhookDeadLetterQueue": {
+      "Type": "AWS::SQS::Queue",
+      "Properties": {
+        "FifoQueue": true,
+        "SqsManagedSseEnabled": true,
+        "MessageRetentionPeriod": 1209600
+      }
+    },
+    "WebhookQueue": {
+      "Type": "AWS::SQS::Queue",
+      "Properties": {
+        "FifoQueue": true,
+        "SqsManagedSseEnabled": true,
+        "VisibilityTimeout": 5400,
+        "MessageRetentionPeriod": 1209600,
+        "ReceiveMessageWaitTimeSeconds": 20,
+        "RedrivePolicy": {
+          "deadLetterTargetArn": {
+            "Fn::GetAtt": [
+              "WebhookDeadLetterQueue",
+              "Arn"
+            ]
+          },
+          "maxReceiveCount": 5
+        }
+      }
+    },
+    "JobPayloadBucket": {
+      "Type": "AWS::S3::Bucket",
+      "DeletionPolicy": "Retain",
+      "UpdateReplacePolicy": "Retain",
+      "Properties": {
+        "PublicAccessBlockConfiguration": {
+          "BlockPublicAcls": true,
+          "BlockPublicPolicy": true,
+          "IgnorePublicAcls": true,
+          "RestrictPublicBuckets": true
+        },
+        "BucketEncryption": {
+          "ServerSideEncryptionConfiguration": [
+            {
+              "ServerSideEncryptionByDefault": {
+                "SSEAlgorithm": "AES256"
+              }
+            }
+          ]
+        },
+        "VersioningConfiguration": {
+          "Status": "Enabled"
+        },
+        "LifecycleConfiguration": {
+          "Rules": [
+            {
+              "Id": "ExpireJobPayloads",
+              "Prefix": "jobs/",
+              "Status": "Enabled",
+              "ExpirationInDays": 45,
+              "NoncurrentVersionExpiration": {
+                "NoncurrentDays": 7
+              },
+              "AbortIncompleteMultipartUpload": {
+                "DaysAfterInitiation": 1
+              }
+            }
+          ]
+        }
+      }
+    },
+    "JobStateTable": {
+      "Type": "AWS::DynamoDB::Table",
+      "DeletionPolicy": "Retain",
+      "UpdateReplacePolicy": "Retain",
+      "Properties": {
+        "BillingMode": "PAY_PER_REQUEST",
+        "AttributeDefinitions": [
+          {
+            "AttributeName": "pk",
+            "AttributeType": "S"
+          }
+        ],
+        "KeySchema": [
+          {
+            "AttributeName": "pk",
+            "KeyType": "HASH"
+          }
+        ],
+        "SSESpecification": {
+          "SSEEnabled": true
+        },
+        "PointInTimeRecoverySpecification": {
+          "PointInTimeRecoveryEnabled": true
+        },
+        "TimeToLiveSpecification": {
+          "AttributeName": "expiresAt",
+          "Enabled": true
+        }
+      }
+    },
+    "WorkerFunction": {
+      "Type": "AWS::Serverless::Function",
+      "Properties": {
+        "FunctionName": {
+          "Fn::Sub": "${AWS::StackName}-worker"
+        },
+        "Handler": "dist/src/lambda/jobs.handler",
+        "Timeout": 900,
+        "MemorySize": 2048,
+        "ReservedConcurrentExecutions": 8,
+        "Policies": [
+          {
+            "Version": "2012-10-17",
+            "Statement": [
+              {
+                "Effect": "Allow",
+                "Action": [
+                  "secretsmanager:GetSecretValue"
+                ],
+                "Resource": {
+                  "Ref": "AppSecretArn"
+                }
+              },
+              {
+                "Effect": "Allow",
+                "Action": [
+                  "dynamodb:GetItem",
+                  "dynamodb:PutItem",
+                  "dynamodb:UpdateItem"
+                ],
+                "Resource": {
+                  "Fn::GetAtt": [
+                    "JobStateTable",
+                    "Arn"
+                  ]
+                }
+              },
+              {
+                "Effect": "Allow",
+                "Action": [
+                  "s3:GetObject",
+                  "s3:PutObject"
+                ],
+                "Resource": {
+                  "Fn::Sub": "${JobPayloadBucket.Arn}/jobs/*"
+                }
+              },
+              {
+                "Effect": "Allow",
+                "Action": [
+                  "sqs:SendMessage",
+                  "sqs:ReceiveMessage",
+                  "sqs:DeleteMessage",
+                  "sqs:GetQueueAttributes",
+                  "sqs:ChangeMessageVisibility"
+                ],
+                "Resource": [
+                  {
+                    "Fn::GetAtt": [
+                      "ContactImportQueue",
+                      "Arn"
+                    ]
+                  },
+                  {
+                    "Fn::GetAtt": [
+                      "CampaignQueue",
+                      "Arn"
+                    ]
+                  },
+                  {
+                    "Fn::GetAtt": [
+                      "BulkMessageQueue",
+                      "Arn"
+                    ]
+                  },
+                  {
+                    "Fn::GetAtt": [
+                      "WebhookQueue",
+                      "Arn"
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "Fn::If": [
+              "HasVpc",
+              "AWSLambdaVPCAccessExecutionRole",
+              {
+                "Ref": "AWS::NoValue"
+              }
+            ]
+          },
+          {
+            "Fn::If": [
+              "HasSecretKmsKey",
+              {
+                "Version": "2012-10-17",
+                "Statement": [
+                  {
+                    "Effect": "Allow",
+                    "Action": [
+                      "kms:Decrypt"
+                    ],
+                    "Resource": {
+                      "Ref": "SecretKmsKeyArn"
+                    }
+                  }
+                ]
+              },
+              {
+                "Ref": "AWS::NoValue"
+              }
+            ]
+          }
+        ],
+        "Events": {
+          "ContactImport": {
+            "Type": "SQS",
+            "Properties": {
+              "Queue": {
+                "Fn::GetAtt": [
+                  "ContactImportQueue",
+                  "Arn"
+                ]
+              },
+              "BatchSize": 1,
+              "FunctionResponseTypes": [
+                "ReportBatchItemFailures"
+              ],
+              "ScalingConfig": {
+                "MaximumConcurrency": 2
+              }
+            }
+          },
+          "Campaign": {
+            "Type": "SQS",
+            "Properties": {
+              "Queue": {
+                "Fn::GetAtt": [
+                  "CampaignQueue",
+                  "Arn"
+                ]
+              },
+              "BatchSize": 1,
+              "FunctionResponseTypes": [
+                "ReportBatchItemFailures"
+              ],
+              "ScalingConfig": {
+                "MaximumConcurrency": 2
+              }
+            }
+          },
+          "BulkMessage": {
+            "Type": "SQS",
+            "Properties": {
+              "Queue": {
+                "Fn::GetAtt": [
+                  "BulkMessageQueue",
+                  "Arn"
+                ]
+              },
+              "BatchSize": 1,
+              "FunctionResponseTypes": [
+                "ReportBatchItemFailures"
+              ],
+              "ScalingConfig": {
+                "MaximumConcurrency": 2
+              }
+            }
+          },
+          "Webhook": {
+            "Type": "SQS",
+            "Properties": {
+              "Queue": {
+                "Fn::GetAtt": [
+                  "WebhookQueue",
+                  "Arn"
+                ]
+              },
+              "BatchSize": 1,
+              "FunctionResponseTypes": [
+                "ReportBatchItemFailures"
+              ],
+              "ScalingConfig": {
+                "MaximumConcurrency": 2
+              }
+            }
+          }
+        },
+        "CodeUri": ".lambda-package/"
+      },
+      "DependsOn": "WorkerLogs"
+    },
+    "WorkerLogs": {
+      "Type": "AWS::Logs::LogGroup",
+      "Properties": {
+        "LogGroupName": {
+          "Fn::Sub": "/aws/lambda/${AWS::StackName}-worker"
+        },
+        "RetentionInDays": 14
+      }
+    },
+    "ExistingApiJobPolicy": {
+      "Type": "AWS::IAM::Policy",
+      "Properties": {
+        "PolicyName": {
+          "Fn::Sub": "${AWS::StackName}-api-jobs"
+        },
+        "Roles": [
+          {
+            "Ref": "ExistingApiRoleName"
+          }
+        ],
+        "PolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Action": [
+                "secretsmanager:GetSecretValue"
+              ],
+              "Resource": {
+                "Ref": "AppSecretArn"
+              }
+            },
+            {
+              "Effect": "Allow",
+              "Action": [
+                "dynamodb:GetItem",
+                "dynamodb:PutItem",
+                "dynamodb:UpdateItem"
+              ],
+              "Resource": {
+                "Fn::GetAtt": [
+                  "JobStateTable",
+                  "Arn"
+                ]
+              }
+            },
+            {
+              "Effect": "Allow",
+              "Action": [
+                "s3:PutObject"
+              ],
+              "Resource": {
+                "Fn::Sub": "${JobPayloadBucket.Arn}/jobs/*"
+              }
+            },
+            {
+              "Effect": "Allow",
+              "Action": [
+                "sqs:SendMessage"
+              ],
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "ContactImportQueue",
+                    "Arn"
+                  ]
+                },
+                {
+                  "Fn::GetAtt": [
+                    "CampaignQueue",
+                    "Arn"
+                  ]
+                },
+                {
+                  "Fn::GetAtt": [
+                    "BulkMessageQueue",
+                    "Arn"
+                  ]
+                },
+                {
+                  "Fn::GetAtt": [
+                    "WebhookQueue",
+                    "Arn"
+                  ]
+                }
+              ]
+            },
+            {
+              "Fn::If": [
+                "HasSecretKmsKey",
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "kms:Decrypt"
+                  ],
+                  "Resource": {
+                    "Ref": "SecretKmsKeyArn"
+                  }
+                },
+                {
+                  "Ref": "AWS::NoValue"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  },
+  "Outputs": {
+    "WorkerFunctionName": {
+      "Description": "SQS worker Lambda.",
+      "Value": {
+        "Ref": "WorkerFunction"
+      }
+    },
+    "JobPayloadBucket": {
+      "Description": "Private transient job payload storage.",
+      "Value": {
+        "Ref": "JobPayloadBucket"
+      }
+    },
+    "JobStateTable": {
+      "Description": "Job status and continuation checkpoints.",
+      "Value": {
+        "Ref": "JobStateTable"
+      }
+    },
+    "ContactImportDeadLetterQueueUrl": {
+      "Description": "ContactImport jobs requiring investigation/redrive.",
+      "Value": {
+        "Ref": "ContactImportDeadLetterQueue"
+      }
+    },
+    "CampaignDeadLetterQueueUrl": {
+      "Description": "Campaign jobs requiring investigation/redrive.",
+      "Value": {
+        "Ref": "CampaignDeadLetterQueue"
+      }
+    },
+    "BulkMessageDeadLetterQueueUrl": {
+      "Description": "BulkMessage jobs requiring investigation/redrive.",
+      "Value": {
+        "Ref": "BulkMessageDeadLetterQueue"
+      }
+    },
+    "WebhookDeadLetterQueueUrl": {
+      "Description": "Webhook jobs requiring investigation/redrive.",
+      "Value": {
+        "Ref": "WebhookDeadLetterQueue"
+      }
+    },
+    "CONTACTIMPORTQUEUEURL": {
+      "Description": "Existing API environment variable: CONTACT_IMPORT_QUEUE_URL",
+      "Value": {
+        "Ref": "ContactImportQueue"
+      }
+    },
+    "CAMPAIGNQUEUEURL": {
+      "Description": "Existing API environment variable: CAMPAIGN_QUEUE_URL",
+      "Value": {
+        "Ref": "CampaignQueue"
+      }
+    },
+    "BULKMESSAGEQUEUEURL": {
+      "Description": "Existing API environment variable: BULK_MESSAGE_QUEUE_URL",
+      "Value": {
+        "Ref": "BulkMessageQueue"
+      }
+    },
+    "WEBHOOKQUEUEURL": {
+      "Description": "Existing API environment variable: WEBHOOK_QUEUE_URL",
+      "Value": {
+        "Ref": "WebhookQueue"
+      }
+    },
+    "JOBSTATETABLE": {
+      "Description": "Existing API environment variable: JOB_STATE_TABLE",
+      "Value": {
+        "Ref": "JobStateTable"
+      }
+    },
+    "JOBPAYLOADBUCKET": {
+      "Description": "Existing API environment variable: JOB_PAYLOAD_BUCKET",
+      "Value": {
+        "Ref": "JobPayloadBucket"
+      }
+    }
+  }
+}

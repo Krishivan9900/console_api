@@ -12,3 +12,7 @@ coverage
 .vscode
 .idea
 uploads
+.lambda-package
+.aws-sam
+console-api-lambda.zip
+app-secret.json

@@ -101,6 +101,7 @@ function runtime(existingUser, options = {}) {
     ? options.internalApiKey
     : 'test-internal-api-key';
   const { service, replaceVariables } = vm.runInNewContext(ts.transpileModule(sourceText, { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText, {
+    process: { env: { KRISHIVAN_INTERNAL_API_KEY: 'test-internal-key' } },
     console: { log() {}, error() {} },
     process: { env: { KRISHIVAN_INTERNAL_API_KEY: internalApiKey } },
     axios: { post: async (url, data, config) => {

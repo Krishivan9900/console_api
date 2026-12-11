@@ -1,0 +1,33 @@
+let buckets = Resources.*[ Type == 'AWS::S3::Bucket' ]
+let tables = Resources.*[ Type == 'AWS::DynamoDB::Table' ]
+let queues = Resources.*[ Type == 'AWS::SQS::Queue' ]
+
+rule private_encrypted_payloads when %buckets !empty {
+  %buckets {
+    DeletionPolicy == 'Retain'
+    UpdateReplacePolicy == 'Retain'
+    Properties {
+      PublicAccessBlockConfiguration {
+        BlockPublicAcls == true
+        BlockPublicPolicy == true
+        IgnorePublicAcls == true
+        RestrictPublicBuckets == true
+      }
+      BucketEncryption.ServerSideEncryptionConfiguration[*].ServerSideEncryptionByDefault.SSEAlgorithm IN ['AES256', 'aws:kms']
+      VersioningConfiguration.Status == 'Enabled'
+    }
+  }
+}
+
+rule durable_encrypted_job_state when %tables !empty {
+  %tables {
+    DeletionPolicy == 'Retain'
+    UpdateReplacePolicy == 'Retain'
+    Properties.SSESpecification.SSEEnabled == true
+    Properties.PointInTimeRecoverySpecification.PointInTimeRecoveryEnabled == true
+  }
+}
+
+rule encrypted_job_queues when %queues !empty {
+  %queues.Properties.SqsManagedSseEnabled == true
+}

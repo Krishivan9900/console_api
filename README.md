@@ -1,3 +1,7 @@
+# AWS Lambda deployment
+
+For the API and background jobs on AWS Lambda, follow [DEPLOY_LAMBDA.md](DEPLOY_LAMBDA.md). The deployment uses API Gateway, SQS, S3, DynamoDB and EventBridge; existing PostgreSQL and Firebase integrations remain in place.
+
 <<<<<<< HEAD
 # Console API - Meta WhatsApp Business Services
 

@@ -1,18 +1,17 @@
-import createBaseApp from '@surefy/server';
-import ApiRoute from '@surefy/console/routes/api.route';
-import CampaignSchedulerService from '@surefy/console/services/campaignScheduler.service';
+import 'dotenv/config';
+import createApp from './app';
+import db from './database';
+import CampaignSchedulerService from './app/services/campaignScheduler.service';
 
-// Only start the HTTP server and scheduler outside worker and Lambda modes.
-if (
-  process.env.WORKER_MODE !== 'true' &&
-  process.env.LAMBDA_MODE !== 'true'
-) {
-  // Start the campaign scheduler
-  CampaignSchedulerService.start();
-
-  createBaseApp([{ basePath: '/v1', route: ApiRoute }]);
-} else if (process.env.WORKER_MODE === 'true') {
-  console.log('Worker mode detected - skipping server startup');
-} else {
-  console.log('Lambda mode detected - skipping server startup');
+async function start() {
+  if (process.env.WORKER_MODE === 'true') return;
+  await db.raw('SELECT 1');
+  const port = Number(process.env.PORT || 8000);
+  createApp().listen(port, () => console.log('Console API listening on port', port));
+  if (process.env.CAMPAIGN_SCHEDULER_ENABLED !== 'false') CampaignSchedulerService.start();
 }
+
+start().catch(error => {
+  console.error('Server startup failed:', error.message);
+  process.exitCode = 1;
+});

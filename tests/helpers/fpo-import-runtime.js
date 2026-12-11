@@ -10,7 +10,7 @@ function moduleFrom(file, mocks) {
   vm.runInNewContext(ts.transpileModule(fs.readFileSync(path.join(__dirname, '../..', file), 'utf8'), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020, esModuleInterop: true },
   }).outputText, {
-    exports, Buffer, console: { log() {}, error() {} },
+    exports, Buffer, process: { env: {} }, console: { log() {}, error() {} },
     require(name) { assert(Object.hasOwn(mocks, name), `Unexpected dependency: ${name}`); return mocks[name]; },
   });
   return exports;
@@ -123,6 +123,7 @@ function runtime(options = {}) {
   const controller = vm.runInNewContext(ts.transpileModule(`new class { ${methods.map(m => m.getText(source)).join('\n')} }`, {
     compilerOptions: { target: ts.ScriptTarget.ES2020 },
   }).outputText, {
+    process: { env: {} },
     console: { log() {}, error: (...args) => calls.errors.push(args) },
     MessageService: {
       ...sender, saveIncomingMessage: async () => {}, handleStatusUpdate: async () => {},

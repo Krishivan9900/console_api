@@ -1,7 +1,7 @@
 # =========================
 # Base Stage
 # =========================
-FROM node:22.13-alpine AS base
+FROM node:24-alpine AS base
 
 WORKDIR /usr/app
 
@@ -45,7 +45,7 @@ CMD ["pnpm", "run", "dev"]
 # =========================
 # Production Stage
 # =========================
-FROM node:22.13-alpine AS production
+FROM node:24-alpine AS production
 
 WORKDIR /usr/app
 

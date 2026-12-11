@@ -161,7 +161,21 @@ class MessageController {
    * Handle Meta webhook callbacks
    */
   handleWebhook = async (req: Request, res: Response) => {
-    // Acknowledge immediately. Meta redelivers the same event if we don't answer
+    // Never acknowledge Lambda deliveries until they are durably queued.
+    // The queue factory rejects missing/invalid Lambda configuration instead
+    // of silently falling back to Redis or post-response processing.
+    if (process.env.AWS_LAMBDA_FUNCTION_NAME || process.env.QUEUE_BACKEND === 'sqs') {
+      try {
+        const { enqueueWebhook } = await import('../../../queues/webhook.queue');
+        await enqueueWebhook(req.body);
+        res.status(200).json({ success: true });
+      } catch (error: any) {
+        console.error('Webhook enqueue failed:', error.message);
+        res.status(503).json({ success: false });
+      }
+      return;
+    }
+    // Long-running server only: acknowledge immediately. Meta redelivers the same event if we don't answer
     // in time, and slow work (media download, FPO lead import, chatbot HTTP nodes)
     // was making the whole flow run again for every redelivery.
     res.status(200).json({ success: true });
@@ -169,161 +183,102 @@ class MessageController {
     try {
       await this.processWebhookPayload(req.body);
     } catch (error) {
-      console.error(
-        'Webhook processing failed:',
-        error instanceof Error ? error.name : 'Unknown error'
-      );
+      console.error('Webhook processing failed:', error instanceof Error ? error.name : 'Unknown error');
     }
   };
 
- private processWebhookPayload = async (payload: any) => {
-  const entry = payload?.entry;
-  console.log('STEP 1: ENTRY COUNT', Array.isArray(entry) ? entry.length : 0);
+  processWebhookPayload = async ({ entry }: any) => {
+    console.log('Webhook entry count:', Array.isArray(entry) ? entry.length : 0);
 
-  const runStage = async <T>(stage: string, operation: () => T | Promise<T>): Promise<T> => {
-    try {
-      return await operation();
-    } catch (error) {
-      console.error(
-        `Webhook stage failed: ${stage}`,
-        error instanceof Error ? error.name : 'Unknown error'
-      );
-      throw error;
-    }
-  };
+    for (const item of entry || []) {
+      for (const change of item.changes || []) {
+        if (change.field === 'messages') {
+          const value = change.value;
 
-  for (const item of Array.isArray(entry) ? entry : []) {
-    console.log('STEP 2: WABA ID', item.id ? 'present' : 'missing');
+          // Handle status updates
+          for (const status of value.statuses || []) {
+            await MessageService.handleStatusUpdate({
+              wamid: status.id,
+              status: status.status,
+              timestamp: status.timestamp,
+              error: status.errors?.[0],
+            });
+          }
 
-    for (const change of item.changes || []) {
-      console.log('STEP 3: FIELD', change.field);
-      if (change.field !== 'messages') continue;
-
-      const value = change.value || {};
-      const phoneNumberId = value.metadata?.phone_number_id;
-      console.log('STEP 4: PHONE NUMBER ID', phoneNumberId ? 'present' : 'missing');
-
-      for (const status of value.statuses || []) {
-        await runStage('delivery status update', () =>
-          MessageService.handleStatusUpdate({
-            wamid: status.id,
-            status: status.status,
-            timestamp: status.timestamp,
-            error: status.errors?.[0],
-          })
-        );
-      }
-
-      const messages = value.messages || [];
-      console.log('STEP 5: INCOMING MESSAGES', messages.length);
-
-      for (const message of messages) {
-        console.log('STEP 6: MESSAGE ID', message.id ? 'present' : 'missing');
-        console.log('STEP 7: MESSAGE FROM', message.from ? 'present' : 'missing');
-        console.log('STEP 8: MESSAGE TYPE', message.type);
-
-        const isFirstDelivery = await runStage('duplicate message detection', () =>
-          MessageService.claimInboundMessage(message.id)
-        );
-        console.log('STEP 9: FIRST DELIVERY', isFirstDelivery);
-
-        if (!isFirstDelivery) {
-          console.log('Duplicate webhook delivery skipped');
-          continue;
-        }
-
-        const senderQueueKey = `${phoneNumberId}:${message.from}`;
-        await runStage('sender queue processing', () =>
-          MessageService.runInSenderQueue(senderQueueKey, async () => {
-            if (
-              message.type === 'order' &&
-              message.order &&
-              Array.isArray(message.order.product_items)
-            ) {
-              message.productItems = message.order.product_items;
-              await runStage('incoming order processing', () =>
-                MessageService.processIncomingOrderMessage({
-                  ...message,
-                  phone_number_id: phoneNumberId,
-                })
-              );
+          // Handle incoming messages
+          for (const message of value.messages || []) {
+            // Skip redeliveries of a message we've already started handling
+            const isFirstDelivery = await MessageService.claimInboundMessage(message.id);
+            if (!isFirstDelivery) {
+              console.log('Duplicate webhook delivery skipped');
+              continue;
             }
 
-            await runStage('incoming message persistence', () =>
-              MessageService.saveIncomingMessage({
-                phone_number_id: phoneNumberId,
-                profile_name: value.contacts?.[0]?.profile?.name || '',
+            // Handle one sender's messages in order so chatbot sessions don't race
+            await MessageService.runInSenderQueue(`${value.metadata.phone_number_id}:${message.from}`, async () => {
+              if(message.type === 'order' && message.order && Array.isArray(message.order.product_items)){
+                 message.productItems = message.order.product_items
+                 await MessageService.processIncomingOrderMessage({ ...message, phone_number_id: value.metadata.phone_number_id })
+              }
+
+
+              await MessageService.saveIncomingMessage({
+                phone_number_id: value.metadata.phone_number_id,
+                profile_name: value.contacts?.[0]?.profile?.name || "",
                 message_id: message.id,
                 from: message.from,
                 type: message.type,
                 content: message,
                 context: message?.context?.id,
-              })
-            );
+              });
 
-            const document = message.document;
-            const filename = String(document?.filename || '').toLowerCase();
-            const isSpreadsheet =
-              message.type === 'document' &&
-              Boolean(document?.id) &&
-              ([
-                'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-                'application/vnd.ms-excel',
-                'text/csv',
-                'application/csv',
-              ].includes(document?.mime_type) ||
-                /\.(xlsx|xls|csv)$/.test(filename));
+              const document = message.document;
+              const filename = String(document?.filename || '').toLowerCase();
+              const isSpreadsheet = message.type === 'document' && Boolean(document?.id) && (
+                [
+                  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                  'application/vnd.ms-excel',
+                  'text/csv',
+                  'application/csv',
+                ].includes(document?.mime_type) ||
+                /\.(xlsx|xls|csv)$/.test(filename)
+              );
 
-            if (isSpreadsheet) {
-              try {
-                const media = await runStage('spreadsheet download', () =>
-                  MetaService.downloadMediaBuffer(document.id)
-                );
-                await runStage('FPO spreadsheet import submission', () =>
-                  submitFpoLeadImport({
+              if (isSpreadsheet) {
+                try {
+                  const media = await MetaService.downloadMediaBuffer(document.id);
+                  await submitFpoLeadImport({
                     file: media.buffer,
-                    phoneNumberId,
+                    phoneNumberId: value.metadata.phone_number_id,
                     uploadingFpoPhone: message.from,
                     messageId: message.id,
                     document,
-                  })
-                );
-              } catch (error: any) {
-                console.error(
-                  'FPO lead Excel import failed:',
-                  error instanceof Error ? error.name : 'Unknown error'
-                );
-                await runStage('spreadsheet error notification', () =>
-                  MessageService.sendChatBotMessage(phoneNumberId, message.from, {
-                    type: 'text',
-                    text:
-                      error?.details?.code === 'FPO_IMPORT_FORMAT'
-                        ? error.message
+                  });
+                } catch (error: any) {
+                  console.error('FPO lead Excel import failed:', error instanceof Error ? error.name : 'Unknown error');
+                  await MessageService.sendChatBotMessage(
+                    value.metadata.phone_number_id,
+                    message.from,
+                    {
+                      type: 'text',
+                      text: error?.details?.code === 'FPO_IMPORT_FORMAT' ? error.message
                         : 'We could not process this Excel file. Please use the FPO lead template and try again.',
-                  })
-                );
+                    }
+                  );
+                }
+
+                // A spreadsheet is handled as a lead import, not as chatbot input.
+                return;
               }
 
-              return;
-            }
-
-            await runStage('chatbot message processing', () =>
-              handleIncomingMessageChatBot(
-                phoneNumberId,
-                message,
-                value.contacts?.[0]?.profile?.name
-              )
-            );
-          })
-        );
+              await handleIncomingMessageChatBot(value.metadata.phone_number_id,message,value.contacts?.[0]?.profile?.name)
+            });
+          }
+        }
       }
     }
-  }
-};
 
-  
-
-  
+  };
 
   /**
    * GET /v1/webhook
@@ -348,9 +303,7 @@ class MessageController {
   bulkSendMessages = tryCatchAsync(async (req: AuthRequest, res: Response) => {
     const { messages } = req.body;
 
-    console.log('Bulk send messages request received', {
-      count: Array.isArray(messages) ? messages.length : 0,
-    });
+    console.log('Bulk send messages request received', { count: Array.isArray(messages) ? messages.length : 0 });
 
     if (!messages || !Array.isArray(messages)) {
       throw new HTTP400Error({ message: 'Messages array is required' });

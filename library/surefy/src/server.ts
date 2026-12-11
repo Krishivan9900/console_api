@@ -9,16 +9,16 @@ import * as path from 'path';
 import * as fs from 'fs';
 import { errorHandler } from './middleware/errorHandler';
 import HealthRoute from './routes/health.route';
-import db from '@surefy/console/database';
+
 
 interface RouteConfig {
   basePath: string;
   route: Router;
 }
 
-const createBaseApp = async (routes: RouteConfig[] = []): Promise<Application> => {
+const createBaseApp = (routes: RouteConfig[] = []): Application => {
   const app: Application = express();
-  const PORT = process.env.PORT || 8000;
+
 
   // Middleware
   app.use(
@@ -36,17 +36,12 @@ const createBaseApp = async (routes: RouteConfig[] = []): Promise<Application> =
 
   // Swagger Documentation
   try {
-    const swaggerPath = [
-      path.resolve(__dirname, '../../../swagger.json'),
-      path.resolve(process.cwd(), 'swagger.json'),
-    ].find(candidate => fs.existsSync(candidate));
+    const swaggerPath = [path.join(__dirname, '../../../swagger.json'), path.join(process.cwd(), 'swagger.json')].find(candidate => fs.existsSync(candidate));
 
     if (swaggerPath) {
       const swaggerDocument = JSON.parse(fs.readFileSync(swaggerPath, 'utf8'));
 
-      app.get('/api-docs/openapi.json', (_req, res) => {
-        res.json(swaggerDocument);
-      });
+      app.get('/api-docs/openapi.json', (_req, res) => res.json(swaggerDocument));
 
       app.use(
         '/api-docs',
@@ -63,20 +58,6 @@ const createBaseApp = async (routes: RouteConfig[] = []): Promise<Application> =
     console.warn('⚠️ Swagger documentation not available');
   }
 
-  // Database Connection Check
-  try {
-    await db.raw('SELECT 1');
-
-    console.log('✅ Database connected successfully');
-  } catch (error) {
-    console.error('❌ Unable to connect to database');
-    console.error(
-      error instanceof Error ? error.message : 'Unknown database connection error'
-    );
-
-    throw error;
-  }
-
   // Health route
   app.use('/health', HealthRoute);
 
@@ -85,11 +66,6 @@ const createBaseApp = async (routes: RouteConfig[] = []): Promise<Application> =
     app.use(basePath, route);
   });
 
-  app.use((req, res, next) => {
-    console.log("CONTENT TYPE:", req.headers["content-type"]);
-    console.log("BODY:", req.body);
-    next();
-  });
 
   // 404 handler
   app.use((req, res) => {
@@ -106,19 +82,6 @@ const createBaseApp = async (routes: RouteConfig[] = []): Promise<Application> =
 
   // Error handler
   app.use(errorHandler);
-
-  // Start server
-  if (
-    process.env.WORKER_MODE !== 'true' &&
-    process.env.LAMBDA_MODE !== 'true'
-  ) {
-    app.listen(PORT, () => {
-      console.log(`🚀 Server is running on port ${PORT}`);
-      console.log(`📦 Environment: ${process.env.NODE_ENV || 'development'}`);
-      console.log(`🔗 Health check: http://localhost:${PORT}/health`);
-      console.log(`📚 API Documentation: http://localhost:${PORT}/api-docs`);
-    });
-  }
 
   return app;
 };

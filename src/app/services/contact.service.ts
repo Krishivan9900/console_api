@@ -9,7 +9,7 @@ import HTTP400Error from '@surefy/exceptions/HTTP400Error';
 import HTTP404Error from '@surefy/exceptions/HTTP404Error';
 import { contactImportQueue } from '../../queues/contactImport.queue';
 import * as path from 'path';
-import { persistContactImportFile } from './contactImportFileStorage.service';
+import * as fs from 'node:fs';
 import contactAssignmentModel from '../models/contactAssignment.model';
 import contactModel from '../models/contact.model';
 
@@ -193,8 +193,7 @@ class ContactService {
       emailColumn?: string;
       countryCodeColumn?: string;
       tagIds?: string[];
-    } = {},
-    originalFileName: string = path.basename(filePath)
+    } = {}
   ) {
     // Quick validation of file before queuing
     const validation = await XLSXParserService.validateFile(filePath);
@@ -207,16 +206,14 @@ class ContactService {
     const preview = await XLSXParserService.getFilePreview(filePath);
     console.log(`File preview for import job: ${JSON.stringify(preview)}`);
 
-    const storedFile = await persistContactImportFile(filePath, userId, originalFileName);
-
     // Create import job record in database
     const importJob = await ImportJobModel.create({
       user_id: userId,
       company_id: companyId,
       job_type: 'contact_import',
       status: 'queued',
-      file_name: originalFileName,
-      file_path: storedFile.filePath,
+      file_name: path.basename(filePath),
+      file_path: filePath,
       file_headers: preview.headers,
       total_rows: preview.total_rows,
       import_options: {
@@ -238,9 +235,8 @@ class ContactService {
         jobId: importJob.id,
         companyId,
         userId,
-        filePath: storedFile.filePath,
-        fileKey: storedFile.fileKey,
-        originalFileName,
+        filePath,
+        ...(process.env.QUEUE_BACKEND === 'sqs' ? { fileBase64: fs.readFileSync(filePath).toString('base64') } : {}),
         listName,
         options,
       },

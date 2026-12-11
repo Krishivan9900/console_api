@@ -174,7 +174,8 @@ class CampaignService {
       throw new HTTP400Error({ message: `Campaign in status '${campaign.status}' cannot be started` });
     }
 
-    // Queue campaign execution in background worker
+    // A deterministic job ID makes repeated scheduler ticks safe while queued.
+    // The worker changes the campaign status only after durable queue delivery.
     await campaignExecutionQueue.add(
       `campaign-${campaignId}`,
       {
@@ -184,6 +185,7 @@ class CampaignService {
       },
       {
         jobId: campaignId, // Use campaign ID as job ID for easy tracking
+        restart: campaign.status === 'paused',
       }
     );
 
