@@ -63,7 +63,8 @@
     "node-cron": "^4.2.1",
     "nodemailer": "^8.0.6",
     "pg": "^8.20.0",
-    "swagger-ui-express": "^5.0.0",
+    "swagger-jsdoc": "^6.3.0",
+    "swagger-ui-express": "^5.0.1",
     "tsc-alias": "^1.8.16",
     "uuid": "^9.0.1",
     "xlsx": "^0.18.5"

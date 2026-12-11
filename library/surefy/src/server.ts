@@ -36,10 +36,17 @@ const createBaseApp = async (routes: RouteConfig[] = []): Promise<Application> =
 
   // Swagger Documentation
   try {
-    const swaggerPath = path.join(__dirname, '../../../swagger.json');
+    const swaggerPath = [
+      path.resolve(__dirname, '../../../swagger.json'),
+      path.resolve(process.cwd(), 'swagger.json'),
+    ].find(candidate => fs.existsSync(candidate));
 
-    if (fs.existsSync(swaggerPath)) {
+    if (swaggerPath) {
       const swaggerDocument = JSON.parse(fs.readFileSync(swaggerPath, 'utf8'));
+
+      app.get('/api-docs/openapi.json', (_req, res) => {
+        res.json(swaggerDocument);
+      });
 
       app.use(
         '/api-docs',

@@ -1,0 +1,196 @@
+%PDF-1.4
+%‚„œ”
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R 5 0 R] /Count 2 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 960 720] /Resources << /Font << /F1 7 0 R /F2 8 0 R >> >> /Contents 4 0 R >>
+endobj
+4 0 obj
+<< /Length 6056 >>
+stream
+q 0.94 0.96 0.98 rg 0.94 0.96 0.98 RG 1 w 0 0 960 720 re B Q
+q 0.07 0.15 0.27 rg 0.07 0.15 0.27 RG 1 w 0 640 960 80 re B Q
+BT /F2 25 Tf 1 1 1 rg 1 0 0 1 35 685 Tm (Console API - Runtime Architecture) Tj ET
+BT /F1 11 Tf 0.84 0.89 0.94 rg 1 0 0 1 37 659 Tm (Based on the repository entry points, route mounts, integrations, and Lambda workflow.) Tj ET
+BT /F1 9 Tf 0.34 0.4 0.47 rg 1 0 0 1 900 20 Tm (1 / 2) Tj ET
+BT /F2 13 Tf 0.07 0.15 0.27 rg 1 0 0 1 35 615 Tm (HTTP request path) Tj ET
+q 1 1 1 rg 0.77 0.82 0.87 RG 1 w 30 510 145 78 re B Q
+q 0.1 0.39 0.66 rg 0.1 0.39 0.66 RG 1 w 30 561 145 27 re B Q
+BT /F2 12 Tf 1 1 1 rg 1 0 0 1 40 570 Tm (API client) Tj ET
+BT /F1 10.5 Tf 0.12 0.17 0.23 rg 1 0 0 1 41 540 Tm (Browser, mobile app,) Tj ET
+BT /F1 10.5 Tf 0.12 0.17 0.23 rg 1 0 0 1 41 525 Tm (or API consumer) Tj ET
+q 1 1 1 rg 0.77 0.82 0.87 RG 1 w 225 510 160 78 re B Q
+q 0.1 0.39 0.66 rg 0.1 0.39 0.66 RG 1 w 225 561 160 27 re B Q
+BT /F2 12 Tf 1 1 1 rg 1 0 0 1 235 570 Tm (Lambda Function URL) Tj ET
+BT /F1 10.5 Tf 0.12 0.17 0.23 rg 1 0 0 1 236 540 Tm (HTTPS ingress) Tj ET
+BT /F1 10.5 Tf 0.12 0.17 0.23 rg 1 0 0 1 236 525 Tm (event + context) Tj ET
+q 1 1 1 rg 0.77 0.82 0.87 RG 1 w 435 495 220 108 re B Q
+q 0.02 0.48 0.56 rg 0.02 0.48 0.56 RG 1 w 435 576 220 27 re B Q
+BT /F2 12 Tf 1 1 1 rg 1 0 0 1 445 585 Tm (AWS Lambda) Tj ET
+BT /F1 10.5 Tf 0.12 0.17 0.23 rg 1 0 0 1 446 555 Tm (Node.js 26 / arm64) Tj ET
+BT /F1 10.5 Tf 0.12 0.17 0.23 rg 1 0 0 1 446 540 Tm (index.handler) Tj ET
+BT /F1 10.5 Tf 0.12 0.17 0.23 rg 1 0 0 1 446 525 Tm (serverless-express adapter) Tj ET
+BT /F1 10.5 Tf 0.12 0.17 0.23 rg 1 0 0 1 446 510 Tm (LAMBDA_MODE=true) Tj ET
+q 1 1 1 rg 0.77 0.82 0.87 RG 1 w 705 495 225 108 re B Q
+q 0.02 0.48 0.56 rg 0.02 0.48 0.56 RG 1 w 705 576 225 27 re B Q
+BT /F2 12 Tf 1 1 1 rg 1 0 0 1 715 585 Tm (Express application) Tj ET
+BT /F1 10.5 Tf 0.12 0.17 0.23 rg 1 0 0 1 716 555 Tm (/health and /api-docs) Tj ET
+BT /F1 10.5 Tf 0.12 0.17 0.23 rg 1 0 0 1 716 540 Tm (/v1/auth, /v1/admin) Tj ET
+BT /F1 10.5 Tf 0.12 0.17 0.23 rg 1 0 0 1 716 525 Tm (/v1/api, /v1/webhooks) Tj ET
+q 0.1 0.39 0.66 RG 1.6 w 175 549 m 225 549 l S Q
+q 0.1 0.39 0.66 rg 225 549 m 218.25 553.29 l 218.25 544.71 l h f Q
+q 0.1 0.39 0.66 RG 1.6 w 385 549 m 435 549 l S Q
+q 0.1 0.39 0.66 rg 435 549 m 428.25 553.29 l 428.25 544.71 l h f Q
+q 0.1 0.39 0.66 RG 1.6 w 655 549 m 705 549 l S Q
+q 0.1 0.39 0.66 rg 705 549 m 698.25 553.29 l 698.25 544.71 l h f Q
+BT /F2 13 Tf 0.07 0.15 0.27 rg 1 0 0 1 35 465 Tm (Application integrations) Tj ET
+q 1 1 1 rg 0.77 0.82 0.87 RG 1 w 35 295 195 115 re B Q
+q 0.1 0.39 0.66 rg 0.1 0.39 0.66 RG 1 w 35 383 195 27 re B Q
+BT /F2 12 Tf 1 1 1 rg 1 0 0 1 45 392 Tm (PostgreSQL) Tj ET
+BT /F1 10.5 Tf 0.12 0.17 0.23 rg 1 0 0 1 46 362 Tm (Knex connection pool) Tj ET
+BT /F1 10.5 Tf 0.12 0.17 0.23 rg 1 0 0 1 46 347 Tm (Application data) Tj ET
+BT /F1 10.5 Tf 0.12 0.17 0.23 rg 1 0 0 1 46 332 Tm (Startup check: SELECT 1) Tj ET
+q 1 1 1 rg 0.77 0.82 0.87 RG 1 w 255 295 195 115 re B Q
+q 0.76 0.38 0.12 rg 0.76 0.38 0.12 RG 1 w 255 383 195 27 re B Q
+BT /F2 12 Tf 1 1 1 rg 1 0 0 1 265 392 Tm (Redis) Tj ET
+BT /F1 10.5 Tf 0.12 0.17 0.23 rg 1 0 0 1 266 362 Tm (ioredis connection) Tj ET
+BT /F1 10.5 Tf 0.12 0.17 0.23 rg 1 0 0 1 266 347 Tm (BullMQ queues) Tj ET
+BT /F1 10.5 Tf 0.12 0.17 0.23 rg 1 0 0 1 266 332 Tm (Queue state and jobs) Tj ET
+q 1 1 1 rg 0.77 0.82 0.87 RG 1 w 475 295 195 115 re B Q
+q 0.18 0.47 0.34 rg 0.18 0.47 0.34 RG 1 w 475 383 195 27 re B Q
+BT /F2 12 Tf 1 1 1 rg 1 0 0 1 485 392 Tm (Amazon S3) Tj ET
+BT /F1 10.5 Tf 0.12 0.17 0.23 rg 1 0 0 1 486 362 Tm (UPLOADS_BUCKET) Tj ET
+BT /F1 10.5 Tf 0.12 0.17 0.23 rg 1 0 0 1 486 347 Tm (Contact import files) Tj ET
+BT /F1 10.5 Tf 0.12 0.17 0.23 rg 1 0 0 1 486 332 Tm (Shared between API + worker) Tj ET
+q 1 1 1 rg 0.77 0.82 0.87 RG 1 w 695 295 230 115 re B Q
+q 0.02 0.48 0.56 rg 0.02 0.48 0.56 RG 1 w 695 383 230 27 re B Q
+BT /F2 12 Tf 1 1 1 rg 1 0 0 1 705 392 Tm (Firebase Storage) Tj ET
+BT /F1 10.5 Tf 0.12 0.17 0.23 rg 1 0 0 1 706 362 Tm (Firebase Admin SDK) Tj ET
+BT /F1 10.5 Tf 0.12 0.17 0.23 rg 1 0 0 1 706 347 Tm (Image/file storage) Tj ET
+BT /F1 10.5 Tf 0.12 0.17 0.23 rg 1 0 0 1 706 332 Tm (Configured by Lambda env) Tj ET
+q 0.1 0.39 0.66 RG 1.4 w 760 495 m 130 410 l S Q
+q 0.1 0.39 0.66 rg 130 410 m 137.27 406.66 l 136.12 415.15 l h f Q
+q 0.1 0.39 0.66 RG 1.4 w 790 495 m 350 410 l S Q
+q 0.1 0.39 0.66 rg 350 410 m 357.45 407.07 l 355.82 415.49 l h f Q
+q 0.1 0.39 0.66 RG 1.4 w 825 495 m 570 410 l S Q
+q 0.1 0.39 0.66 rg 570 410 m 577.76 408.07 l 575.05 416.20 l h f Q
+q 0.1 0.39 0.66 RG 1.4 w 855 495 m 810 410 l S Q
+q 0.1 0.39 0.66 rg 810 410 m 816.95 413.96 l 809.37 417.98 l h f Q
+q 1 1 1 rg 0.77 0.82 0.87 RG 1 w 315 110 330 105 re B Q
+q 0.76 0.38 0.12 rg 0.76 0.38 0.12 RG 1 w 315 188 330 27 re B Q
+BT /F2 12 Tf 1 1 1 rg 1 0 0 1 325 197 Tm (Separate BullMQ worker process) Tj ET
+BT /F1 10.5 Tf 0.12 0.17 0.23 rg 1 0 0 1 326 167 Tm (npm run worker starts import, campaign,) Tj ET
+BT /F1 10.5 Tf 0.12 0.17 0.23 rg 1 0 0 1 326 152 Tm (and bulk-message processors.) Tj ET
+BT /F1 10.5 Tf 0.12 0.17 0.23 rg 1 0 0 1 326 137 Tm (Workers consume Redis jobs; they are not) Tj ET
+BT /F1 10.5 Tf 0.12 0.17 0.23 rg 1 0 0 1 326 122 Tm (started by the Lambda handler.) Tj ET
+q 0.76 0.38 0.12 RG 1.5 w 350 295 m 430 215 l S Q
+q 0.76 0.38 0.12 rg 430 215 m 428.25 222.81 l 422.19 216.75 l h f Q
+q 0.76 0.38 0.12 RG 1.5 w 520 215 m 570 295 l S Q
+q 0.76 0.38 0.12 rg 570 295 m 562.79 291.54 l 570.06 287.00 l h f Q
+q 0.76 0.38 0.12 RG 1.2 w 600 215 m 130 295 l S Q
+q 0.76 0.38 0.12 rg 130 295 m 135.94 289.64 l 137.38 298.09 l h f Q
+BT /F1 10 Tf 0.34 0.4 0.47 rg 1 0 0 1 35 255 Tm (Contact import: API upload -> S3 object -> Redis job -> worker -> S3 download + PostgreSQL.) Tj ET
+BT /F1 10 Tf 0.34 0.4 0.47 rg 1 0 0 1 35 75 Tm (Lambda mode skips the HTTP listener and campaign scheduler. The standalone server mode starts the scheduler;) Tj ET
+BT /F1 10 Tf 0.34 0.4 0.47 rg 1 0 0 1 35 59 Tm (the worker process is a separate runtime. No .env contents or credentials are included in this document.) Tj ET
+endstream
+endobj
+5 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 960 720] /Resources << /Font << /F1 7 0 R /F2 8 0 R >> >> /Contents 6 0 R >>
+endobj
+6 0 obj
+<< /Length 5531 >>
+stream
+q 0.94 0.96 0.98 rg 0.94 0.96 0.98 RG 1 w 0 0 960 720 re B Q
+q 0.07 0.15 0.27 rg 0.07 0.15 0.27 RG 1 w 0 640 960 80 re B Q
+BT /F2 25 Tf 1 1 1 rg 1 0 0 1 35 685 Tm (Deployment, Configuration & Entry Points) Tj ET
+BT /F1 11 Tf 0.84 0.89 0.94 rg 1 0 0 1 37 659 Tm (How code moves from GitHub to Lambda, plus safe operational references.) Tj ET
+BT /F1 9 Tf 0.34 0.4 0.47 rg 1 0 0 1 900 20 Tm (2 / 2) Tj ET
+BT /F2 13 Tf 0.07 0.15 0.27 rg 1 0 0 1 35 615 Tm (CI/CD path \(push to main\)) Tj ET
+q 1 1 1 rg 0.77 0.82 0.87 RG 1 w 30 485 190 100 re B Q
+q 0.1 0.39 0.66 rg 0.1 0.39 0.66 RG 1 w 30 558 190 27 re B Q
+BT /F2 12 Tf 1 1 1 rg 1 0 0 1 40 567 Tm (1. GitHub push) Tj ET
+BT /F1 10.5 Tf 0.12 0.17 0.23 rg 1 0 0 1 41 537 Tm (Push to main triggers) Tj ET
+BT /F1 10.5 Tf 0.12 0.17 0.23 rg 1 0 0 1 41 522 Tm (deploy-lambda.yml) Tj ET
+q 1 1 1 rg 0.77 0.82 0.87 RG 1 w 270 485 210 100 re B Q
+q 0.02 0.48 0.56 rg 0.02 0.48 0.56 RG 1 w 270 558 210 27 re B Q
+BT /F2 12 Tf 1 1 1 rg 1 0 0 1 280 567 Tm (2. Build + package) Tj ET
+BT /F1 10.5 Tf 0.12 0.17 0.23 rg 1 0 0 1 281 537 Tm (Linux ARM64 runner) Tj ET
+BT /F1 10.5 Tf 0.12 0.17 0.23 rg 1 0 0 1 281 522 Tm (Node.js 26; tests + build) Tj ET
+BT /F1 10.5 Tf 0.12 0.17 0.23 rg 1 0 0 1 281 507 Tm (ZIP excludes .env files) Tj ET
+q 1 1 1 rg 0.77 0.82 0.87 RG 1 w 530 485 190 100 re B Q
+q 0.76 0.38 0.12 rg 0.76 0.38 0.12 RG 1 w 530 558 190 27 re B Q
+BT /F2 12 Tf 1 1 1 rg 1 0 0 1 540 567 Tm (3. OIDC authentication) Tj ET
+BT /F1 10.5 Tf 0.12 0.17 0.23 rg 1 0 0 1 541 537 Tm (Assume AWS role from) Tj ET
+BT /F1 10.5 Tf 0.12 0.17 0.23 rg 1 0 0 1 541 522 Tm (AWS_ROLE_ARN secret) Tj ET
+BT /F1 10.5 Tf 0.12 0.17 0.23 rg 1 0 0 1 541 507 Tm (No static AWS keys) Tj ET
+q 1 1 1 rg 0.77 0.82 0.87 RG 1 w 770 485 160 100 re B Q
+q 0.18 0.47 0.34 rg 0.18 0.47 0.34 RG 1 w 770 558 160 27 re B Q
+BT /F2 12 Tf 1 1 1 rg 1 0 0 1 780 567 Tm (4. Deploy + verify) Tj ET
+BT /F1 10.5 Tf 0.12 0.17 0.23 rg 1 0 0 1 781 537 Tm (Update Lambda code) Tj ET
+BT /F1 10.5 Tf 0.12 0.17 0.23 rg 1 0 0 1 781 522 Tm (Check runtime, handler,) Tj ET
+BT /F1 10.5 Tf 0.12 0.17 0.23 rg 1 0 0 1 781 507 Tm (architecture + checksum) Tj ET
+q 0.1 0.39 0.66 RG 1.6 w 220 535 m 270 535 l S Q
+q 0.1 0.39 0.66 rg 270 535 m 263.25 539.29 l 263.25 530.71 l h f Q
+q 0.1 0.39 0.66 RG 1.6 w 480 535 m 530 535 l S Q
+q 0.1 0.39 0.66 rg 530 535 m 523.25 539.29 l 523.25 530.71 l h f Q
+q 0.1 0.39 0.66 RG 1.6 w 720 535 m 770 535 l S Q
+q 0.1 0.39 0.66 rg 770 535 m 763.25 539.29 l 763.25 530.71 l h f Q
+BT /F1 10.5 Tf 0.34 0.4 0.47 rg 1 0 0 1 35 445 Tm (ZIP includes index.mjs, dist, node_modules, and package metadata. The workflow copies swagger.json into dist before packaging.) Tj ET
+q 1 1 1 rg 0.77 0.82 0.87 RG 1 w 35 265 280 145 re B Q
+q 0.1 0.39 0.66 rg 0.1 0.39 0.66 RG 1 w 35 383 280 27 re B Q
+BT /F2 12 Tf 1 1 1 rg 1 0 0 1 45 392 Tm (Core endpoints) Tj ET
+BT /F1 10.5 Tf 0.12 0.17 0.23 rg 1 0 0 1 46 362 Tm (GET /health - database health check) Tj ET
+BT /F1 10.5 Tf 0.12 0.17 0.23 rg 1 0 0 1 46 347 Tm (GET /api-docs - Swagger UI) Tj ET
+BT /F1 10.5 Tf 0.12 0.17 0.23 rg 1 0 0 1 46 332 Tm (GET /api-docs/openapi.json - OpenAPI spec) Tj ET
+BT /F1 10.5 Tf 0.12 0.17 0.23 rg 1 0 0 1 46 317 Tm (POST /v1/auth/login - email or phone login) Tj ET
+BT /F1 10.5 Tf 0.12 0.17 0.23 rg 1 0 0 1 46 302 Tm (API routes are rooted at /v1.) Tj ET
+q 1 1 1 rg 0.77 0.82 0.87 RG 1 w 340 265 280 145 re B Q
+q 0.02 0.48 0.56 rg 0.02 0.48 0.56 RG 1 w 340 383 280 27 re B Q
+BT /F2 12 Tf 1 1 1 rg 1 0 0 1 350 392 Tm (Runtime modes) Tj ET
+BT /F1 10.5 Tf 0.12 0.17 0.23 rg 1 0 0 1 351 362 Tm (Lambda: index.handler -> Express adapter.) Tj ET
+BT /F1 10.5 Tf 0.12 0.17 0.23 rg 1 0 0 1 351 347 Tm (LAMBDA_MODE=true disables listen/scheduler.) Tj ET
+BT /F1 10.5 Tf 0.12 0.17 0.23 rg 1 0 0 1 351 332 Tm (Local server default port: 8000.) Tj ET
+BT /F1 10.5 Tf 0.12 0.17 0.23 rg 1 0 0 1 351 317 Tm (npm run worker starts BullMQ processors.) Tj ET
+BT /F1 10.5 Tf 0.12 0.17 0.23 rg 1 0 0 1 351 302 Tm (Workers must be deployed/run separately.) Tj ET
+q 1 1 1 rg 0.77 0.82 0.87 RG 1 w 645 265 280 145 re B Q
+q 0.76 0.38 0.12 rg 0.76 0.38 0.12 RG 1 w 645 383 280 27 re B Q
+BT /F2 12 Tf 1 1 1 rg 1 0 0 1 655 392 Tm (External dependencies) Tj ET
+BT /F1 10.5 Tf 0.12 0.17 0.23 rg 1 0 0 1 656 362 Tm (PostgreSQL via Knex: DATABASE_URL,) Tj ET
+BT /F1 10.5 Tf 0.12 0.17 0.23 rg 1 0 0 1 656 347 Tm (DATABASE_SSL \(if provider requires TLS\).) Tj ET
+BT /F1 10.5 Tf 0.12 0.17 0.23 rg 1 0 0 1 656 332 Tm (Redis via REDIS_URL or REDIS_HOST/PORT.) Tj ET
+BT /F1 10.5 Tf 0.12 0.17 0.23 rg 1 0 0 1 656 317 Tm (S3: UPLOADS_BUCKET for contact imports.) Tj ET
+BT /F1 10.5 Tf 0.12 0.17 0.23 rg 1 0 0 1 656 302 Tm (Firebase: project/email/key/bucket env vars.) Tj ET
+q 0.9 0.94 0.97 rg 0.77 0.82 0.87 RG 1 w 35 95 890 125 re B Q
+BT /F2 13 Tf 0.07 0.15 0.27 rg 1 0 0 1 52 195 Tm (Safe usage notes) Tj ET
+BT /F1 10.5 Tf 0.12 0.17 0.23 rg 1 0 0 1 52 170 Tm (1. Configure production credentials in Lambda environment variables; never commit or package .env files.) Tj ET
+BT /F1 10.5 Tf 0.12 0.17 0.23 rg 1 0 0 1 52 151 Tm (2. The health endpoint performs a database SELECT and reports service/database status; application initialization also checks the database.) Tj ET
+BT /F1 10.5 Tf 0.12 0.17 0.23 rg 1 0 0 1 52 132 Tm (3. Use a test WhatsApp recipient before trying message-send operations; they can deliver a real message.) Tj ET
+BT /F1 10.5 Tf 0.12 0.17 0.23 rg 1 0 0 1 52 113 Tm (4. Rotate any credentials that have appeared in logs or source-control history. This PDF contains variable names only.) Tj ET
+endstream
+endobj
+7 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+8 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+endobj
+xref
+0 9
+0000000000 65535 f 
+0000000015 00000 n 
+0000000064 00000 n 
+0000000127 00000 n 
+0000000263 00000 n 
+0000006371 00000 n 
+0000006507 00000 n 
+0000012090 00000 n 
+0000012160 00000 n 
+trailer
+<< /Size 9 /Root 1 0 R >>
+startxref
+12235
+%%EOF
