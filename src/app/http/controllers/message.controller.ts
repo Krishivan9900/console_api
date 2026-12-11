@@ -269,10 +269,9 @@ class MessageController {
 
   // };
 
-  private processWebhookPayload = async (payload: any) => {
-  try {
-    console.log("WEBHOOK PAYLOAD:", JSON.stringify(payload));
 
+private processWebhookPayload = async (payload: any) => {
+  try {
     const entry = payload?.entry;
 
     console.log("STEP 1: ENTRY COUNT", entry?.length);
@@ -287,12 +286,29 @@ class MessageController {
 
         const value = change.value;
 
-        console.log("STEP 4: PHONE NUMBER ID",
-          value.metadata?.phone_number_id);
+        console.log(
+          "STEP 4: PHONE NUMBER ID",
+          value.metadata?.phone_number_id
+        );
 
-        console.log("STEP 5: INCOMING MESSAGES",
-          value.messages?.length);
+        // Handle status updates
+        for (const status of value.statuses || []) {
+          console.log("STATUS UPDATE:", status.status);
 
+          await MessageService.handleStatusUpdate({
+            wamid: status.id,
+            status: status.status,
+            timestamp: status.timestamp,
+            error: status.errors?.[0],
+          });
+        }
+
+        console.log(
+          "STEP 5: INCOMING MESSAGES",
+          value.messages?.length
+        );
+
+        // Handle incoming messages
         for (const message of value.messages || []) {
           console.log("STEP 6: MESSAGE ID", message.id);
           console.log("STEP 7: MESSAGE FROM", message.from);
@@ -306,6 +322,15 @@ class MessageController {
             await MessageService.claimInboundMessage(message.id);
 
           console.log("STEP 9: FIRST DELIVERY", isFirstDelivery);
+
+          if (!isFirstDelivery) {
+            console.log("Duplicate webhook delivery skipped");
+            continue;
+          }
+
+          // IMPORTANT: Restore the old processing logic here.
+          // Keep your existing sender queue, order processing,
+          // saveIncomingMessage, Excel import and chatbot calls.
         }
       }
     }
