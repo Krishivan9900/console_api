@@ -175,46 +175,98 @@ class MessageController {
   };
 
   private processWebhookPayload = async ({ entry }: any) => {
+    console.log('JSON stringify',JSON.stringify(entry))
 
-  console.log("STEP 1: ENTRY COUNT", entry?.length);
+    for (const item of entry || []) {
+      for (const change of item.changes || []) {
+        if (change.field === 'messages') {
+          const value = change.value;
 
-  for (const item of entry || []) {
-    console.log("STEP 2: WABA ID", item.id);
+          // Handle status updates
+          for (const status of value.statuses || []) {
+            await MessageService.handleStatusUpdate({
+              wamid: status.id,
+              status: status.status,
+              timestamp: status.timestamp,
+              error: status.errors?.[0],
+            });
+          }
 
-    for (const change of item.changes || []) {
+          // Handle incoming messages
+          for (const message of value.messages || []) {
+            // Skip redeliveries of a message we've already started handling
+            const isFirstDelivery = await MessageService.claimInboundMessage(message.id);
+            if (!isFirstDelivery) {
+              console.log(`⏭️ Duplicate webhook delivery skipped: ${message.id}`);
+              continue;
+            }
 
-      console.log("STEP 3: FIELD", change.field);
+            // Handle one sender's messages in order so chatbot sessions don't race
+            MessageService.runInSenderQueue(`${value.metadata.phone_number_id}:${message.from}`, async () => {
+              if(message.type === 'order' && message.order && Array.isArray(message.order.product_items)){
+                 message.productItems = message.order.product_items
+                 await MessageService.processIncomingOrderMessage({ ...message, phone_number_id: value.metadata.phone_number_id })
+              }
 
-      if (change.field === "messages") {
-        const value = change.value;
+              console.log('message',message)
 
-        console.log(
-          "STEP 4: PHONE NUMBER ID",
-          value.metadata?.phone_number_id
-        );
+              await MessageService.saveIncomingMessage({
+                phone_number_id: value.metadata.phone_number_id,
+                profile_name: value.contacts?.[0]?.profile?.name || "",
+                message_id: message.id,
+                from: message.from,
+                type: message.type,
+                content: message,
+                context: message?.context?.id,
+              });
 
-        console.log(
-          "STEP 5: INCOMING MESSAGES",
-          value.messages?.length
-        );
+              const document = message.document;
+              const filename = String(document?.filename || '').toLowerCase();
+              const isSpreadsheet = message.type === 'document' && Boolean(document?.id) && (
+                [
+                  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                  'application/vnd.ms-excel',
+                  'text/csv',
+                  'application/csv',
+                ].includes(document?.mime_type) ||
+                /\.(xlsx|xls|csv)$/.test(filename)
+              );
 
-        for (const message of value.messages || []) {
+              if (isSpreadsheet) {
+                try {
+                  const media = await MetaService.downloadMediaBuffer(document.id);
+                  await submitFpoLeadImport({
+                    file: media.buffer,
+                    phoneNumberId: value.metadata.phone_number_id,
+                    uploadingFpoPhone: message.from,
+                    messageId: message.id,
+                    document,
+                  });
+                } catch (error: any) {
+                  console.error('FPO lead Excel import failed:', error?.message || error);
+                  await MessageService.sendChatBotMessage(
+                    value.metadata.phone_number_id,
+                    message.from,
+                    {
+                      type: 'text',
+                      text: error?.details?.code === 'FPO_IMPORT_FORMAT' ? error.message
+                        : 'We could not process this Excel file. Please use the FPO lead template and try again.',
+                    }
+                  );
+                }
 
-          console.log("STEP 6: MESSAGE ID", message.id);
-          console.log("STEP 7: MESSAGE FROM", message.from);
-          console.log("STEP 8: MESSAGE TEXT", message.text?.body);
+                // A spreadsheet is handled as a lead import, not as chatbot input.
+                return;
+              }
 
-          const isFirstDelivery =
-            await MessageService.claimInboundMessage(message.id);
-
-          console.log("STEP 9: FIRST DELIVERY", isFirstDelivery);
-
-          // Continue with your existing processing logic.
+              await handleIncomingMessageChatBot(value.metadata.phone_number_id,message,value.contacts?.[0]?.profile?.name)
+            });
+          }
         }
       }
     }
-  }
-};
+
+  };
 
   /**
    * GET /v1/webhook
