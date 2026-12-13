@@ -41,6 +41,7 @@ jobs:
           npm run test:firebase-credentials
           npm run test:fpo-import
           npm run test:product-search
+          node -r ts-node/register/transpile-only -r tsconfig-paths/register --test tests/communications.test.js
 
       # 5. Build application
       - name: Build application
