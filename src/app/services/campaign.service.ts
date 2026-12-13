@@ -1,3 +1,4 @@
+import PhoneNumberModel from '../models/phoneNumber.model';
 import CampaignModel from '../models/campaign.model';
 import CampaignMessageModel from '../models/campaignMessage.model';
 import ContactService from './contact.service';
@@ -35,9 +36,13 @@ class CampaignService {
    * Create a new campaign
    */
   async createCampaign(userId:string,companyId:string, data: CreateCampaignData) {
+    const phone = await PhoneNumberModel.findByPhoneNumberId(data.phone_number_id);
+    if (!phone || phone.deleted_at || phone.status !== 'active' || phone.user_id !== userId || phone.company_id !== companyId) throw new HTTP400Error({ message: 'Choose a WhatsApp number assigned to your account' });
+    if (typeof data.name !== 'string' || !data.name.trim() || data.name.length > 120) throw new HTTP400Error({ message: 'Enter a campaign name of up to 120 characters' });
+    if (data.scheduled_at && data.scheduled_at !== 'now' && (!Number.isFinite(new Date(data.scheduled_at).getTime()) || new Date(data.scheduled_at).getTime() <= Date.now())) throw new HTTP400Error({ message: 'Choose a future schedule time' });
     // Verify template exists
     const template = await TemplateModel.findById(data.template_id);
-    if (!template || template.user_id !== userId) {
+    if (!template || template.deleted_at || template.user_id !== userId || template.company_id !== companyId || template.waba_id !== phone.waba_id) {
       throw new HTTP404Error({ message: 'Template not found' });
     }
 
@@ -46,6 +51,10 @@ class CampaignService {
     if (template.status !== 'APPROVED') {
       throw new HTTP400Error({ message: 'Template must be approved before use in campaigns' });
     }
+
+    const variables = [...new Set((template.components || []).filter((part: any) => part.type === 'BODY').flatMap((part: any) => [...String(part.text || '').matchAll(/{{\s*(\d+)\s*}}/g)].map(match => match[1])))];
+    if (variables.some(key => typeof data.parameter_mapping?.[String(key)] !== 'string' || !data.parameter_mapping[String(key)].trim())) throw new HTTP400Error({ message: 'Provide all template message values' });
+    if (Object.values(data.parameter_mapping || {}).some(value => typeof value !== 'string' || value.length > 1024)) throw new HTTP400Error({ message: 'Template values must be text of up to 1024 characters' });
 
     // Get contacts based on filters
     const contacts = await ContactService.getContactsByFilters(userId,companyId, data.contact_filters || {});
@@ -72,11 +81,10 @@ class CampaignService {
       }
     }
 
-    // Create campaign
-    const campaign = await CampaignModel.create({
+    const campaign = await CampaignModel.createWithRecipients({
       user_id:userId,
       company_id:companyId,
-      phone_number_id: data.phone_number_id,
+      phone_number_id: phone.id,
       template_id: data.template_id,
       name: data.name,
       description: data.description,
@@ -87,20 +95,10 @@ class CampaignService {
       media_uploads: data.media_uploads || [],
       contact_filters: data.contact_filters || {},
       scheduled_at: scheduledAt,
-    });
-
-    // Create campaign_messages entries for each contact
-    const campaignMessages = contactList.map((contact:any) => ({
-      campaign_id: campaign.id,
-      contact_id: contact.id,
-      status: 'pending',
-      template_variables: this.resolveTemplateVariables(
-        contact,
-        data.parameter_mapping || {}
-      ),
-    }));
-
-    await CampaignMessageModel.bulkCreate(campaignMessages);
+    }, contactList.map((contact: any) => ({
+      user_id: userId, contact_id: contact.id, status: 'pending',
+      template_variables: this.resolveTemplateVariables(contact, data.parameter_mapping || {}),
+    })));
 
     return campaign;
   }

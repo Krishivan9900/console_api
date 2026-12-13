@@ -25,7 +25,7 @@ async findByUserId(userId?: string, companyId?: string) {
 
 
   async findByPhoneNumberId(phoneNumberId: string) {
-    const result =  await this.query().where({ phone_number_id: phoneNumberId }).first();
+    const result = await this.query().where(builder => { builder.where({ phone_number_id: phoneNumberId }); if (/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(phoneNumberId)) builder.orWhere({ id: phoneNumberId }); }).whereNull('deleted_at').first();
     return result
   }
 

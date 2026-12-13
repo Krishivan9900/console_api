@@ -60,11 +60,6 @@ export const jwtAuthMiddleware = async (
 
     const authHeader = req.headers.authorization;
 
-    console.log(
-      "JWT Auth Middleware - Authorization header:",
-      authHeader
-    );
-
     if (!authHeader || !authHeader.startsWith("Bearer ")) {
       throw new HTTP401Error({
         message:
@@ -131,7 +126,7 @@ export const jwtAuthMiddleware = async (
     const userDetails =
       await userModel.findByUserId(tokenUserId);
 
-    if (!userDetails) {
+    if (!userDetails || userDetails.deleted_at || userDetails.isActive === false || ['inactive', 'disabled', 'suspended', 'blocked'].includes(String(userDetails.status || '').toLowerCase())) {
       throw new HTTP401Error({
         message: "User not found",
       });
