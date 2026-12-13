@@ -36,6 +36,10 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # The Lambda adapter tests exercise the compiled application.
+      - name: Build application
+        run: npm run build
+
       # 4. Run tests
       - name: Run tests
         run: |
@@ -45,10 +49,6 @@ jobs:
           npm run test:product-search
           npm run test:lambda
           node -r ts-node/register/transpile-only -r tsconfig-paths/register --test tests/communications.test.js
-
-      # 5. Build application
-      - name: Build application
-        run: npm run build
 
       # 6. Verify build architecture
       - name: Verify build architecture
