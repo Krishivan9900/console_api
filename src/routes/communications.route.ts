@@ -24,6 +24,7 @@ route.get(
       templates,
       phones,
       contacts: Number(contacts?.total || 0),
+      schedulingEnabled: process.env.QUEUE_BACKEND !== 'sqs' || process.env.CAMPAIGN_SCHEDULER_ENABLED === 'true',
     });
   }),
 );

@@ -1,5 +1,4 @@
-import { Queue } from 'bullmq';
-import { redisConnection } from '@surefy/config/redis.config'
+import { createQueue } from './factory';
 
 
 export interface ContactImportJobData {
@@ -8,8 +7,7 @@ export interface ContactImportJobData {
   userId:string,
   companyId:string
   filePath: string;
-  fileKey?: string;
-  originalFileName?: string;
+  fileBase64?: string; // Lambda workers cannot access the API invocation filesystem.
   listName: string;
   options: {
     phoneColumn?: string;
@@ -33,9 +31,8 @@ export interface FpoLeadImportJobData {
 
 export type ExcelImportJobData = ContactImportJobData | FpoLeadImportJobData;
 
-export const contactImportQueue = new Queue<ExcelImportJobData>('contact-import', {
-  connection: redisConnection,
-  defaultJobOptions: {
+export const contactImportQueue = createQueue<ExcelImportJobData>('contact-import', {
+
     attempts: 3,
     backoff: {
       type: 'exponential',
@@ -48,9 +45,8 @@ export const contactImportQueue = new Queue<ExcelImportJobData>('contact-import'
     removeOnFail: {
       age: 7 * 24 * 3600, // Keep failed jobs for 7 days
     },
-  },
 });
 
 contactImportQueue.on('error', (error) => {
-  console.error('Contact Import Queue Error:', error.message);
+  console.error('Contact Import Queue Error:', error);
 });

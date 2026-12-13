@@ -16,7 +16,7 @@ function service(file, methods, globals = {}) {
   return vm.runInNewContext(ts.transpileModule(`new class { ${members.map(member => member.getText(source)).join('\n')} }`, {
     compilerOptions: { target: ts.ScriptTarget.ES2020 },
   }).outputText, {
-    console: { log() {}, error() {} }, process: { env: {} }, URL, Buffer,
+    console: { log() {}, error() {} }, process: { env: { KRISHIVAN_INTERNAL_API_KEY: 'test-internal-key' } }, URL, Buffer,
     HTTP400Error: BadRequest, setTimeout: fn => fn(), ...globals,
   });
 }

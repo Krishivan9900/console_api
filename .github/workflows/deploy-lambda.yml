@@ -17,6 +17,8 @@ jobs:
   deploy:
     name: Test, package, and deploy
     runs-on: ubuntu-24.04-arm
+    env:
+      WORKER_FUNCTION_NAME: console-api-jobs-worker
 
     steps:
       # 1. Checkout source code
@@ -41,6 +43,7 @@ jobs:
           npm run test:firebase-credentials
           npm run test:fpo-import
           npm run test:product-search
+          npm run test:lambda
           node -r ts-node/register/transpile-only -r tsconfig-paths/register --test tests/communications.test.js
 
       # 5. Build application
@@ -135,12 +138,24 @@ jobs:
             exit 1
           fi
 
-          if [ "$HANDLER" != "index.handler" ]; then
-            echo "Expected Lambda handler index.handler." >&2
+          if [ "$HANDLER" != "dist/src/lambda/api.handler" ]; then
+            echo "Expected Lambda handler dist/src/lambda/api.handler." >&2
             exit 1
           fi
 
           echo "Lambda configuration verified successfully."
+
+          WORKER_CONFIG=$(aws lambda get-function-configuration \
+            --function-name "$WORKER_FUNCTION_NAME" \
+            --query '[State,Runtime,Architectures[0],Handler]' --output text)
+          read -r WORKER_STATE WORKER_RUNTIME WORKER_ARCHITECTURE WORKER_HANDLER <<< "$WORKER_CONFIG"
+          if [ "$WORKER_STATE" != "Active" ] || \
+             [ "$WORKER_RUNTIME" != "nodejs24.x" ] || \
+             [ "$WORKER_ARCHITECTURE" != "arm64" ] || \
+             [ "$WORKER_HANDLER" != "dist/src/lambda/jobs.handler" ]; then
+            echo "Worker configuration does not match the existing Node.js 24 ARM64 SQS deployment." >&2
+            exit 1
+          fi
 
       # 10. Deploy Lambda code
       - name: Deploy Lambda code
@@ -149,9 +164,17 @@ jobs:
         run: |
           set -euo pipefail
 
+          # Update the compatible consumer before the API can create new jobs.
+          aws lambda update-function-code \
+            --function-name "$WORKER_FUNCTION_NAME" \
+            --zip-file fileb://lambda-deploy.zip \
+            --query '{FunctionName:FunctionName,LastUpdateStatus:LastUpdateStatus}'
+          aws lambda wait function-updated --function-name "$WORKER_FUNCTION_NAME"
+
           aws lambda update-function-code \
             --function-name "$FUNCTION_NAME" \
-            --zip-file fileb://lambda-deploy.zip
+            --zip-file fileb://lambda-deploy.zip \
+            --query '{FunctionName:FunctionName,LastUpdateStatus:LastUpdateStatus}'
 
           aws lambda wait function-updated \
             --function-name "$FUNCTION_NAME"
@@ -185,13 +208,20 @@ jobs:
           if [ "$STATE" != "Active" ] || \
              [ "$RUNTIME" != "nodejs26.x" ] || \
              [ "$ARCHITECTURE" != "arm64" ] || \
-             [ "$HANDLER" != "index.handler" ]; then
+             [ "$HANDLER" != "dist/src/lambda/api.handler" ]; then
             echo "Lambda deployment configuration verification failed." >&2
             exit 1
           fi
 
           if [ "$DEPLOYED_CODE_SHA" != "$EXPECTED_CODE_SHA" ]; then
             echo "Deployment ZIP checksum does not match deployed code." >&2
+            exit 1
+          fi
+
+          WORKER_CODE_SHA=$(aws lambda get-function-configuration \
+            --function-name "$WORKER_FUNCTION_NAME" --query CodeSha256 --output text)
+          if [ "$WORKER_CODE_SHA" != "$EXPECTED_CODE_SHA" ]; then
+            echo "Worker ZIP checksum does not match the release." >&2
             exit 1
           fi
 

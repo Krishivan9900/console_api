@@ -41,7 +41,7 @@ export async function submitFpoLeadImport({ file, phoneNumberId, uploadingFpoPho
   });
   if (!created) return { queued: job.status === 'queued' || job.status === 'processing', job_id: jobId, duplicate: true };
 
-  if (rows.length > FPO_IMPORT_QUEUE_THRESHOLD) {
+  if (process.env.QUEUE_BACKEND === 'sqs' || rows.length > FPO_IMPORT_QUEUE_THRESHOLD) {
     try {
       await contactImportQueue.add('fpo-leads-import', data, { jobId });
     } catch (error: any) {

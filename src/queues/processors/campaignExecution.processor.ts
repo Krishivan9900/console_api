@@ -1,5 +1,4 @@
-import { Worker, Job } from 'bullmq';
-import { redisConnection } from '@surefy/config/redis.config'
+import { BackgroundJob, ContinueJob, yieldIfNeeded } from '../types';
 import { CampaignExecutionJobData } from '../campaignExecution.queue';
 import CampaignModel from '@surefy/console/models/campaign.model';
 import CampaignMessageModel from '@surefy/console/models/campaignMessage.model';
@@ -13,7 +12,7 @@ import { v4 as uuidv4 } from "uuid";
 const BATCH_SIZE = 50; // Process 50 messages at a time
 const DELAY_BETWEEN_BATCHES = 2000; // 2 seconds delay between batches
 
-async function processCampaignExecution(job: Job<CampaignExecutionJobData>) {
+export async function processCampaignExecution(job: BackgroundJob<CampaignExecutionJobData>) {
   const { campaignId,userId, companyId } = job.data;
 
   try {
@@ -28,10 +27,14 @@ async function processCampaignExecution(job: Job<CampaignExecutionJobData>) {
       throw new Error('Campaign does not belong to company');
     }
 
+    if (['completed', 'cancelled'].includes(campaign.status) || (campaign.status === 'paused' && job.checkpoint?.started)) {
+      return { status: campaign.status };
+    }
     // Update campaign status to running
-    await CampaignModel.updateStatus(campaignId, 'running', {
-      started_at: new Date(),
+    if (campaign.status !== 'running') await CampaignModel.updateStatus(campaignId, 'running', {
+      started_at: campaign.started_at || new Date(),
     });
+    await job.saveCheckpoint?.({ ...job.checkpoint, started: true });
 
     // Get template
     const template = await TemplateModel.findById(campaign.template_id);
@@ -40,9 +43,10 @@ async function processCampaignExecution(job: Job<CampaignExecutionJobData>) {
     }
 
     let hasMore = true;
-    let processedCount = 0;
+    let processedCount = Number(job.checkpoint?.processedCount || 0);
 
     while (hasMore) {
+      yieldIfNeeded(job);
       // Check if campaign should still be running
       const currentCampaign = await CampaignModel.findById(campaignId);
       if (currentCampaign.status !== 'running') {
@@ -51,7 +55,8 @@ async function processCampaignExecution(job: Job<CampaignExecutionJobData>) {
       }
 
       // Get pending messages
-      const pendingMessages = await CampaignMessageModel.getPendingMessages(campaignId, BATCH_SIZE);
+      const batchSize = job.shouldYield ? 5 : BATCH_SIZE;
+      const pendingMessages = await CampaignMessageModel.getPendingMessages(campaignId, batchSize);
 
       if (pendingMessages.length === 0) {
         hasMore = false;
@@ -78,6 +83,7 @@ async function processCampaignExecution(job: Job<CampaignExecutionJobData>) {
 
       // Update job progress
       const progress = Math.round((processedCount / campaign.total_recipients) * 100);
+      await job.saveCheckpoint?.({ processedCount, started: true });
       await job.updateProgress(progress);
 
       console.log(
@@ -85,7 +91,7 @@ async function processCampaignExecution(job: Job<CampaignExecutionJobData>) {
       );
 
       // Delay between batches to avoid rate limiting
-      if (pendingMessages.length === BATCH_SIZE) {
+      if (pendingMessages.length === batchSize) {
         await new Promise((resolve) => setTimeout(resolve, DELAY_BETWEEN_BATCHES));
       }
     }
@@ -98,6 +104,7 @@ async function processCampaignExecution(job: Job<CampaignExecutionJobData>) {
       status: 'completed',
     };
   } catch (error: any) {
+    if (error instanceof ContinueJob) throw error;
     console.error(`[Campaign ${campaignId}] Fatal error:`, error);
 
     // Mark campaign as failed
@@ -136,7 +143,7 @@ async function sendCampaignMessage(campaign: any, campaignMessage: any, template
       campaign.media_uploads
     );
 
-    const messageUUID = uuidv4();
+    const messageUUID = campaignMessage.id;
 
     // Send message via MessageService
     const message = await MessageService.sendMessage({
@@ -264,50 +271,3 @@ function extractTemplateVariables(text: string): string[] {
 
   return matches;
 }
-
-// Create and start the worker
-console.log('📦 Initializing Campaign Execution Worker...');
-// console.log('📡 Redis config:', {
-//   host: redisConnection.host,
-//   port: redisConnection.port,
-//   db: redisConnection.db,
-// });
-
-export const campaignExecutionWorker = new Worker<CampaignExecutionJobData>(
-  'campaign-execution',
-  async (job) => {
-    console.log(`🔄 Processing campaign job ${job.id}...`);
-    return await processCampaignExecution(job);
-  },
-  {
-    connection: redisConnection,
-    concurrency: 1, // Process 1 campaign at a time to avoid rate limits
-    limiter: {
-      max: 1, // Max 1 job
-      duration: 1000, // per second
-    },
-  }
-);
-
-campaignExecutionWorker.on('completed', (job) => {
-  console.log(`✅ Campaign job ${job.id} completed successfully`);
-});
-
-campaignExecutionWorker.on('failed', (job, err) => {
-  console.error(`❌ Campaign job ${job?.id} failed:`, err.message);
-  console.error('Stack:', err.stack);
-});
-
-campaignExecutionWorker.on('error', (error) => {
-  console.error('❌ Campaign Execution Worker Error:', error);
-});
-
-campaignExecutionWorker.on('ready', () => {
-  console.log('✅ Campaign Execution Worker is ready and listening for jobs');
-});
-
-campaignExecutionWorker.on('active', (job) => {
-  console.log(`🔄 Campaign job ${job.id} is now active`);
-});
-
-console.log('🚀 Campaign Execution Worker started and waiting for jobs...');
