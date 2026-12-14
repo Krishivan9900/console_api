@@ -5,6 +5,15 @@ class CampaignModel extends BaseModel {
     super('campaigns');
   }
 
+  async createWithRecipients(data: Record<string, any>, recipients: Record<string, any>[]) {
+    const encode = (row: Record<string, any>) => Object.fromEntries(Object.entries(row).map(([key, value]) => [key, value && typeof value === 'object' && !(value instanceof Date) ? JSON.stringify(value) : value]));
+    return this.db.transaction(async trx => {
+      const [campaign] = await trx('campaigns').insert(encode(data)).returning('*');
+      for (let offset = 0; offset < recipients.length; offset += 200) await trx('campaign_messages').insert(recipients.slice(offset, offset + 200).map(row => encode({ ...row, campaign_id: campaign.id })));
+      return campaign;
+    });
+  }
+
   async findByCompany(userId:string, filters: any = {}) {
     let query = this.query()
       .whereNull('deleted_at')

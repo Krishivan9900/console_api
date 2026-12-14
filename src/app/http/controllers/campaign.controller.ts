@@ -41,7 +41,7 @@ class CampaignController {
       scheduled_at,
     });
 
-    await userPlansModel.incrementUsage(req.userId!, 'Contact');
+    await userPlansModel.incrementUsage(req.userId!, 'Campaign');
 
     return successResponse(req, res, 'Campaign created successfully', campaign, HttpStatusCode.CREATED);
   });

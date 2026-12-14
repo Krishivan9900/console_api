@@ -457,7 +457,7 @@ class ContactService {
    * Get contacts by filters (for campaign targeting)
    */
   async getContactsByFilters(userId: string, companyId: string, filters: any) {
-    let query = ContactModel.findWithFilters(userId, filters);
+    let query = ContactModel.findWithFilters(userId, filters).where('contacts.company_id', companyId);
 
     if (filters.exclude_invalid !== false) {
       query = query.where({ is_valid: true });

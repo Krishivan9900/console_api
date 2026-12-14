@@ -1,3 +1,4 @@
+import CommunicationsRoute from './communications.route';
 import { Router } from 'express';
 import { jwtAuthMiddleware } from '@surefy/middleware/jwtAuth.middleware';
 import WabaRoute from './waba.route';
@@ -21,6 +22,7 @@ const AdminRoute = Router();
 AdminRoute.use(jwtAuthMiddleware);
 
 // Mount all admin routes
+AdminRoute.use('/communications', CommunicationsRoute);
 AdminRoute.use('/companies', companyRoute);
 AdminRoute.use('/support',supportRoute);
 AdminRoute.use('/subscription', SubscriptionRoute);
