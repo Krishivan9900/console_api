@@ -1,6 +1,5 @@
-import * as fs from 'node:fs';
-import { uploadDirectory } from '../../runtime/temporaryFiles';
-import { BackgroundJob, ContinueJob, yieldIfNeeded } from '../types';
+import { Worker, Job } from 'bullmq';
+import { redisConnection } from '@surefy/config/redis.config'
 import { ContactImportJobData, ExcelImportJobData } from '../contactImport.queue';
 import { processFpoLeadImport, failFpoLeadImport } from '../../app/services/fpoLeadImport.service';
 import ImportJobModel from '@surefy/console/models/importJob.model';
@@ -11,26 +10,26 @@ import ContactTagRelationModel from '@surefy/console/models/contactTagRelation.m
 import ContactTagModel from '@surefy/console/models/contactTag.model';
 import XLSXParserService from '@surefy/console/services/xlsxParser.service';
 import * as path from 'path';
+import * as fs from 'fs';
+import { downloadContactImportFile } from '../../app/services/contactImportFileStorage.service';
 import { normalizePhoneNumber } from "@surefy/console/utils"
 
 const BATCH_SIZE = 500; // Process 500 contacts at a time
 
-export async function processContactImport(job: BackgroundJob<ContactImportJobData>) {
-  const { jobId, userId, companyId, listName, options } = job.data;
-  let filePath = job.data.filePath;
-  if (job.data.fileBase64) {
-    const directory = uploadDirectory('imports');
-    fs.mkdirSync(directory, { recursive: true });
-    filePath = path.join(directory, path.basename(filePath));
-    fs.writeFileSync(filePath, Buffer.from(job.data.fileBase64, 'base64'));
-  }
-  console.log(`[Job ${jobId}] Processing contact import from file: ${filePath}`);
+async function processContactImport(job: Job<ContactImportJobData>) {
+  const { jobId, userId, companyId, filePath: storedFilePath, fileKey, originalFileName, listName, options } = job.data;
+  let filePath = storedFilePath;
+  let downloadedFilePath: string | undefined;
+  console.log(`[Job ${jobId}] Processing contact import from file: ${storedFilePath}`);
 
   try {
+    if (fileKey) {
+      downloadedFilePath = await downloadContactImportFile(fileKey);
+      filePath = downloadedFilePath;
+    }
+
     console.log(`[Job ${jobId}] Starting contact import processing`);
 
-    const previous = await ImportJobModel.findById(jobId);
-    if (previous?.status === 'completed') return previous.result;
     // Update job status to processing
     await ImportJobModel.updateStatus(jobId, 'processing');
 
@@ -54,12 +53,12 @@ export async function processContactImport(job: BackgroundJob<ContactImportJobDa
     console.log(`[Job ${jobId}] Parsed ${parseResult.contacts.length} contacts from file`);
 
     // Create contact list
-    const list = (previous?.list_id ? await ContactListModel.findById(previous.list_id) : null) || await ContactListModel.create({
+    const list = await ContactListModel.create({
       user_id: userId,
       company_id: companyId,
       name: listName,
-      file_name: path.basename(filePath),
-      file_path: filePath,
+      file_name: originalFileName || path.basename(filePath),
+      file_path: storedFilePath,
       file_headers: parseResult.headers,
       total_contacts: parseResult.contacts.length,
       valid_contacts: parseResult.valid,
@@ -77,19 +76,19 @@ export async function processContactImport(job: BackgroundJob<ContactImportJobDa
 
     // Process contacts in batches
     const totalContacts = parseResult.contacts.length;
-    const batchSize = job.shouldYield ? 1 : BATCH_SIZE;
+    const batches = Math.ceil(totalContacts / BATCH_SIZE);
 
-    let successfulCount = previous?.successful_rows || 0;
-    let failedCount = previous?.failed_rows || 0;
-    let skippedCount = previous?.skipped_rows || 0;
-    const allErrors: any[] = previous?.errors || [];
+    let successfulCount = 0;
+    let failedCount = 0;
+    let skippedCount = 0;
+    const allErrors: any[] = [];
 
-    for (let start = previous?.processed_rows || 0; start < totalContacts; start += batchSize) {
-      yieldIfNeeded(job);
-      const end = Math.min(start + batchSize, totalContacts);
+    for (let batchIndex = 0; batchIndex < batches; batchIndex++) {
+      const start = batchIndex * BATCH_SIZE;
+      const end = Math.min(start + BATCH_SIZE, totalContacts);
       const batch = parseResult.contacts.slice(start, end);
 
-      console.log(`[Job ${jobId}] Processing contacts ${start}-${end}`);
+      console.log(`[Job ${jobId}] Processing batch ${batchIndex + 1}/${batches} (${start}-${end})`);
 
       // Process each contact in the batch
       for (const contactData of batch) {
@@ -295,30 +294,75 @@ export async function processContactImport(job: BackgroundJob<ContactImportJobDa
 
     return result;
   } catch (error: any) {
-    if (error instanceof ContinueJob) throw error;
     console.error(`[Job ${jobId}] Fatal error:`, error);
 
     // Mark job as failed
     await ImportJobModel.markAsFailed(jobId, error);
 
     throw error; // Re-throw to let BullMQ handle retry logic
-  }
-}
-
-
-export async function processExcelImport(job: BackgroundJob<ExcelImportJobData>) {
-  if (job.data.kind === 'fpo_leads') {
-    try {
-      return await processFpoLeadImport(job.data, async progress => {
-        await job.updateProgress(progress);
-        yieldIfNeeded(job);
+  } finally {
+    if (downloadedFilePath) {
+      await fs.promises.unlink(downloadedFilePath).catch((cleanupError: NodeJS.ErrnoException) => {
+        if (cleanupError.code !== 'ENOENT') {
+          console.error(`Unable to remove temporary contact import ${downloadedFilePath}:`, cleanupError);
+        }
       });
-    } catch (error: any) {
-      if (!(error instanceof ContinueJob) && job.attemptsMade + 1 >= (job.opts.attempts || 1)) {
-        await failFpoLeadImport(job.data, error);
-      }
-      throw error;
     }
   }
-  return processContactImport(job as BackgroundJob<ContactImportJobData>);
 }
+
+// Create and start the worker
+console.log('📦 Initializing Contact Import Worker...');
+// console.log('📡 Redis config:', {
+//   host: redisConfig.host,
+//   port: redisConfig.port
+// });
+
+export const contactImportWorker = new Worker<ExcelImportJobData>(
+  'contact-import',
+  async (job) => {
+    console.log(`🔄 Processing job ${job.id}...`);
+    if (job.data.kind === 'fpo_leads') {
+      try {
+        return await processFpoLeadImport(job.data, progress => job.updateProgress(progress));
+      } catch (error: any) {
+        if (job.attemptsMade + 1 >= (job.opts.attempts || 1)) {
+          await failFpoLeadImport(job.data, error);
+        }
+        throw error;
+      }
+    }
+    return await processContactImport(job as Job<ContactImportJobData>);
+  },
+  {
+    connection: redisConnection,
+    concurrency: 2, // Process 2 import jobs concurrently
+    limiter: {
+      max: 5, // Max 5 jobs
+      duration: 1000, // per second
+    },
+  }
+);
+
+contactImportWorker.on('completed', (job) => {
+  console.log(`✅ Import job ${job.id} completed successfully`);
+});
+
+contactImportWorker.on('failed', (job, err) => {
+  console.error(`❌ Import job ${job?.id} failed:`, err.message);
+  console.error('Stack:', err.stack);
+});
+
+contactImportWorker.on('error', (error) => {
+  console.error('❌ Contact Import Worker Error:', error);
+});
+
+contactImportWorker.on('ready', () => {
+  console.log('✅ Contact Import Worker is ready and listening for jobs');
+});
+
+contactImportWorker.on('active', (job) => {
+  console.log(`🔄 Job ${job.id} is now active`);
+});
+
+console.log('🚀 Contact Import Worker started and waiting for jobs...');

@@ -1,6 +1,8 @@
 node_modules/
 dist/
 build/
+lambda-deploy.zip
+.aws-sam/
 .env
 .env.*
 !.env.example
@@ -13,10 +15,3 @@ coverage/
 .idea/
 docker-compose.yml
 deploy.yml
-.lambda-package/
-.aws-sam/
-console-api-lambda.zip
-app-secret.json
-uploads/
-.tmp/
-lambda-deploy.zip

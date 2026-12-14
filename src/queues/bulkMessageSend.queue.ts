@@ -1,4 +1,5 @@
-import { createQueue } from './factory';
+import { Queue } from 'bullmq';
+import { redisConnection } from '@surefy/config/redis.config'
 import { BulkSendMessageDto } from '@surefy/console/interfaces/message.interface';
 
 export interface BulkMessageSendJobData {
@@ -6,8 +7,9 @@ export interface BulkMessageSendJobData {
   messages: BulkSendMessageDto[];
 }
 
-export const bulkMessageSendQueue = createQueue<BulkMessageSendJobData>('bulk-message-send', {
-
+export const bulkMessageSendQueue = new Queue<BulkMessageSendJobData>('bulk-message-send', {
+  connection: redisConnection,
+  defaultJobOptions: {
     attempts: 3,
     backoff: {
       type: 'exponential',
@@ -20,6 +22,7 @@ export const bulkMessageSendQueue = createQueue<BulkMessageSendJobData>('bulk-me
     removeOnFail: {
       age: 7 * 24 * 3600, // Keep failed jobs for 7 days
     },
+  },
 });
 
 bulkMessageSendQueue.on('error', (error) => {
