@@ -571,6 +571,29 @@ test('registration preserves supplied address fields through payload substitutio
   assert.equal(calls.external[0].coordinates.coordinates[1], 0);
 });
 
+test('WhatsApp registration forwards image_url profiles and shared location to the saved user and farmer API', async () => {
+  const { service, calls, replaceVariables } = runtime();
+  const input = {
+    role: 'farmer',
+    name: 'WhatsApp Farmer',
+    phone_number: '919876543210',
+    image_url: ' https://example.test/farmer-profile.jpg ',
+    location: { latitude: 17.48, longitude: 78.53 },
+  };
+  const body = replaceVariables({ session_data: '{{data}}' }, input);
+
+  assert.equal(body.session_data.photo, 'https://example.test/farmer-profile.jpg');
+  await service.storedChatSession(input.phone_number, body.session_data);
+
+  assert.equal(calls.stored[0].data.photo, 'https://example.test/farmer-profile.jpg');
+  assert.equal(calls.created[0].image_url, 'https://example.test/farmer-profile.jpg');
+  assert.equal(calls.created[0].location.latitude, 17.48);
+  assert.equal(calls.created[0].location.longitude, 78.53);
+  assert.equal(calls.external[0].photo, 'https://example.test/farmer-profile.jpg');
+  assert.equal(calls.external[0].coordinates.coordinates[0], 78.53);
+  assert.equal(calls.external[0].coordinates.coordinates[1], 17.48);
+});
+
 test('FPO GST address reaches the API and normalized PostgreSQL location without guessing missing village or subdistrict', async () => {
   for (const includeOptionalFields of [false, true]) {
     const { service, calls, replaceVariables } = runtime();

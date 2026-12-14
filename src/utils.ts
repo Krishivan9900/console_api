@@ -370,6 +370,9 @@ export function normalizeRegistrationData(data: any): any {
   if (email) normalized.email = email;
   if (data.skipped_fields?.email === true) normalized.email = null;
   if (data.skipped_fields?.photo === true) normalized.photo = null;
+  else if (!normalized.photo && typeof data.image_url === 'string' && data.image_url.trim()) {
+    normalized.photo = data.image_url.trim();
+  }
   const location = getRegistrationLocation(data);
   if (Object.values(location).some(value => value !== null)) {
     normalized.location = { ...(typeof data.location === 'object' ? data.location : {}), ...location };
