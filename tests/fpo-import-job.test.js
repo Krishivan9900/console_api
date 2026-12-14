@@ -94,6 +94,27 @@ test('10 rows import immediately; 11 rows use the Excel queue with two progress 
   assert.equal(record.progress_percentage, 100);
 });
 
+test('a Redis queue timeout can be retried without losing the failed FPO import job', async () => {
+  let queueAttempts = 0;
+  const queue = {
+    add: async () => {
+      queueAttempts++;
+      if (queueAttempts === 1) throw new Error('connect ETIMEDOUT');
+      return {};
+    },
+  };
+  const rt = runtime({ queue });
+
+  await assert.rejects(rt.submit(11), { code: 'FPO_IMPORT_QUEUE_UNAVAILABLE' });
+  const jobId = [...rt.records.keys()][0];
+  assert.equal(rt.records.get(jobId).status, 'failed');
+
+  const retry = await rt.submit(11);
+  assert.equal(retry.queued, true);
+  assert.equal(queueAttempts, 2);
+  assert.equal(rt.records.get(jobId).status, 'queued');
+});
+
 test('concurrent deliveries and late redeliveries create only one import and one final summary', async () => {
   const rt = runtime();
   const [first, second] = await Promise.all([rt.submit(11), rt.submit(11)]);

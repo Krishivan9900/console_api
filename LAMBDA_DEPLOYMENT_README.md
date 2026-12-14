@@ -7,7 +7,7 @@ the contact-import prefix.
 
 ## Build and upload
 
-Build on Linux ARM64 with Node.js 24.x and the `zip` utility. This is required
+Build on Linux ARM64 with Node.js 26.x and the `zip` utility. This is required
 because `bcrypt` contains native code. Do not package Windows `node_modules`.
 
 ```bash
@@ -33,18 +33,25 @@ the secret in the same AWS Region as the Lambda. Do not put
 `APP_CONFIG_SECRET_ARN`, `UPLOADS_BUCKET`, or `LAMBDA_MODE` in the secret; the
 template manages those values.
 
-The template creates an HTTP API, Lambda execution role, and private S3 bucket
-for contact-import files. Existing database and Redis services are not created
-by the template. Use a new artifact key for each release so CloudFormation
-detects code updates. If the secret uses a customer-managed KMS key, grant the
-Lambda role `kms:Decrypt` for that key.
+The template creates an HTTP API, Lambda execution role, private S3 bucket for
+contact-import files, encrypted FIFO queues for Meta webhooks (including a
+dead-letter queue), and an SQS event-source mapping. The API acknowledges a
+Meta POST only after SQS confirms durable acceptance; the worker retries
+processing errors. Existing database and Redis services are not created by the
+template. Use a new artifact key for each release so CloudFormation detects
+code updates. If the secret uses a customer-managed KMS key, grant the Lambda
+role `kms:Decrypt` for that key.
 
 Set both VPC subnet and security-group parameters when PostgreSQL or Redis is
-private. Run migrations separately before sending production traffic.
+private. If Lambda is in private subnets, add an SQS VPC endpoint or NAT route
+so the API can enqueue webhook events. Run `20261211000000_create_meta_webhook_events`
+and other pending migrations before sending production traffic. The GitHub
+Actions workflow updates Lambda code only; deploy CloudFormation changes
+separately before deploying this code.
 
 ## Runtime and operations
 
-- Runtime: Node.js 24.x; architecture: arm64; handler: `index.handler`.
+- Runtime: Node.js 26.x; architecture: arm64; handler: `index.handler`.
 - Start with 512 MB memory and 30 seconds timeout; adjust from measurements.
 - API Gateway HTTP APIs have a 10 MB request payload limit. Larger media uploads
   need a direct-to-object-storage upload flow.
@@ -55,4 +62,7 @@ private. Run migrations separately before sending production traffic.
   running.
 - Use EventBridge Scheduler or a dedicated worker service for scheduled and
   BullMQ work; do not run persistent workers inside the API Lambda.
+- The webhook SQS event source mapping runs at a maximum of two concurrent
+  invocations. Set any function-wide reserved concurrency based on the
+  PostgreSQL connection budget, including connections from other services.
 - Configure CloudWatch log retention and alarms separately.

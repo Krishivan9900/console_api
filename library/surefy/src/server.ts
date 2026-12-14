@@ -63,18 +63,18 @@ const createBaseApp = async (routes: RouteConfig[] = []): Promise<Application> =
     console.warn('⚠️ Swagger documentation not available');
   }
 
-  // Database Connection Check
-  try {
-    await db.raw('SELECT 1');
-
-    console.log('✅ Database connected successfully');
-  } catch (error) {
-    console.error('❌ Unable to connect to database');
-    console.error(
-      error instanceof Error ? error.message : 'Unknown database connection error'
-    );
-
-    throw error;
+  // SQS webhook intake must remain available when PostgreSQL is temporarily down.
+  if (process.env.LAMBDA_MODE !== 'true') {
+    try {
+      await db.raw('SELECT 1');
+      console.log('✅ Database connected successfully');
+    } catch (error) {
+      console.error('❌ Unable to connect to database');
+      console.error(
+        error instanceof Error ? error.message : 'Unknown database connection error'
+      );
+      throw error;
+    }
   }
 
   // Health route

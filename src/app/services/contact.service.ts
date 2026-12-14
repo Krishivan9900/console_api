@@ -7,7 +7,7 @@ import ImportJobModel from '../models/importJob.model';
 import XLSXParserService from './xlsxParser.service';
 import HTTP400Error from '@surefy/exceptions/HTTP400Error';
 import HTTP404Error from '@surefy/exceptions/HTTP404Error';
-import { contactImportQueue } from '../../queues/contactImport.queue';
+import { getContactImportQueue } from '../../queues/contactImport.queue';
 import * as path from 'path';
 import { persistContactImportFile } from './contactImportFileStorage.service';
 import contactAssignmentModel from '../models/contactAssignment.model';
@@ -232,7 +232,7 @@ class ContactService {
     console.log(`Queued contact import job ${JSON.stringify(importJob)} for company ${userId}`);
 
     // Add job to BullMQ queue
-    await contactImportQueue.add(
+    await getContactImportQueue().add(
       `contact-import-${importJob.id}`,
       {
         jobId: importJob.id,
@@ -262,7 +262,7 @@ class ContactService {
     }
 
     // Get BullMQ job details if available
-    const bullJob = await contactImportQueue.getJob(jobId);
+    const bullJob = await getContactImportQueue().getJob(jobId);
 
     return {
       id: job.id,

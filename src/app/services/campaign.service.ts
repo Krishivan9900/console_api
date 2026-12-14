@@ -7,7 +7,7 @@ import MetaService from './meta.service';
 import ContactModel from '../models/contact.model';
 import HTTP400Error from '@surefy/exceptions/HTTP400Error';
 import HTTP404Error from '@surefy/exceptions/HTTP404Error';
-import { campaignExecutionQueue } from '../../queues/campaignExecution.queue';
+import { getCampaignExecutionQueue } from '../../queues/campaignExecution.queue';
 import * as fs from 'fs';
 import campaignModel from '../models/campaign.model';
 import { v4 as uuidv4 } from "uuid";
@@ -175,7 +175,7 @@ class CampaignService {
     }
 
     // Queue campaign execution in background worker
-    await campaignExecutionQueue.add(
+    await getCampaignExecutionQueue().add(
       `campaign-${campaignId}`,
       {
         campaignId: campaignId,
@@ -564,7 +564,7 @@ class CampaignService {
     this.executeCampaign(campaignId)
 
     // // Re-queue campaign execution
-    // await campaignExecutionQueue.add(
+    // await getCampaignExecutionQueue().add(
     //   `campaign-${campaignId}`,
     //   {
     //     campaignId,
@@ -643,7 +643,7 @@ class CampaignService {
     // Get job progress from BullMQ if campaign is running
     let jobProgress = null;
     if (campaign.status === 'running' || campaign.status === 'queued') {
-      const job = await campaignExecutionQueue.getJob(campaignId);
+      const job = await getCampaignExecutionQueue().getJob(campaignId);
       if (job) {
         jobProgress = {
           progress: await job.progress,

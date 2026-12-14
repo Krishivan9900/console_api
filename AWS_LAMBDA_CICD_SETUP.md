@@ -2,7 +2,7 @@
 
 The `Deploy Lambda` workflow runs on pushes to `main`. It installs dependencies,
 runs the focused test suites, builds the application on Linux ARM64 with Node.js
-24, packages the ZIP, assumes an AWS role through GitHub OIDC, updates the
+26, packages the ZIP, assumes an AWS role through GitHub OIDC, updates the
 existing Lambda function with AWS CLI, and verifies the deployment.
 
 `package.json` does not currently declare `engines.node`. The workflow uses
@@ -18,7 +18,7 @@ are ready: each qualifying push will deploy code.
 Create or select the target Lambda function before enabling the workflow. It
 must already be configured as:
 
-- Runtime: `nodejs24.x`
+- Runtime: `nodejs26.x`
 - Architecture: `arm64`
 - Handler: `index.handler`
 
@@ -29,7 +29,32 @@ as a JSON object of string values. Configure the Lambda execution role to read
 that secret and read/write the contact-import S3 prefix. Add VPC networking if
 the database or Redis is private.
 
-## 2. Configure GitHub repository settings
+## 2. Deploy durable Meta webhook infrastructure
+
+The Meta webhook endpoint first writes each message change to an encrypted SQS
+FIFO queue, then returns HTTP 200. A Lambda event-source mapping processes the
+queued events and retries failures; events that exhaust five receives are sent
+to the FIFO dead-letter queue. The CloudFormation template creates these
+resources, grants the Lambda role queue access, and sets
+`META_WEBHOOK_QUEUE_URL`.
+
+Deploy the updated `template.yaml` as a CloudFormation stack update before
+deploying application code. The GitHub workflow updates **code only** and does
+not create the queue, event-source mapping, or IAM policy. Apply the database
+migration `20261211000000_create_meta_webhook_events` once before processing
+webhooks with the updated code.
+
+The event-source mapping is capped at two concurrent invocations, and the
+Lambda's Knex pool is capped at two connections per execution environment.
+Choose any function-wide reserved concurrency only after checking PostgreSQL's
+`max_connections` and the connection budget used by other applications.
+
+If the Lambda runs in private subnets, it needs network access to the SQS API
+for webhook enqueueing. Provide a NAT route or an SQS VPC endpoint, and allow
+HTTPS egress to that endpoint. The Lambda still needs its existing network path
+to PostgreSQL and, for BullMQ workloads, Redis.
+
+## 3. Configure GitHub repository settings
 
 Add these repository settings:
 
@@ -42,7 +67,7 @@ Add these repository settings:
 No AWS access key or other AWS credential is stored in GitHub. `AWS_ROLE_ARN`
 identifies the role; GitHub obtains temporary credentials through OIDC.
 
-## 3. Configure the GitHub OIDC provider and role
+## 4. Configure the GitHub OIDC provider and role
 
 In the AWS account, add the IAM OIDC identity provider if it does not already
 exist:
@@ -95,20 +120,20 @@ The deployment role is separate from the Lambda execution role. The workflow
 does not need permission to read the application's Secrets Manager secret,
 access the import bucket, or change Lambda configuration.
 
-## 4. Review the workflow behavior
+## 5. Review the workflow behavior
 
 Workflow file: `.github/workflows/deploy-lambda.yml`
 
 On each push to `main`, it:
 
-1. Uses a Linux ARM64 GitHub-hosted runner and Node.js 24.
-2. Runs `npm ci`, `test:lambda-storage`, `test:fpo-import`,
+1. Uses a Linux ARM64 GitHub-hosted runner and Node.js 26.
+2. Runs `npm ci`, `test:lambda-storage`, `test:lambda-webhook`, `test:fpo-import`,
    `test:product-search`, and `npm run build`.
 3. Prunes development dependencies and creates `lambda-deploy.zip` with
    `index.mjs`, `dist/`, `node_modules/`, `package.json`, and
    `package-lock.json` at the archive root. It copies in `swagger.json` and
    excludes `.env` files.
-4. Confirms the target function is Active and already uses `nodejs24.x` and
+4. Confirms the target function is Active and already uses `nodejs26.x` and
    `arm64`; it will fail rather than changing either setting.
 5. Uses GitHub OIDC with the `AWS_ROLE_ARN` secret and runs
    `aws lambda update-function-code`.
@@ -120,7 +145,7 @@ larger packages, change the deployment flow to upload the artifact to S3 and
 use the S3-based `update-function-code` options, granting the deployment role
 only the required access to that artifact object.
 
-## 5. Production release
+## 6. Production release
 
 Review the workflow and setup, configure the GitHub settings and AWS resources,
 then merge to or push a commit to `main` to deploy. No production deployment is

@@ -1,5 +1,5 @@
 import { Worker, Job } from 'bullmq';
-import { redisConnection } from '@surefy/config/redis.config'
+import { getRedisWorkerConnection } from '@surefy/config/redis.config'
 import { ContactImportJobData, ExcelImportJobData } from '../contactImport.queue';
 import { processFpoLeadImport, failFpoLeadImport } from '../../app/services/fpoLeadImport.service';
 import ImportJobModel from '@surefy/console/models/importJob.model';
@@ -335,7 +335,7 @@ export const contactImportWorker = new Worker<ExcelImportJobData>(
     return await processContactImport(job as Job<ContactImportJobData>);
   },
   {
-    connection: redisConnection,
+    connection: getRedisWorkerConnection(),
     concurrency: 2, // Process 2 import jobs concurrently
     limiter: {
       max: 5, // Max 5 jobs

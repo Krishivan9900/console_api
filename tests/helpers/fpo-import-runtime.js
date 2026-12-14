@@ -114,19 +114,26 @@ function runtime(options = {}) {
     xlsx: XLSX, uuid: require('uuid'), './auth.service': auth, './message.service': sender,
     '../models/phoneNumber.model': { findByPhoneNumberId: async () => ({ user_id: 'owner', company_id: 'company' }) },
     '../models/chatSession.model': sessions, '../models/importJob.model': jobs,
-    '../../queues/contactImport.queue': { contactImportQueue: queue }, './chatbot/fpoImport.flow': flow,
+    '../../queues/contactImport.queue': { getContactImportQueue: () => queue }, './chatbot/fpoImport.flow': flow,
     './fpoLeadImportFormat': fpoFormat,
   });
   const tasks = [], seen = new Set();
+  let controller;
   const source = ts.createSourceFile('controller.ts', fs.readFileSync(path.join(__dirname, '../../src/app/http/controllers/message.controller.ts'), 'utf8'), ts.ScriptTarget.Latest, true);
   const methods = source.statements.find(ts.isClassDeclaration).members.filter(m => ['handleWebhook', 'processWebhookPayload'].includes(m.name?.getText(source)));
-  const controller = vm.runInNewContext(ts.transpileModule(`new class { ${methods.map(m => m.getText(source)).join('\n')} }`, {
+  controller = vm.runInNewContext(ts.transpileModule(`new class { ${methods.map(m => m.getText(source)).join('\n')} }`, {
     compilerOptions: { target: ts.ScriptTarget.ES2020 },
   }).outputText, {
     console: { log() {}, error: (...args) => calls.errors.push(args) },
+    enqueueMetaWebhook: async payload => {
+      await controller.processWebhookPayload(payload);
+      return 1;
+    },
     MessageService: {
       ...sender, saveIncomingMessage: async () => {}, handleStatusUpdate: async () => {},
       claimInboundMessage: async id => { if (seen.has(id)) return false; seen.add(id); return true; },
+      completeInboundMessage: async () => {},
+      failInboundMessage: async () => {},
       runInSenderQueue: (_sender, task) => { const promise = task(); tasks.push(promise); return promise; },
     },
     MetaService: { downloadMediaBuffer: async () => ({ buffer: options.file || excelFile(options.count || 3) }) },

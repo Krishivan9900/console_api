@@ -1,5 +1,5 @@
 import { Worker, Job } from 'bullmq';
-import { redisConnection } from '@surefy/config/redis.config'
+import { getRedisWorkerConnection } from '@surefy/config/redis.config'
 import { CampaignExecutionJobData } from '../campaignExecution.queue';
 import CampaignModel from '@surefy/console/models/campaign.model';
 import CampaignMessageModel from '@surefy/console/models/campaignMessage.model';
@@ -280,7 +280,7 @@ export const campaignExecutionWorker = new Worker<CampaignExecutionJobData>(
     return await processCampaignExecution(job);
   },
   {
-    connection: redisConnection,
+    connection: getRedisWorkerConnection(),
     concurrency: 1, // Process 1 campaign at a time to avoid rate limits
     limiter: {
       max: 1, // Max 1 job

@@ -9,6 +9,7 @@ import { handleIncomingMessageChatBot } from  "@surefy/console/app/services/chat
 import MetaService from '@surefy/console/services/meta.service';
 import { submitFpoLeadImport } from '../../services/fpoLeadImport.service';
 import { stringify } from 'querystring';
+import { enqueueMetaWebhook } from '../../services/metaWebhookQueue.service';
 
 class MessageController {
   /**
@@ -158,168 +159,213 @@ class MessageController {
 
   /**
    * POST /v1/webhook
-   * Handle Meta webhook callbacks
+   * Persist Meta callbacks to SQS before acknowledging them.
    */
   handleWebhook = async (req: Request, res: Response) => {
-    // Acknowledge immediately. Meta redelivers the same event if we don't answer
-    // in time, and slow work (media download, FPO lead import, chatbot HTTP nodes)
-    // was making the whole flow run again for every redelivery.
-    res.status(200).json({ success: true });
-
     try {
-      await this.processWebhookPayload(req.body);
+      const queued = await enqueueMetaWebhook(req.body);
+      return res.status(200).json({ success: true, queued });
     } catch (error) {
       console.error(
-        'Webhook processing failed:',
+        'Webhook durable enqueue failed:',
         error instanceof Error ? error.name : 'Unknown error'
       );
+      return res.status(503).json({
+        success: false,
+        message: 'Webhook could not be durably queued.',
+      });
     }
   };
 
- private processWebhookPayload = async (payload: any) => {
-  const entry = payload?.entry;
-  console.log('STEP 1: ENTRY COUNT', Array.isArray(entry) ? entry.length : 0);
+  processWebhookPayload = async (payload: any) => {
+    const entry = payload?.entry;
+    console.log('STEP 1: ENTRY COUNT', Array.isArray(entry) ? entry.length : 0);
 
-  const runStage = async <T>(stage: string, operation: () => T | Promise<T>): Promise<T> => {
-    try {
-      return await operation();
-    } catch (error) {
-      console.error(
-        `Webhook stage failed: ${stage}`,
-        error instanceof Error ? error.name : 'Unknown error'
-      );
-      throw error;
-    }
-  };
-
-  for (const item of Array.isArray(entry) ? entry : []) {
-    console.log('STEP 2: WABA ID', item.id ? 'present' : 'missing');
-
-    for (const change of item.changes || []) {
-      console.log('STEP 3: FIELD', change.field);
-      if (change.field !== 'messages') continue;
-
-      const value = change.value || {};
-      const phoneNumberId = value.metadata?.phone_number_id;
-      console.log('STEP 4: PHONE NUMBER ID', phoneNumberId ? 'present' : 'missing');
-
-      for (const status of value.statuses || []) {
-        await runStage('delivery status update', () =>
-          MessageService.handleStatusUpdate({
-            wamid: status.id,
-            status: status.status,
-            timestamp: status.timestamp,
-            error: status.errors?.[0],
-          })
+    const runStage = async <T>(stage: string, operation: () => T | Promise<T>): Promise<T> => {
+      try {
+        return await operation();
+      } catch (error) {
+        console.error(
+          `Webhook stage failed: ${stage}`,
+          error instanceof Error ? error.name : 'Unknown error'
         );
+        throw error;
+      }
+    };
+
+    const processClaimedEvent = async (
+      eventKey: string,
+      stage: string,
+      operation: () => Promise<void>
+    ): Promise<boolean> => {
+      const claimed = await runStage(`${stage} claim`, () =>
+        MessageService.claimInboundMessage(eventKey)
+      );
+      if (!claimed) {
+        console.log('Duplicate webhook event skipped');
+        return false;
       }
 
-      const messages = value.messages || [];
-      console.log('STEP 5: INCOMING MESSAGES', messages.length);
-
-      for (const message of messages) {
-        console.log('STEP 6: MESSAGE ID', message.id ? 'present' : 'missing');
-        console.log('STEP 7: MESSAGE FROM', message.from ? 'present' : 'missing');
-        console.log('STEP 8: MESSAGE TYPE', message.type);
-
-        const isFirstDelivery = await runStage('duplicate message detection', () =>
-          MessageService.claimInboundMessage(message.id)
+      try {
+        await operation();
+        await runStage(`${stage} completion`, () =>
+          MessageService.completeInboundMessage(eventKey)
         );
-        console.log('STEP 9: FIRST DELIVERY', isFirstDelivery);
-
-        if (!isFirstDelivery) {
-          console.log('Duplicate webhook delivery skipped');
-          continue;
+        return true;
+      } catch (error) {
+        try {
+          await MessageService.failInboundMessage(eventKey, error);
+        } catch (failure) {
+          console.error(
+            `Webhook event failure checkpoint failed: ${stage}`,
+            failure instanceof Error ? failure.name : 'Unknown error'
+          );
         }
+        throw error;
+      }
+    };
 
-        const senderQueueKey = `${phoneNumberId}:${message.from}`;
-        await runStage('sender queue processing', () =>
-          MessageService.runInSenderQueue(senderQueueKey, async () => {
-            if (
-              message.type === 'order' &&
-              message.order &&
-              Array.isArray(message.order.product_items)
-            ) {
-              message.productItems = message.order.product_items;
-              await runStage('incoming order processing', () =>
-                MessageService.processIncomingOrderMessage({
-                  ...message,
-                  phone_number_id: phoneNumberId,
-                })
-              );
-            }
+    for (const item of Array.isArray(entry) ? entry : []) {
+      console.log('STEP 2: WABA ID', item.id ? 'present' : 'missing');
 
-            await runStage('incoming message persistence', () =>
-              MessageService.saveIncomingMessage({
-                phone_number_id: phoneNumberId,
-                profile_name: value.contacts?.[0]?.profile?.name || '',
-                message_id: message.id,
-                from: message.from,
-                type: message.type,
-                content: message,
-                context: message?.context?.id,
+      for (const change of item.changes || []) {
+        console.log('STEP 3: FIELD', change.field);
+        if (change.field !== 'messages') continue;
+
+        const value = change.value || {};
+        const phoneNumberId = value.metadata?.phone_number_id;
+        console.log('STEP 4: PHONE NUMBER ID', phoneNumberId ? 'present' : 'missing');
+
+        for (const status of value.statuses || []) {
+          const statusEventKey = [
+            'status',
+            phoneNumberId || 'unknown',
+            status.id,
+            status.status,
+            status.timestamp,
+          ].join(':');
+
+          await processClaimedEvent(statusEventKey, 'delivery status update', async () => {
+            await runStage('delivery status update', () =>
+              MessageService.handleStatusUpdate({
+                wamid: status.id,
+                status: status.status,
+                timestamp: status.timestamp,
+                error: status.errors?.[0],
               })
             );
+          });
+        }
 
-            const document = message.document;
-            const filename = String(document?.filename || '').toLowerCase();
-            const isSpreadsheet =
-              message.type === 'document' &&
-              Boolean(document?.id) &&
-              ([
-                'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-                'application/vnd.ms-excel',
-                'text/csv',
-                'application/csv',
-              ].includes(document?.mime_type) ||
-                /\.(xlsx|xls|csv)$/.test(filename));
+        const messages = value.messages || [];
+        console.log('STEP 5: INCOMING MESSAGES', messages.length);
 
-            if (isSpreadsheet) {
-              try {
-                const media = await runStage('spreadsheet download', () =>
-                  MetaService.downloadMediaBuffer(document.id)
-                );
-                await runStage('FPO spreadsheet import submission', () =>
-                  submitFpoLeadImport({
-                    file: media.buffer,
-                    phoneNumberId,
-                    uploadingFpoPhone: message.from,
-                    messageId: message.id,
-                    document,
+        for (const message of messages) {
+          console.log('STEP 6: MESSAGE ID', message.id ? 'present' : 'missing');
+          console.log('STEP 7: MESSAGE FROM', message.from ? 'present' : 'missing');
+          console.log('STEP 8: MESSAGE TYPE', message.type);
+
+          const isFirstDelivery = await processClaimedEvent(
+            message.id,
+            'incoming message processing',
+            async () => {
+            const senderQueueKey = `${phoneNumberId}:${message.from}`;
+            await runStage('sender queue processing', () =>
+              MessageService.runInSenderQueue(senderQueueKey, async () => {
+                if (
+                  message.type === 'order' &&
+                  message.order &&
+                  Array.isArray(message.order.product_items)
+                ) {
+                  message.productItems = message.order.product_items;
+                  await runStage('incoming order processing', () =>
+                    MessageService.processIncomingOrderMessage({
+                      ...message,
+                      phone_number_id: phoneNumberId,
+                    })
+                  );
+                }
+
+                await runStage('incoming message persistence', () =>
+                  MessageService.saveIncomingMessage({
+                    phone_number_id: phoneNumberId,
+                    profile_name: value.contacts?.[0]?.profile?.name || '',
+                    message_id: message.id,
+                    from: message.from,
+                    type: message.type,
+                    content: message,
+                    context: message?.context?.id,
                   })
                 );
-              } catch (error: any) {
-                console.error(
-                  'FPO lead Excel import failed:',
-                  error instanceof Error ? error.name : 'Unknown error'
-                );
-                await runStage('spreadsheet error notification', () =>
-                  MessageService.sendChatBotMessage(phoneNumberId, message.from, {
-                    type: 'text',
-                    text:
+
+                const document = message.document;
+                const filename = String(document?.filename || '').toLowerCase();
+                const isSpreadsheet =
+                  message.type === 'document' &&
+                  Boolean(document?.id) &&
+                  ([
+                    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                    'application/vnd.ms-excel',
+                    'text/csv',
+                    'application/csv',
+                  ].includes(document?.mime_type) ||
+                    /\.(xlsx|xls|csv)$/.test(filename));
+
+                if (isSpreadsheet) {
+                  try {
+                    const media = await runStage('spreadsheet download', () =>
+                      MetaService.downloadMediaBuffer(document.id)
+                    );
+                    await runStage('FPO spreadsheet import submission', () =>
+                      submitFpoLeadImport({
+                        file: media.buffer,
+                        phoneNumberId,
+                        uploadingFpoPhone: message.from,
+                        messageId: message.id,
+                        document,
+                      })
+                    );
+                  } catch (error: any) {
+                    if (error?.code === 'FPO_IMPORT_QUEUE_UNAVAILABLE') {
+                      throw error;
+                    }
+
+                    console.error(
                       error?.details?.code === 'FPO_IMPORT_FORMAT'
-                        ? error.message
-                        : 'We could not process this Excel file. Please use the FPO lead template and try again.',
-                  })
+                        ? 'FPO spreadsheet rejected by format validation'
+                        : 'FPO spreadsheet processing failed'
+                    );
+                    await runStage('spreadsheet error notification', () =>
+                      MessageService.sendChatBotMessage(phoneNumberId, message.from, {
+                        type: 'text',
+                        text:
+                          error?.details?.code === 'FPO_IMPORT_FORMAT'
+                            ? error.message
+                            : 'We could not process this Excel file. Please use the FPO lead template and try again.',
+                      })
+                    );
+                    return;
+                  }
+
+                  return;
+                }
+
+                await runStage('chatbot message processing', () =>
+                  handleIncomingMessageChatBot(
+                    phoneNumberId,
+                    message,
+                    value.contacts?.[0]?.profile?.name
+                  )
                 );
-              }
-
-              return;
-            }
-
-            await runStage('chatbot message processing', () =>
-              handleIncomingMessageChatBot(
-                phoneNumberId,
-                message,
-                value.contacts?.[0]?.profile?.name
-              )
+              })
             );
-          })
-        );
+            }
+          );
+          console.log('STEP 9: FIRST DELIVERY', isFirstDelivery);
+        }
       }
     }
-  }
-};
+  };
 
   
 

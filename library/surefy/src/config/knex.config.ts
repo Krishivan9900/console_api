@@ -22,6 +22,7 @@ const config: Record<string, Knex.Config> = {
     client: 'pg',
     debug: false,
     connection,
+    acquireConnectionTimeout: 10000,
 
     migrations: {
       directory: path.join(basePath, 'src/database/migrations'),
@@ -32,8 +33,10 @@ const config: Record<string, Knex.Config> = {
     },
 
     pool: {
-      min: 2,
-      max: 10,
+      min: 0,
+      max: 5,
+      idleTimeoutMillis: 30000,
+      createTimeoutMillis: 10000,
     },
   },
 
@@ -41,6 +44,7 @@ const config: Record<string, Knex.Config> = {
     client: 'pg',
     debug: false,
     connection,
+    acquireConnectionTimeout: 10000,
 
     migrations: {
       directory: path.join(basePath, 'src/database/migrations'),
@@ -51,8 +55,10 @@ const config: Record<string, Knex.Config> = {
     },
 
     pool: {
-      min: 2,
-      max: 10,
+      min: 0,
+      max: 2,
+      idleTimeoutMillis: 30000,
+      createTimeoutMillis: 10000,
     },
   },
 }

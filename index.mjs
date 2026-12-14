@@ -20,20 +20,35 @@ const initializeProxy = async () => {
   return serverlessExpress({ app });
 };
 
-let proxyPromise = initializeProxy();
+let proxyPromise;
 
 export const handler = async (event, context) => {
+  context.callbackWaitsForEmptyEventLoop = false;
+
+  if (
+    Array.isArray(event?.Records) &&
+    event.Records.length > 0 &&
+    event.Records.every(record => record.eventSource === 'aws:sqs')
+  ) {
+    const { default: messageController } = require(
+      './dist/src/app/http/controllers/message.controller.js'
+    );
+    const { processMetaWebhookRecords } = require(
+      './dist/src/app/services/metaWebhookQueue.service.js'
+    );
+    return processMetaWebhookRecords(
+      event.Records,
+      payload => messageController.processWebhookPayload(payload)
+    );
+  }
+
   const initialization = proxyPromise || (proxyPromise = initializeProxy());
   let proxy;
-
   try {
     proxy = await initialization;
   } catch (error) {
-    if (proxyPromise === initialization) {
-      proxyPromise = undefined;
-    }
+    if (proxyPromise === initialization) proxyPromise = undefined;
     throw error;
   }
-
   return proxy(event, context);
 };

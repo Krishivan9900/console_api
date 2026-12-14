@@ -13,45 +13,47 @@ import WebhookService from '@surefy/console/services/webhook.service';
 import HTTP404Error from '@surefy/exceptions/HTTP404Error';
 import HTTP400Error from '@surefy/exceptions/HTTP400Error';
 import webhookService from '@surefy/console/services/webhook.service';
-import { bulkMessageSendQueue } from '../../queues/bulkMessageSend.queue';
+import { getBulkMessageSendQueue } from '../../queues/bulkMessageSend.queue';
 import { v4 as uuidv4, validate as uuidValidate } from "uuid";
 import messageModel from '@surefy/console/models/message.model';
 import userModel from '../models/user.model';
 import AuthService from './auth.service';
-import { redisConnection } from '@surefy/config/redis.config';
+import MetaWebhookEventModel from '../models/metaWebhookEvent.model';
 
-const INBOUND_DEDUPE_TTL_SECONDS = 60 * 60 * 24;
+function isWamidUniqueConflict(error: unknown): boolean {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    'code' in error &&
+    'constraint' in error &&
+    error.code === '23505' &&
+    error.constraint === 'messages_wamid_unique'
+  );
+}
 
 class MessageService {
   private senderQueues = new Map<string, Promise<void>>();
 
   /**
-   * Returns true only for the first delivery of a WhatsApp message (wamid).
-   * Meta redelivers webhooks, so later deliveries of the same wamid must be ignored.
+   * Atomically claims a webhook event in PostgreSQL so SQS retries can resume it.
    */
-  async claimInboundMessage(wamid: string): Promise<boolean> {
-    if (!wamid) return true;
-
-    // Redis entries expire; saved WAMIDs must still block late redeliveries.
-    if (await MessageModel.findByWamid(wamid)) return false;
-
-    try {
-      const result = await redisConnection.set(
-        `wa:inbound:${wamid}`,
-        '1',
-        'EX',
-        INBOUND_DEDUPE_TTL_SECONDS,
-        'NX'
-      );
-      return result === 'OK';
-    } catch (error) {
-      console.error(
-        'Redis dedupe failed, falling back to DB check:',
-        error instanceof Error ? error.name : 'Unknown error'
-      );
-      const existing = await MessageModel.findByWamid(wamid);
-      return !existing;
+  async claimInboundMessage(eventKey: string): Promise<boolean> {
+    if (!eventKey) {
+      throw new Error('A stable webhook event key is required.');
     }
+
+    return MetaWebhookEventModel.claim(eventKey, new Date(Date.now() + 120000));
+  }
+
+  async completeInboundMessage(eventKey: string): Promise<void> {
+    await MetaWebhookEventModel.markProcessed(eventKey);
+  }
+
+  async failInboundMessage(eventKey: string, error: unknown): Promise<void> {
+    await MetaWebhookEventModel.markFailed(
+      eventKey,
+      error instanceof Error ? error.name : 'UnknownError'
+    );
   }
 
   /**
@@ -60,18 +62,14 @@ class MessageService {
   runInSenderQueue(sender: string, task: () => Promise<void>): Promise<void> {
     const previous = this.senderQueues.get(sender) || Promise.resolve();
     const current = previous
-      .then(task)
-      .catch((error) =>
-        console.error(
-          'Inbound message processing failed:',
-          error instanceof Error ? error.name : 'Unknown error'
-        )
-      );
+      .catch(() => undefined)
+      .then(task);
 
     this.senderQueues.set(sender, current);
-    current.finally(() => {
+    const cleanup = () => {
       if (this.senderQueues.get(sender) === current) this.senderQueues.delete(sender);
-    });
+    };
+    void current.then(cleanup, cleanup);
 
     return current;
   }
@@ -473,34 +471,36 @@ class MessageService {
   async saveIncomingMessage(data: any) {
     const phoneNumber = await PhoneNumberModel.findByPhoneNumberId(data.phone_number_id);
     if (!phoneNumber) {
-      console.warn('Phone number not found for incoming message');
-      return;
+      throw new Error('Phone number not found for incoming message.');
     }
 
-    // Prevent duplicate processing if message with this WAMID already exists (e.g. saved as outbound)
-    if (data.message_id) {
-      const existingMessage = await MessageModel.findByWamid(data.message_id);
-      if (existingMessage) {
-        console.log('Incoming message already exists. Skipping.');
-        return existingMessage;
+    try {
+      return await MessageModel.create({
+        user_id: phoneNumber.user_id,
+        company_id: phoneNumber.company_id,
+        profile_name: data.profile_name,
+        phone_number_id: phoneNumber.id,
+        wamid: data.message_id,
+        direction: 'inbound',
+        type: data.type,
+        from_phone: data.from,
+        to_phone: phoneNumber.display_phone_number,
+        status: 'received',
+        content: data.content,
+        context: data.context,
+        delivered_at: new Date(),
+      });
+    } catch (error) {
+      if (
+        isWamidUniqueConflict(error) &&
+        data.message_id
+      ) {
+        const existingMessage = await MessageModel.findByWamid(data.message_id);
+        if (existingMessage) return existingMessage;
       }
-    }
 
-    const message = await MessageModel.create({
-      user_id: phoneNumber.user_id,
-      company_id: phoneNumber.company_id,
-      profile_name: data.profile_name,
-      phone_number_id: phoneNumber.id,
-      wamid: data.message_id,
-      direction: 'inbound',
-      type: data.type,
-      from_phone: data.from,
-      to_phone: phoneNumber.display_phone_number,
-      status: 'received',
-      content: data.content,
-      context: data.context,
-      delivered_at: new Date(),
-    });
+      throw error;
+    }
 
     // const webhookPayload = webhookService.buildIncomingWebhookPayload(message, phoneNumber);
     // await WebhookService.triggerWebhook(
@@ -508,9 +508,6 @@ class MessageService {
     //   'message.received',
     //   webhookPayload
     // );
-
-
-    return message;
   }
 
   /**
@@ -692,7 +689,7 @@ class MessageService {
     }));
 
     // Add job to queue
-    const job = await bulkMessageSendQueue.add('bulk-send', {
+    const job = await getBulkMessageSendQueue().add('bulk-send', {
       userId,
       messages: normalizedMessages,
     });

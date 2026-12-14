@@ -1,5 +1,5 @@
 import { Queue } from 'bullmq';
-import { redisConnection } from '@surefy/config/redis.config'
+import { getRedisQueueConnection } from '@surefy/config/redis.config'
 
 export interface CampaignExecutionJobData {
   campaignId: string;
@@ -7,24 +7,29 @@ export interface CampaignExecutionJobData {
   userId: string;
 }
 
-export const campaignExecutionQueue = new Queue<CampaignExecutionJobData>('campaign-execution', {
-  connection: redisConnection,
-  defaultJobOptions: {
-    attempts: 3,
-    backoff: {
-      type: 'exponential',
-      delay: 10000, // Start with 10 seconds
-    },
-    removeOnComplete: {
-      age: 48 * 3600, // Keep completed jobs for 48 hours
-      count: 200, // Keep max 200 completed jobs
-    },
-    removeOnFail: {
-      age: 14 * 24 * 3600, // Keep failed jobs for 14 days
-    },
-  },
-});
+let queue: Queue<CampaignExecutionJobData> | undefined;
 
-campaignExecutionQueue.on('error', (error) => {
-  console.error('Campaign Execution Queue Error:', error.message);
-});
+export function getCampaignExecutionQueue(): Queue<CampaignExecutionJobData> {
+  if (!queue) {
+    queue = new Queue<CampaignExecutionJobData>('campaign-execution', {
+      connection: getRedisQueueConnection(),
+      defaultJobOptions: {
+        attempts: 3,
+        backoff: {
+          type: 'exponential',
+          delay: 10000,
+        },
+        removeOnComplete: {
+          age: 48 * 3600,
+          count: 200,
+        },
+        removeOnFail: {
+          age: 14 * 24 * 3600,
+        },
+      },
+    });
+    queue.on('error', () => undefined);
+  }
+
+  return queue;
+}

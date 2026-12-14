@@ -4,7 +4,7 @@ import MessageService from './message.service';
 import PhoneNumberModel from '../models/phoneNumber.model';
 import ChatSessionModel from '../models/chatSession.model';
 import ImportJobModel from '../models/importJob.model';
-import { contactImportQueue, FpoLeadImportJobData } from '../../queues/contactImport.queue';
+import { getContactImportQueue, FpoLeadImportJobData } from '../../queues/contactImport.queue';
 import { resumeAfterFpoLeadImport } from './chatbot/fpoImport.flow';
 import { parseFpoLeadImport } from './fpoLeadImportFormat';
 
@@ -20,7 +20,13 @@ export async function submitFpoLeadImport({ file, phoneNumberId, uploadingFpoPho
 }) {
   const jobId = messageId ? uuidv5(`${phoneNumberId}:${messageId}`, uuidv5.URL) : uuidv4();
   const existing = await ImportJobModel.findById(jobId);
-  if (existing) return { queued: existing.status === 'queued' || existing.status === 'processing', job_id: jobId, duplicate: true };
+  if (existing && existing.status !== 'failed') {
+    return {
+      queued: existing.status === 'queued' || existing.status === 'processing',
+      job_id: jobId,
+      duplicate: true,
+    };
+  }
 
   const { rows } = parseFpoLeadImport(file);
   const phoneNumber = await PhoneNumberModel.findByPhoneNumberId(phoneNumberId);
@@ -39,14 +45,30 @@ export async function submitFpoLeadImport({ file, phoneNumberId, uploadingFpoPho
     file_name: document?.filename || 'fpo-leads.xlsx',
     import_options: { phone_number_id: phoneNumberId, uploading_fpo_phone: uploadingFpoPhone },
   });
-  if (!created) return { queued: job.status === 'queued' || job.status === 'processing', job_id: jobId, duplicate: true };
+  if (!created && job.status !== 'failed') {
+    return {
+      queued: job.status === 'queued' || job.status === 'processing',
+      job_id: jobId,
+      duplicate: true,
+    };
+  }
+
+  if (!created && job.status === 'failed') {
+    await ImportJobModel.updateStatus(jobId, 'queued', {
+      failed_at: null,
+      error_message: null,
+      error_stack: null,
+    });
+  }
 
   if (rows.length > FPO_IMPORT_QUEUE_THRESHOLD) {
     try {
-      await contactImportQueue.add('fpo-leads-import', data, { jobId });
+      await getContactImportQueue().add('fpo-leads-import', data, { jobId });
     } catch (error: any) {
       await ImportJobModel.markAsFailed(jobId, error);
-      throw error;
+      const queueError = new Error('FPO import could not be queued.');
+      Object.assign(queueError, { code: 'FPO_IMPORT_QUEUE_UNAVAILABLE', cause: error });
+      throw queueError;
     }
     return { queued: true, job_id: jobId, total_rows: rows.length };
   }

@@ -43,6 +43,27 @@ Resources:
             Prefix: contact-imports/
             ExpirationInDays: 30
 
+  MetaWebhookDeadLetterQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub ${AWS::StackName}-meta-webhooks-dlq.fifo
+      FifoQueue: true
+      SqsManagedSseEnabled: true
+      MessageRetentionPeriod: 1209600
+
+  MetaWebhookQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub ${AWS::StackName}-meta-webhooks.fifo
+      FifoQueue: true
+      ContentBasedDeduplication: false
+      SqsManagedSseEnabled: true
+      MessageRetentionPeriod: 345600
+      VisibilityTimeout: 180
+      RedrivePolicy:
+        deadLetterTargetArn: !GetAtt MetaWebhookDeadLetterQueue.Arn
+        maxReceiveCount: 5
+
   LambdaExecutionRole:
     Type: AWS::IAM::Role
     Properties:
@@ -76,11 +97,22 @@ Resources:
               - Effect: Allow
                 Action: secretsmanager:GetSecretValue
                 Resource: !Ref AppConfigSecretArn
+        - PolicyName: MetaWebhookQueueAccess
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action:
+                  - sqs:SendMessage
+                  - sqs:ReceiveMessage
+                  - sqs:DeleteMessage
+                  - sqs:GetQueueAttributes
+                Resource: !GetAtt MetaWebhookQueue.Arn
 
   ApiFunction:
     Type: AWS::Lambda::Function
     Properties:
-      Runtime: nodejs24.x
+      Runtime: nodejs26.x
       Architectures:
         - arm64
       Handler: index.handler
@@ -103,6 +135,19 @@ Resources:
           LAMBDA_MODE: 'true'
           UPLOADS_BUCKET: !Ref ContactImportBucket
           APP_CONFIG_SECRET_ARN: !Ref AppConfigSecretArn
+          META_WEBHOOK_QUEUE_URL: !Ref MetaWebhookQueue
+
+  MetaWebhookEventSource:
+    Type: AWS::Lambda::EventSourceMapping
+    Properties:
+      EventSourceArn: !GetAtt MetaWebhookQueue.Arn
+      FunctionName: !GetAtt ApiFunction.Arn
+      Enabled: true
+      BatchSize: 1
+      FunctionResponseTypes:
+        - ReportBatchItemFailures
+      ScalingConfig:
+        MaximumConcurrency: 2
 
   HttpApi:
     Type: AWS::ApiGatewayV2::Api
