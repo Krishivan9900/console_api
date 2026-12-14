@@ -18,8 +18,7 @@ import { v4 as uuidv4, validate as uuidValidate } from "uuid";
 import messageModel from '@surefy/console/models/message.model';
 import userModel from '../models/user.model';
 import AuthService from './auth.service';
-const redisConnection = (process.env.AWS_LAMBDA_FUNCTION_NAME || process.env.QUEUE_BACKEND === 'sqs') ? undefined
-  : require('@surefy/config/redis.config').redisConnection;
+import { redisConnection } from '@surefy/config/redis.config';
 
 const INBOUND_DEDUPE_TTL_SECONDS = 60 * 60 * 24;
 
@@ -32,10 +31,6 @@ class MessageService {
    */
   async claimInboundMessage(wamid: string): Promise<boolean> {
     if (!wamid) return true;
-
-    // Lambda retries must finish downstream processing even if the inbound row
-    // was already saved. The SQS/DynamoDB job ID deduplicates completed work.
-    if (!redisConnection) return true;
 
     // Redis entries expire; saved WAMIDs must still block late redeliveries.
     if (await MessageModel.findByWamid(wamid)) return false;
@@ -50,7 +45,10 @@ class MessageService {
       );
       return result === 'OK';
     } catch (error) {
-      console.error('Redis dedupe failed, falling back to DB check:', error instanceof Error ? error.name : 'Unknown error');
+      console.error(
+        'Redis dedupe failed, falling back to DB check:',
+        error instanceof Error ? error.name : 'Unknown error'
+      );
       const existing = await MessageModel.findByWamid(wamid);
       return !existing;
     }
@@ -61,13 +59,19 @@ class MessageService {
    */
   runInSenderQueue(sender: string, task: () => Promise<void>): Promise<void> {
     const previous = this.senderQueues.get(sender) || Promise.resolve();
-    const current = previous.catch(() => undefined).then(task);
+    const current = previous
+      .then(task)
+      .catch((error) =>
+        console.error(
+          'Inbound message processing failed:',
+          error instanceof Error ? error.name : 'Unknown error'
+        )
+      );
 
     this.senderQueues.set(sender, current);
-    const cleanup = () => {
+    current.finally(() => {
       if (this.senderQueues.get(sender) === current) this.senderQueues.delete(sender);
-    };
-    current.then(cleanup, cleanup);
+    });
 
     return current;
   }
@@ -95,16 +99,6 @@ class MessageService {
    * Send message
    */
   async sendMessage(data: SendMessageDto) {
-    // Bulk/campaign checkpoints can replay a completed batch after a crash.
-    // Never resend an outbound message whose stable ID already exists.
-    if (data.messageUUID) {
-      const existing = await MessageModel.findById(data.messageUUID);
-      if (existing) {
-        if (existing.user_id !== data.user_id) throw new HTTP400Error({ message: 'Message ID already exists' });
-        if (existing.wamid) return existing;
-        throw new HTTP400Error({ message: 'Message was already attempted; check its delivery status before retrying' });
-      }
-    }
     const phoneNumber = await PhoneNumberModel.findByPhoneNumberId(data.phone_number_id);
     if (!phoneNumber) {
       throw new HTTP404Error({ message: 'Phone number not found' });
@@ -644,7 +638,10 @@ class MessageService {
 
         return metaResponse;
       } catch (error: any) {
-        console.error('WhatsApp chatbot message failed:', error instanceof Error ? error.name : 'Unknown error');
+        console.error(
+          'WhatsApp chatbot message failed:',
+          error instanceof Error ? error.name : 'Unknown error'
+        );
         return null;
       }
     }

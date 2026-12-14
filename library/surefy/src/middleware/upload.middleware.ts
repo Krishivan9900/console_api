@@ -1,14 +1,16 @@
-import { uploadDirectory } from '@surefy/console/runtime/temporaryFiles';
 import multer from 'multer';
 import * as path from 'path';
 import * as fs from 'fs';
+import * as os from 'os';
 import { NextFunction, Request, RequestHandler, Response } from 'express';
 import HTTP400Error from '@surefy/exceptions/HTTP400Error';
 
 // Configure storage for file uploads
 const storage = multer.diskStorage({
   destination: (req: Request, file: any, cb: any) => {
-    const uploadDir = uploadDirectory('temp');
+    const uploadDir = process.env.LAMBDA_MODE === 'true'
+      ? path.join(os.tmpdir(), 'console-api', 'uploads', 'temp')
+      : path.join(process.cwd(), 'uploads', 'temp');
 
     // Create directory if it doesn't exist
     if (!fs.existsSync(uploadDir)) {
@@ -78,7 +80,7 @@ const uploadXLSX = multer({
   storage,
   fileFilter: xlsx_csvFileFilter,
   limits: {
-    fileSize: (process.env.AWS_LAMBDA_FUNCTION_NAME ? 4 : 10) * 1024 * 1024, // 10MB limit for XLSX
+    fileSize: 10 * 1024 * 1024, // 10MB limit for XLSX
   },
 });
 
@@ -86,7 +88,7 @@ const uploadMedia = multer({
   storage,
   fileFilter: mediaFileFilter,
   limits: {
-    fileSize: (process.env.AWS_LAMBDA_FUNCTION_NAME ? 4 : 50) * 1024 * 1024, // 50MB limit for media files
+    fileSize: 50 * 1024 * 1024, // 50MB limit for media files
   },
 });
 
@@ -98,17 +100,22 @@ function withTemporaryFileCleanup(upload: RequestHandler): RequestHandler {
           ...(req.file ? [req.file] : []),
           ...(Array.isArray(req.files) ? req.files : []),
         ];
+
         for (const file of files) {
           fs.promises.unlink(file.path).catch((cleanupError: NodeJS.ErrnoException) => {
-            if (cleanupError.code !== 'ENOENT') console.error('Temporary upload cleanup failed:', cleanupError.code);
+            if (cleanupError.code !== 'ENOENT') {
+              console.error(`Unable to remove temporary upload ${file.path}:`, cleanupError);
+            }
           });
         }
       });
+
       next(error);
     });
   };
 }
 
+// Export middleware
 export const uploadXLSXMiddleware = withTemporaryFileCleanup(uploadXLSX.single('file'));
 export const uploadMediaMiddleware = withTemporaryFileCleanup(uploadMedia.single('file'));
 export const uploadMutipleMedia = withTemporaryFileCleanup(uploadMedia.array('images'));
