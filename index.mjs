@@ -20,7 +20,8 @@ const loadAppConfig = () => {
   configPromise ||= (async () => {
     const secretArn = process.env.APP_CONFIG_SECRET_ARN;
     if (!secretArn) {
-      throw new Error('APP_CONFIG_SECRET_ARN must be configured for Lambda.');
+      console.warn('APP_CONFIG_SECRET_ARN not set; using Lambda environment variables directly.');
+      return;
     }
 
     const secret = await secretsManager.send(
