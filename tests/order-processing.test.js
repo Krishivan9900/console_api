@@ -6,28 +6,33 @@ const { test } = require('node:test');
 const ts = require('typescript');
 
 function runtime(options = {}) {
-  const source = ts.createSourceFile('message.service.ts', fs.readFileSync(path.join(__dirname, '../src/app/services/message.service.ts'), 'utf8'), ts.ScriptTarget.Latest, true);
+  const source = ts.createSourceFile('message.service.js', fs.readFileSync(path.join(__dirname, '../src/app/services/message.service.js'), 'utf8'), ts.ScriptTarget.Latest, true);
   const serviceClass = source.statements.find(node => ts.isClassDeclaration(node));
   const methods = ['processIncomingOrderMessage', 'rejectIncomingOrder', 'productOrderProcessor', 'leadOrderConfirmation'];
   const sourceText = `class MessageService { ${serviceClass.members.filter(member => methods.includes(member.name?.getText(source))).map(member => member.getText(source)).join('\n')} }\nnew MessageService();`;
   const calls = { users: [], parent: [], products: [], orders: [], replies: [], confirmations: [], sessions: [], updates: [] };
   class BadRequest extends Error { constructor({ message }) { super(message); this.statusCode = 400; } }
+  const userModel = {
+    findByPhone: async phone => { calls.users.push(phone); return options.customer; },
+    findById: async id => { calls.parent.push(id); return options.fpo; },
+  };
+  const productVariantModel = { findByRetailerId: async id => { calls.products.push(id); return options.products?.[id]; } };
+  const axios = { post: async (url, payload) => {
+    calls.orders.push({ url, payload });
+    if (options.apiError) throw options.apiError;
+    return { data: options.apiResponse ?? { success: true, orderId: 'registered-order' } };
+  } };
+  const chatSessionModel = {
+    findActiveByPhoneNumberId: async (...args) => { calls.sessions.push(args); return { id: 'current-session' }; },
+    update: async (...args) => { calls.updates.push(args); },
+  };
   const service = vm.runInNewContext(ts.transpileModule(sourceText, { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText, {
-    console: { log() {}, warn() {} }, HTTP400Error: BadRequest,
-    userModel: {
-      findByPhone: async phone => { calls.users.push(phone); return options.customer; },
-      findById: async id => { calls.parent.push(id); return options.fpo; },
-    },
-    productVariantModel: { findByRetailerId: async id => { calls.products.push(id); return options.products?.[id]; } },
-    axios: { post: async (url, payload) => {
-      calls.orders.push({ url, payload });
-      if (options.apiError) throw options.apiError;
-      return { data: options.apiResponse ?? { success: true, orderId: 'registered-order' } };
-    } },
-    chatSessionModel: {
-      findActiveByPhoneNumberId: async (...args) => { calls.sessions.push(args); return { id: 'current-session' }; },
-      update: async (...args) => { calls.updates.push(args); },
-    },
+    console: { log() {}, warn() {} },
+    HTTP400Error_1: { default: BadRequest },
+    user_model_1: { default: userModel },
+    productVariant_model_1: { default: productVariantModel },
+    axios_1: { default: axios },
+    chatSession_model_1: { default: chatSessionModel },
   });
   service.sendChatBotMessage = async (...args) => { calls.replies.push(args); return {}; };
   service.sendMessage = async data => { calls.confirmations.push(data); return {}; };

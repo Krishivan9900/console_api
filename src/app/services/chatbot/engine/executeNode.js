@@ -1,0 +1,470 @@
+"use strict";
+var __importDefault = (this && this.__importDefault) || function (mod) {
+    return (mod && mod.__esModule) ? mod : { "default": mod };
+};
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.executeNode = exports.endSession = void 0;
+const axios_1 = __importDefault(require("axios"));
+const chatSession_model_1 = __importDefault(require("../../../models/chatSession.model.js"));
+const utils_1 = require("../../../../utils.js");
+const utils_2 = require("../../../../utils.js");
+const productSearch_1 = require("./productSearch");
+const contact_model_1 = __importDefault(require("../../../models/contact.model.js"));
+const contactTagRelation_model_1 = __importDefault(require("../../../models/contactTagRelation.model.js"));
+const condition_logic_1 = require("./condition.logic");
+const endSession = async (sessionId) => {
+    await chatSession_model_1.default.update(sessionId, {
+        active: false,
+        current_node_id: null,
+        completed_at: new Date(),
+    });
+};
+exports.endSession = endSession;
+const executeNode = async ({ bot, session, currentNode }) => {
+    if (!currentNode)
+        return null;
+    const data = currentNode.data;
+    const key = data?.key;
+    console.log("EXECUTING NODE:", key, data, session);
+    /**
+     * HTTP Node
+     */
+    if (key === "@http/http-request") {
+        try {
+            let requestBody = data?.attributes?.body;
+            let requestHeaders = data?.attributes?.headers || {};
+            let requestParams = data?.attributes?.params || {};
+            // Parse body
+            if (typeof requestBody === "string") {
+                try {
+                    requestBody = JSON.parse(requestBody);
+                }
+                catch {
+                    // Keep as raw string
+                }
+            }
+            // Parse headers
+            if (typeof requestHeaders === "string") {
+                try {
+                    requestHeaders = JSON.parse(requestHeaders);
+                }
+                catch {
+                    requestHeaders = {};
+                }
+            }
+            // Parse params
+            if (typeof requestParams === "string") {
+                try {
+                    requestParams = JSON.parse(requestParams);
+                }
+                catch {
+                    requestParams = {};
+                }
+            }
+            // Replace variables
+            requestBody = (0, utils_2.replaceVariables)(requestBody, session.variables || {});
+            // Krishivan's lookup accepts national numbers, while WhatsApp sends 91-prefixed IDs.
+            // Keep the session phone unchanged for WhatsApp replies and registration attribution.
+            if (/\/farmer-function\/check-user\/?(?:\?.*)?$/.test(data?.attributes?.url || '') &&
+                requestBody && typeof requestBody === 'object' && !Array.isArray(requestBody) &&
+                requestBody.mobile_number != null) {
+                requestBody = {
+                    ...requestBody,
+                    mobile_number: (0, utils_2.normalizeRegistrationPhoneNumber)(requestBody.mobile_number),
+                };
+            }
+            requestHeaders = (0, utils_2.replaceVariables)(requestHeaders, session.variables || {});
+            requestParams = (0, utils_2.replaceVariables)(requestParams, session.variables || {});
+            /**
+             * Convert
+             * [
+             *   { key: "Content-Type", value: "application/json" }
+             * ]
+             *
+             * =>
+             *
+             * {
+             *   "Content-Type":"application/json"
+             * }
+             */
+            if (Array.isArray(requestHeaders)) {
+                requestHeaders = requestHeaders.reduce((acc, item) => {
+                    if (item &&
+                        typeof item.key === "string" &&
+                        item.key.trim()) {
+                        acc[item.key] = item.value;
+                    }
+                    return acc;
+                }, {});
+            }
+            console.log("HTTP REQUEST");
+            console.log({
+                method: data?.attributes?.method || "GET",
+                url: data?.attributes?.url,
+                headers: requestHeaders,
+                params: requestParams,
+                body: requestBody
+            });
+            const response = await (0, axios_1.default)({
+                method: data?.attributes?.method || "GET",
+                url: data?.attributes?.url,
+                headers: requestHeaders,
+                params: requestParams,
+                data: requestBody,
+                timeout: 30000,
+                validateStatus: () => true
+            });
+            console.log("HTTP STATUS:", response.status);
+            console.log("HTTP RESPONSE:", response.data);
+            // Validation endpoints can return useful JSON with a 4xx response. Flows must
+            // explicitly opt in and check the response before continuing registration.
+            const continueOnClientError = data?.attributes?.continueOnHttpError === true &&
+                response.status >= 400 && response.status < 500 &&
+                response.data && typeof response.data === 'object';
+            if (response.status >= 400 && !continueOnClientError) {
+                throw Object.assign(new Error(`Request failed with status ${response.status}`), { response });
+            }
+            const responseMessage = [response.data?.message, response.data?.data?.message,
+                response.data?.error?.message, response.data?.error]
+                .find(message => typeof message === 'string' && message.trim());
+            const invalidGstin = /\/farmer-function\/verify-gstin\/?(?:\?.*)?$/.test(data?.attributes?.url || '') &&
+                (response.data?.data?.valid === false || response.data?.success === false);
+            const updatedVariables = {
+                ...(session.variables || {}),
+                http_response: response.data,
+                http_status: response.status,
+                http_headers: response.headers,
+                http_error: continueOnClientError ? `Request failed with status ${response.status}` : null,
+                http_response_message: responseMessage || (invalidGstin
+                    ? 'The GST number is invalid. Please enter a valid GST number.'
+                    : ''),
+            };
+            console.log('Update variables', updatedVariables);
+            const edge = bot.edges.find((e) => e.source === currentNode.id);
+            if (!edge) {
+                await (0, exports.endSession)(session.id);
+                console.log("No outgoing edge found from HTTP node");
+                return null;
+            }
+            const nextNode = bot.nodes.find((n) => n.id === edge.target);
+            if (!nextNode) {
+                console.log("Next node not found");
+                return null;
+            }
+            await chatSession_model_1.default.update(session.id, {
+                current_node_id: nextNode.id,
+                variables: updatedVariables
+            });
+            return await (0, exports.executeNode)({
+                bot,
+                session: {
+                    ...session,
+                    current_node_id: nextNode.id,
+                    variables: updatedVariables
+                },
+                currentNode: nextNode
+            });
+        }
+        catch (error) {
+            console.error("HTTP NODE ERROR");
+            // Log the endpoint without query parameters or URL credentials.
+            let endpoint = "(invalid URL)";
+            try {
+                const url = new URL(data?.attributes?.url);
+                endpoint = `${url.origin}${url.pathname}`;
+            }
+            catch { }
+            console.error("Request:", {
+                nodeId: currentNode.id,
+                method: data?.attributes?.method || "GET",
+                endpoint,
+            });
+            if (error.response) {
+                console.error("Status:", error.response.status);
+                console.error("Request ID:", error.response.headers?.["rndr-id"] ||
+                    error.response.headers?.["cf-ray"] ||
+                    error.response.headers?.["x-request-id"] ||
+                    null);
+            }
+            console.error("Message:", error.message);
+            const updatedVariables = {
+                ...(session.variables || {}),
+                http_error: error.message,
+                http_status: error.response?.status ?? null,
+                http_response: error.response?.data && typeof error.response.data === "object"
+                    ? error.response.data
+                    : null,
+                http_headers: error.response?.headers || {},
+            };
+            await chatSession_model_1.default.update(session.id, {
+                variables: updatedVariables
+            });
+            return {
+                type: "text",
+                text: error.response?.status >= 500
+                    ? "Our service is temporarily unavailable. Please try again in a few minutes."
+                    : error.code === "ECONNABORTED" || error.code === "ETIMEDOUT"
+                        ? "The service took too long to respond. Please try again in a few minutes."
+                        : "We could not complete this step. Please try again later."
+            };
+        }
+    }
+    /**
+     * CONDITION Node
+     */
+    if (key === "@condition/condition-action") {
+        const updateVariable = {};
+        const conditionVariable = typeof data?.attributes?.variable === 'string'
+            ? data.attributes.variable.trim().replace(/^\{\{\s*|\s*\}\}$/g, '').trim()
+            : '';
+        const variables = session.variables || {};
+        const responseData = variables.http_response?.data;
+        if (conditionVariable) {
+            const value = (0, condition_logic_1.getConditionValue)(responseData, conditionVariable);
+            if (value !== undefined) {
+                updateVariable[conditionVariable] = value;
+            }
+        }
+        const extractedVariables = { ...variables, ...updateVariable };
+        const mergedVariables = {
+            ...extractedVariables,
+            api_response: variables.http_response ?? variables.api_response,
+            gstin: responseData?.gstin !== undefined ? responseData.gstin : extractedVariables.gstin,
+            valid: responseData?.valid !== undefined ? responseData.valid : extractedVariables.valid,
+            data: {
+                ...variables.data,
+                ...(responseData?.company_details !== undefined
+                    ? { company_details: responseData.company_details }
+                    : {}),
+            },
+            details: {
+                ...variables.details,
+                ...(responseData?.company_details !== undefined
+                    ? { company_details: responseData.company_details }
+                    : {}),
+                gstin: extractedVariables.gstin ?? variables.details?.gstin,
+                email: extractedVariables.email ?? variables.details?.email,
+                name: extractedVariables.name ?? variables.details?.name,
+                role: extractedVariables.role ?? variables.details?.role,
+                photo: extractedVariables.photo ?? variables.details?.photo,
+                location: {
+                    ...variables.details?.location,
+                    ...(extractedVariables.latitude !== undefined ? { latitude: extractedVariables.latitude } : {}),
+                    ...(extractedVariables.longitude !== undefined ? { longitude: extractedVariables.longitude } : {}),
+                },
+                phone_number: extractedVariables.phone_number ?? variables.details?.phone_number,
+                parent_user_id: extractedVariables.parent_user_id !== undefined
+                    ? extractedVariables.parent_user_id
+                    : variables.details?.parent_user_id,
+            },
+        };
+        let evaluation;
+        let matchingEdges;
+        try {
+            evaluation = (0, condition_logic_1.evaluateConditions)(data.attributes, mergedVariables);
+            matchingEdges = bot.edges.filter((edge) => edge.source === currentNode.id && (0, condition_logic_1.getConditionBranch)(edge) === evaluation);
+        }
+        catch (error) {
+            console.error('CONDITION NODE ERROR', { nodeId: currentNode.id, message: error.message });
+            await (0, exports.endSession)(session.id);
+            return { type: 'text', text: 'We could not continue this conversation. Please try again later.' };
+        }
+        // Duplicate saved edges are harmless when they all lead to the same node.
+        const matchingTargets = [...new Set(matchingEdges.map((edge) => edge.target))];
+        const nextNode = matchingTargets.length === 1
+            ? bot.nodes.find((node) => node.id === matchingTargets[0])
+            : null;
+        console.log('CONDITION RESULT', { nodeId: currentNode.id, evaluation, nextNodeId: nextNode?.id });
+        if (!nextNode) {
+            console.error('CONDITION BRANCH NOT FOUND OR AMBIGUOUS', {
+                nodeId: currentNode.id, evaluation, matchingEdges: matchingEdges.length, matchingTargets,
+            });
+            await (0, exports.endSession)(session.id);
+            return { type: 'text', text: 'We could not continue this conversation. Please try again later.' };
+        }
+        await chatSession_model_1.default.update(session.id, {
+            variables: mergedVariables,
+            current_node_id: nextNode.id,
+        });
+        return await (0, exports.executeNode)({
+            bot,
+            session: {
+                ...session,
+                current_node_id: nextNode.id,
+                variables: mergedVariables
+            },
+            currentNode: nextNode
+        });
+    }
+    /**
+     * PRODUCT Node (single product or keyword search across the Meta catalog)
+     */
+    if (key === "@whatsapp/send-product-message") {
+        return (0, productSearch_1.executeProductMessageNode)({ bot, session, currentNode });
+    }
+    /**
+     * NORMAL Message NODES
+    */
+    const response = await (0, utils_1.buildResponse)(currentNode, session, bot);
+    if (response?.stopChatbot) {
+        console.log("Session ended:", session.id);
+        return response;
+    }
+    // ----------------------------------------
+    // UPDATE CONTACT TAGS
+    // ----------------------------------------
+    if (key === "@whatsapp/update-tag") {
+        try {
+            const tags = data?.attributes?.tags || [];
+            if (!Array.isArray(tags) || tags.length === 0) {
+                console.log("No tags provided");
+                return null;
+            }
+            console.log('Sessions variable', session);
+            const phone = session?.phone_number;
+            const userId = session?.variables?.user_id ?? bot?.user_id;
+            if (!phone) {
+                console.log("Phone number not found in session");
+                return null;
+            }
+            console.log("Updating tags:", {
+                phone,
+                tags,
+            });
+            // Get the contact
+            if (!userId) {
+                console.log("Bot owner user_id not found");
+                return null;
+            }
+            const contact = await contact_model_1.default.findByPhone(userId, phone);
+            if (!contact) {
+                console.log("Contact not found for:", phone);
+                return null;
+            }
+            // Add tags to contact
+            await contactTagRelation_model_1.default.bulkAddTags(contact.user_id, contact.id, tags);
+            console.log("Tags updated successfully");
+            // ----------------------------------------
+            // Continue to next node
+            // ----------------------------------------
+            const edge = bot.edges.find((e) => e.source === currentNode.id);
+            if (!edge) {
+                await (0, exports.endSession)(session.id);
+                return null;
+            }
+            const nextNode = bot.nodes.find((n) => n.id === edge.target);
+            if (!nextNode) {
+                await (0, exports.endSession)(session.id);
+                return null;
+            }
+            await chatSession_model_1.default.update(session.id, {
+                current_node_id: nextNode.id,
+            });
+            return await (0, exports.executeNode)({
+                bot,
+                session: {
+                    ...session,
+                    current_node_id: nextNode.id,
+                },
+                currentNode: nextNode,
+            });
+        }
+        catch (error) {
+            console.error("UPDATE TAG NODE ERROR:", error);
+            return null;
+        }
+    }
+    // ---------------------------------------
+    // Update Contact
+    // --------------------------------------
+    if (key === "@whatsapp/update-column") {
+        try {
+            const updates = data?.attributes?.columnUpdates || [];
+            console.log("Update column", updates);
+            if (!updates.length) {
+                console.log("No column updates provided");
+                return null;
+            }
+            const phone = session?.variables?.phone_number;
+            if (!phone) {
+                console.log("Phone number not found");
+                return null;
+            }
+            const contact = await contact_model_1.default.findByUserPhoneNumber(phone);
+            if (!contact) {
+                console.log("Contact not found");
+                return null;
+            }
+            const customFields = {
+                ...(contact.custom_fields || {}),
+            };
+            for (const update of updates) {
+                const column = update?.column;
+                const value = update?.value;
+                if (!column) {
+                    console.log("Column missing");
+                    continue;
+                }
+                customFields[column] = value;
+            }
+            await contact_model_1.default.update(contact.id, {
+                custom_fields: customFields,
+            });
+            console.log("Contact custom fields updated", {
+                contactId: contact.id,
+                customFields,
+            });
+            const edge = bot.edges.find((e) => e.source === currentNode.id);
+            if (!edge) {
+                await (0, exports.endSession)(session.id);
+                return null;
+            }
+            const nextNode = bot.nodes.find((n) => n.id === edge.target);
+            if (!nextNode) {
+                await (0, exports.endSession)(session.id);
+                return null;
+            }
+            await chatSession_model_1.default.update(session.id, {
+                current_node_id: nextNode.id,
+            });
+            return await (0, exports.executeNode)({
+                bot,
+                session: {
+                    ...session,
+                    current_node_id: nextNode.id,
+                },
+                currentNode: nextNode,
+            });
+        }
+        catch (error) {
+            console.error("UPDATE COLUMN ERROR:", error);
+            return null;
+        }
+    }
+    // Text nodes, such as the welcome message, do not wait for user input.
+    // Follow their outgoing edge immediately and persist the next node.
+    if (key !== "@whatsapp/send-text-message")
+        return response;
+    const edge = bot.edges.find((e) => e.source === currentNode.id);
+    if (!edge) {
+        // await chatSessionModel.update(session.id, {
+        //     active: false,
+        //     current_node_id: null,
+        //     completed_at: new Date()
+        // });
+        await (0, exports.endSession)(session.id);
+        return response;
+    }
+    const nextNode = bot.nodes.find((n) => n.id === edge.target);
+    if (!nextNode)
+        return response;
+    await chatSession_model_1.default.update(session.id, { current_node_id: nextNode.id });
+    const nextResponse = await (0, exports.executeNode)({
+        bot,
+        session: { ...session, current_node_id: nextNode.id },
+        currentNode: nextNode,
+    });
+    const messages = (result) => result?.messages || (result ? [result] : []);
+    return { messages: [...messages(response), ...messages(nextResponse)] };
+};
+exports.executeNode = executeNode;

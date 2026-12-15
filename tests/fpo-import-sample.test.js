@@ -19,12 +19,16 @@ function service(file, methods, globals) {
 
 function runtime(options = {}) {
   const events = [];
-  const auth = service('auth.service.ts', ['generateFpoLeadsTemplate'], { XLSX, ...fpoFormat });
-  const sender = service('message.service.ts', ['sendChatBotMessage'], {
+  const auth = service('auth.service.js', ['generateFpoLeadsTemplate'], { XLSX, ...fpoFormat, fpoLeadImportFormat_1: fpoFormat });
+  const sender = service('message.service.js', ['sendChatBotMessage'], {
     AuthService: auth,
+    auth_service_1: { default: auth },
     PhoneNumberModel: { findByPhoneNumberId: async () => ({ id: 'local-number', user_id: 'owner', company_id: 'company' }) },
+    phoneNumber_model_1: { default: { findByPhoneNumberId: async () => ({ id: 'local-number', user_id: 'owner', company_id: 'company' }) } },
     MessageModel: { create: async data => events.push({ kind: 'save', data }) },
+    message_model_1: { default: { create: async data => events.push({ kind: 'save', data }) } },
     uuidv4: () => 'uuid',
+    uuid_1: { v4: () => 'uuid' },
     MetaService: {
       sendMessage: async (phoneNumberId, payload) => {
         events.push({ kind: 'send', phoneNumberId, payload });
@@ -37,6 +41,18 @@ function runtime(options = {}) {
         return { id: 'sample-media' };
       },
     },
+    meta_service_1: { default: {
+      sendMessage: async (phoneNumberId, payload) => {
+        events.push({ kind: 'send', phoneNumberId, payload });
+        if (options.sendError) throw new Error('Send failed');
+        return { messages: [{ id: `${payload.type}-id` }] };
+      },
+      uploadMedia: async (phoneNumberId, file, type) => {
+        events.push({ kind: 'upload', phoneNumberId, file, type });
+        if (options.uploadError) throw new Error('Upload failed');
+        return { id: 'sample-media' };
+      },
+    } },
   });
   return { sender, events };
 }
@@ -176,7 +192,7 @@ test('Meta media uploads accept generated buffers and existing disk files', asyn
       append(...args) { fields.push(args); }
       getHeaders() { return { 'content-type': 'multipart/form-data; boundary=test' }; }
     }
-    const media = service('meta.service.ts', ['uploadMedia'], {
+    const media = service('meta.service.js', ['uploadMedia'], {
       require: name => name === 'form-data' ? FormData : { createReadStream: file => {
         assert.equal(file, 'sample.xlsx');
         return stream;

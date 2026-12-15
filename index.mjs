@@ -10,8 +10,8 @@ const serverlessExpress =
   serverlessExpressModule.default ?? serverlessExpressModule;
 
 const initializeProxy = async () => {
-  const { default: createBaseApp } = require('./dist/library/surefy/src/server.js');
-  const { default: ApiRoute } = require('./dist/src/routes/api.route.js');
+  const { default: createBaseApp } = require('./library/surefy/src/server.js');
+  const { default: ApiRoute } = require('./src/routes/api.route.js');
 
   const app = await createBaseApp([
     { basePath: '/v1', route: ApiRoute },
@@ -31,10 +31,10 @@ export const handler = async (event, context) => {
     event.Records.every(record => record.eventSource === 'aws:sqs')
   ) {
     const { default: messageController } = require(
-      './dist/src/app/http/controllers/message.controller.js'
+      './src/app/http/controllers/message.controller.js'
     );
     const { processMetaWebhookRecords } = require(
-      './dist/src/app/services/metaWebhookQueue.service.js'
+      './src/app/services/metaWebhookQueue.service.js'
     );
     return processMetaWebhookRecords(
       event.Records,

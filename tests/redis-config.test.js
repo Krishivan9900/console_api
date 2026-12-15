@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const ts = require('typescript');
+const { createRequire } = require('./helpers/module-loader');
 
 function redisRuntime(env = {}) {
   const connections = [];
@@ -29,7 +30,7 @@ function redisRuntime(env = {}) {
 
   const exports = {};
   const source = fs.readFileSync(
-    path.join(__dirname, '../library/surefy/src/config/redis.config.ts'),
+    path.join(__dirname, '../library/surefy/src/config/redis.config.js'),
     'utf8'
   );
   vm.runInNewContext(ts.transpileModule(source, {
@@ -41,11 +42,10 @@ function redisRuntime(env = {}) {
       log: (...args) => logs.push(args),
       error: (...args) => errors.push(args),
     },
-    require(name) {
-      if (name === 'dotenv/config') return {};
-      if (name === 'ioredis') return RedisMock;
-      throw new Error(`Unexpected dependency: ${name}`);
-    },
+    require: createRequire('library/surefy/src/config/redis.config.js', {
+      'dotenv/config': {},
+      ioredis: RedisMock,
+    }),
   });
 
   return { exports, connections, errors, logs };

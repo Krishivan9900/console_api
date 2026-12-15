@@ -20,4 +20,3 @@ var HttpStatusCode;
     HttpStatusCode[HttpStatusCode["SERVICE_UNAVAILABLE"] = 503] = "SERVICE_UNAVAILABLE";
     HttpStatusCode[HttpStatusCode["GATEWAY_TIMEOUT"] = 504] = "GATEWAY_TIMEOUT";
 })(HttpStatusCode || (exports.HttpStatusCode = HttpStatusCode = {}));
-//# sourceMappingURL=HttpStatusCode.js.map

@@ -1,3 +1,4 @@
+const { createRequire } = require('./helpers/module-loader');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -17,7 +18,7 @@ function loadModule(file, mocks) {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020, esModuleInterop: true },
   }).outputText, {
     exports, URL, process: { env: {} }, console: { log() {}, info() {}, error() {} },
-    require(name) { assert(Object.hasOwn(mocks, name), `Unexpected dependency: ${name}`); return mocks[name]; },
+    require: createRequire(file, mocks),
   });
   return exports;
 }
@@ -49,14 +50,14 @@ function runtime({ registered = true, override, bot = flow } = {}) {
     { retailer_id: 'related-tarp', name: 'Heavy Duty Tarp', description: 'Waterproof tarpaulin' },
     { retailer_id: 'unrelated-hose', name: 'Pressure Hose' },
   ];
-  const { executeProductMessageNode } = loadModule('src/app/services/chatbot/engine/productSearch.ts', {
+  const { executeProductMessageNode } = loadModule('src/app/services/chatbot/engine/productSearch.js', {
     '@surefy/console/app/models/chatSession.model': model,
     '@surefy/console/models/productGroup.model': { getCatalogGroups: async () => [] },
     '@surefy/console/services/meta.service': { PRODUCT_LIST_MAX_ITEMS: 28,
       getAllCatalogProducts: async () => { throw new Error('Booking should reuse the ranked API response'); } },
     '../../productSearch.logic': productSearchLogic,
   });
-  const source = ts.createSourceFile('utils.ts', fs.readFileSync(path.join(__dirname, '../src/utils.ts'), 'utf8'), ts.ScriptTarget.Latest, true);
+  const source = ts.createSourceFile('utils.js', fs.readFileSync(path.join(__dirname, '../src/utils.js'), 'utf8'), ts.ScriptTarget.Latest, true);
   const names = ['safeJSON', 'normalizeRole', 'normalizeLanguage', 'getRegistrationLocation', 'getRegistrationEmail', 'normalizeRegistrationData', 'replaceVariables', 'getNestedValue', 'replaceBodyVariables', 'buildWelcomeMessage', 'buildResponse'];
   const functions = source.statements.filter(n => ts.isFunctionDeclaration(n) && names.includes(n.name?.text))
     .map(n => n.getText(source).replace(/^export /, '')).join('\n');
@@ -66,7 +67,7 @@ function runtime({ registered = true, override, bot = flow } = {}) {
     console: { log() {} },
     catalogService: { getProductVariants: async (...args) => { catalogLookups.push(args); return { success: true, data: ['retailer-1'] }; } },
   });
-  const { executeNode } = loadModule('src/app/services/chatbot/engine/executeNode.ts', {
+  const { executeNode } = loadModule('src/app/services/chatbot/engine/executeNode.js', {
     axios: async request => {
       requests.push(request);
       const custom = override?.(request);
@@ -99,20 +100,20 @@ function runtime({ registered = true, override, bot = flow } = {}) {
     './condition.logic': logic,
     './productSearch': { executeProductMessageNode },
   });
-  const { menuFlow } = loadModule('src/app/services/chatbot/flows/menu.flow.ts', {
+  const { menuFlow } = loadModule('src/app/services/chatbot/flows/menu.flow.js', {
     '@surefy/console/app/models/chatSession.model': model,
     '@surefy/console/services/chatbot/engine/executeNode': { executeNode },
     '@surefy/console/utils': { downloadImage: async id => { downloads.push(id); return { firebaseUrl: 'https://example.test/upload.jpg' }; } },
     '../trigger.logic': require('../src/app/services/chatbot/trigger.logic'),
   });
-  const { resumeAfterFpoLeadImport } = loadModule('src/app/services/chatbot/fpoImport.flow.ts', {
+  const { resumeAfterFpoLeadImport } = loadModule('src/app/services/chatbot/fpoImport.flow.js', {
     '../../models/chatSession.model': model,
     './runtimeBot': { getRuntimeBot: async () => bot },
     './engine/executeNode': { executeNode },
   });
   const triggeredBot = text => require('../src/app/services/chatbot/trigger.logic').selectTriggeredBot(
     bot.nodes.find(n => n.type === 'trigger').data.attributes.keywords.map(trigger_word => ({ ...bot, trigger_word })), text);
-  const { triggerFlow } = loadModule('src/app/services/chatbot/flows/trigger.flow.ts', {
+  const { triggerFlow } = loadModule('src/app/services/chatbot/flows/trigger.flow.js', {
     '@surefy/console/app/models/chatSession.model': model,
     '@surefy/console/app/models/user.model': { findByPhone: async () => null },
     '@surefy/console/app/models/chatbot.model': {
@@ -121,11 +122,11 @@ function runtime({ registered = true, override, bot = flow } = {}) {
     },
     '../engine/executeNode': { executeNode },
   });
-  const { flowRouter } = loadModule('src/app/services/chatbot/flow.router.ts', {
+  const { flowRouter } = loadModule('src/app/services/chatbot/flow.router.js', {
     '../../models/chatSession.model': model,
     './flows/trigger.flow': { triggerFlow }, './flows/menu.flow': { menuFlow },
   });
-  const { handleIncomingMessageChatBot } = loadModule('src/app/services/chatbot/chatbot.service.ts', {
+  const { handleIncomingMessageChatBot } = loadModule('src/app/services/chatbot/chatbot.service.js', {
     '@surefy/console/app/models/chatSession.model': model,
     './runtimeBot': { getRuntimeBot: async (_number, botId, text) => botId || !text ? bot : triggeredBot(text) },
     '@surefy/console/services/message.service': { sendChatBotMessage: async () => {} },

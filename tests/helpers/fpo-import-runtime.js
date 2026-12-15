@@ -1,3 +1,4 @@
+const { createRequire } = require('./module-loader');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -6,17 +7,17 @@ const ts = require('typescript');
 const XLSX = require('xlsx');
 
 function moduleFrom(file, mocks) {
-  const exports = {};
+  const module = { exports: {} };
   vm.runInNewContext(ts.transpileModule(fs.readFileSync(path.join(__dirname, '../..', file), 'utf8'), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020, esModuleInterop: true },
   }).outputText, {
-    exports, Buffer, console: { log() {}, error() {} },
-    require(name) { assert(Object.hasOwn(mocks, name), `Unexpected dependency: ${name}`); return mocks[name]; },
+    exports: module.exports, module, Buffer, console: { log() {}, error() {}, info() {}, warn() {} },
+    require: createRequire(file, mocks),
   });
-  return exports;
+  return module.exports;
 }
 
-const fpoFormat = moduleFrom('src/app/services/fpoLeadImportFormat.ts', {
+const fpoFormat = moduleFrom('src/app/services/fpoLeadImportFormat.js', {
   xlsx: XLSX,
   '@surefy/exceptions/HTTP400Error': class extends Error {
     constructor({ message, details }) { super(message); this.details = details; this.statusCode = 400; }
@@ -77,7 +78,7 @@ function runtime(options = {}) {
     if (options.failProgressSends && response.text?.startsWith('Contact import:')) return null;
     return options.sendFailure ? null : { messages: [{ id: 'sent' }] };
   } };
-  const flow = moduleFrom('src/app/services/chatbot/fpoImport.flow.ts', {
+  const flow = moduleFrom('src/app/services/chatbot/fpoImport.flow.js', {
     '../../models/chatSession.model': sessions,
     './runtimeBot': { getRuntimeBot: async () => bot },
     './engine/executeNode': { executeNode: async () => {
@@ -85,14 +86,21 @@ function runtime(options = {}) {
       return { type: 'interactive', interactive: { type: 'button', body: { text: 'Services menu' } } };
     } },
   });
-  const authSource = ts.createSourceFile('auth.ts', fs.readFileSync(path.join(__dirname, '../../src/app/services/auth.service.ts'), 'utf8'), ts.ScriptTarget.Latest, true);
+  const authSource = ts.createSourceFile('auth.js', fs.readFileSync(path.join(__dirname, '../../src/app/services/auth.service.js'), 'utf8'), ts.ScriptTarget.Latest, true);
   const importMethod = authSource.statements.find(ts.isClassDeclaration).members.find(m => m.name?.getText(authSource) === 'importFpoLeads');
   const auth = vm.runInNewContext(ts.transpileModule(`new class { ${importMethod.getText(authSource)} }`, {
     compilerOptions: { target: ts.ScriptTarget.ES2020 },
   }).outputText, {
-    XLSX, Buffer, ...fpoFormat, HTTP400Error: class extends Error { constructor({ message }) { super(message); } },
+    XLSX, Buffer, ...fpoFormat,
+    HTTP400Error: class extends Error { constructor({ message }) { super(message); } },
+    HTTP400Error_1: { default: class extends Error { constructor({ message }) { super(message); } } },
+    fpoLeadImportFormat_1: fpoFormat,
+    phoneNumber_model_1: { default: { findByPhoneNumberId: async () => ({ user_id: 'owner', company_id: 'company' }) } },
     phoneNumberModel: { findByPhoneNumberId: async () => ({ user_id: 'owner', company_id: 'company' }) },
     userModel: { findByPhone: async () => ({ id: 'fpo', user_id: 'external-fpo', phone }), update: async () => {} },
+    user_model_2: { default: { findByPhone: async () => ({ id: 'fpo', user_id: 'external-fpo', phone }), update: async () => {} } },
+    utils_2: { normalizeRegistrationPhoneNumber: value => value.replace(/\D/g, '').slice(-10), normalizeRole: role => role.toLowerCase(), normalizeRegistrationData: data => data },
+    storesSession_model_1: { default: { create: async data => { calls.rows.push(data); return { id: `stored-${calls.rows.length}` }; } } },
     storesSessionModel: { create: async data => { calls.rows.push(data); return { id: `stored-${calls.rows.length}` }; } },
     normalizeRegistrationPhoneNumber: value => value.replace(/\D/g, '').slice(-10),
     normalizeRole: role => role.toLowerCase(), normalizeRegistrationData: data => data,
@@ -110,7 +118,7 @@ function runtime(options = {}) {
     return actualImport(...args);
   };
   const queue = options.queue || { add: async (...args) => { calls.queued.push(args); return {}; } };
-  const service = moduleFrom('src/app/services/fpoLeadImport.service.ts', {
+  const service = moduleFrom('src/app/services/fpoLeadImport.service.js', {
     xlsx: XLSX, uuid: require('uuid'), './auth.service': auth, './message.service': sender,
     '../models/phoneNumber.model': { findByPhoneNumberId: async () => ({ user_id: 'owner', company_id: 'company' }) },
     '../models/chatSession.model': sessions, '../models/importJob.model': jobs,
@@ -119,26 +127,32 @@ function runtime(options = {}) {
   });
   const tasks = [], seen = new Set();
   let controller;
-  const source = ts.createSourceFile('controller.ts', fs.readFileSync(path.join(__dirname, '../../src/app/http/controllers/message.controller.ts'), 'utf8'), ts.ScriptTarget.Latest, true);
-  const methods = source.statements.find(ts.isClassDeclaration).members.filter(m => ['handleWebhook', 'processWebhookPayload'].includes(m.name?.getText(source)));
-  controller = vm.runInNewContext(ts.transpileModule(`new class { ${methods.map(m => m.getText(source)).join('\n')} }`, {
+  const source = ts.createSourceFile('controller.js', fs.readFileSync(path.join(__dirname, '../../src/app/http/controllers/message.controller.js'), 'utf8'), ts.ScriptTarget.Latest, true);
+  const declaration = source.statements.find(ts.isClassDeclaration);
+  const constructor = declaration.members.find(member => member.kind === ts.SyntaxKind.Constructor);
+  const MessageService = {
+    ...sender, saveIncomingMessage: async () => {}, handleStatusUpdate: async () => {},
+    claimInboundMessage: async id => { if (seen.has(id)) return false; seen.add(id); return true; },
+    completeInboundMessage: async () => {},
+    failInboundMessage: async () => {},
+    runInSenderQueue: (_sender, task) => { const promise = task(); tasks.push(promise); return promise; },
+  };
+  controller = vm.runInNewContext(ts.transpileModule(`new class { ${constructor.getText(source)} }`, {
     compilerOptions: { target: ts.ScriptTarget.ES2020 },
   }).outputText, {
-    console: { log() {}, error: (...args) => calls.errors.push(args) },
-    enqueueMetaWebhook: async payload => {
+    console: { log() {}, error: (...args) => calls.errors.push(args), info() {}, warn() {} },
+    Controller_1: { successResponse: () => {}, tryCatchAsync: fn => fn },
+    HttpStatusCode_1: { HttpStatusCode: { OK: 200 } },
+    message_service_1: { default: MessageService },
+    HTTP400Error_1: { default: class extends Error {} },
+    uuid_1: require('uuid'),
+    chatbot_service_1: { handleIncomingMessageChatBot: async (...args) => calls.normal.push(args) },
+    meta_service_1: { default: { downloadMediaBuffer: async () => ({ buffer: options.file || excelFile(options.count || 3) }) } },
+    fpoLeadImport_service_1: { submitFpoLeadImport: service.submitFpoLeadImport },
+    metaWebhookQueue_service_1: { enqueueMetaWebhook: async payload => {
       await controller.processWebhookPayload(payload);
       return 1;
-    },
-    MessageService: {
-      ...sender, saveIncomingMessage: async () => {}, handleStatusUpdate: async () => {},
-      claimInboundMessage: async id => { if (seen.has(id)) return false; seen.add(id); return true; },
-      completeInboundMessage: async () => {},
-      failInboundMessage: async () => {},
-      runInSenderQueue: (_sender, task) => { const promise = task(); tasks.push(promise); return promise; },
-    },
-    MetaService: { downloadMediaBuffer: async () => ({ buffer: options.file || excelFile(options.count || 3) }) },
-    submitFpoLeadImport: service.submitFpoLeadImport,
-    handleIncomingMessageChatBot: async (...args) => calls.normal.push(args),
+    } },
   });
   return {
     calls, session, bot, records, service, jobs, number, phone,

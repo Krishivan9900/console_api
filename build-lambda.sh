@@ -15,11 +15,9 @@ fi
 
 rm -f lambda-deploy.zip
 npm ci
-npm run build
-cp swagger.json dist/swagger.json
 npm prune --omit=dev
 
-zip -r -X lambda-deploy.zip index.mjs dist node_modules package.json package-lock.json \
+zip -r -X lambda-deploy.zip index.mjs src library node_modules package.json package-lock.json \
   -x '.env' '.env.*' '*/.env' '*/.env.*' '*.map' '*.tsbuildinfo'
 
 echo "Created lambda-deploy.zip"

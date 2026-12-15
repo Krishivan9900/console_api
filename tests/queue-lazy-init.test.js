@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const ts = require('typescript');
+const { createRequire } = require('./helpers/module-loader');
 
 function loadQueue(file, getterName) {
   let queueCreations = 0;
@@ -31,14 +32,11 @@ function loadQueue(file, getterName) {
     },
   }).outputText, {
     exports,
-    require(name) {
-      if (name === 'bullmq') return { Queue };
-      if (name === '@surefy/config/redis.config') {
-        return { getRedisQueueConnection: () => { redisRequests++; return {}; } };
-      }
-      if (name === '@surefy/console/interfaces/message.interface') return {};
-      throw new Error(`Unexpected dependency: ${name}`);
-    },
+    require: createRequire(file, {
+      bullmq: { Queue },
+      '@surefy/config/redis.config': { getRedisQueueConnection: () => { redisRequests++; return {}; } },
+      '@surefy/console/interfaces/message.interface': {},
+    }),
   });
 
   assert.equal(queueCreations, 0);
@@ -50,7 +48,7 @@ function loadQueue(file, getterName) {
 }
 
 test('BullMQ producer queues create one shared queue client only when used', () => {
-  loadQueue('src/queues/bulkMessageSend.queue.ts', 'getBulkMessageSendQueue');
-  loadQueue('src/queues/contactImport.queue.ts', 'getContactImportQueue');
-  loadQueue('src/queues/campaignExecution.queue.ts', 'getCampaignExecutionQueue');
+  loadQueue('src/queues/bulkMessageSend.queue.js', 'getBulkMessageSendQueue');
+  loadQueue('src/queues/contactImport.queue.js', 'getContactImportQueue');
+  loadQueue('src/queues/campaignExecution.queue.js', 'getCampaignExecutionQueue');
 });

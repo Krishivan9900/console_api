@@ -8,4 +8,3 @@ class HTTP500Error extends CustomError_1.CustomError {
     }
 }
 exports.default = HTTP500Error;
-//# sourceMappingURL=HTTP500Error.js.map

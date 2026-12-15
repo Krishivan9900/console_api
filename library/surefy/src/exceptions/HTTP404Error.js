@@ -8,4 +8,3 @@ class HTTP404Error extends CustomError_1.CustomError {
     }
 }
 exports.default = HTTP404Error;
-//# sourceMappingURL=HTTP404Error.js.map

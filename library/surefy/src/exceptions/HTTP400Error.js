@@ -8,4 +8,3 @@ class HTTP400Error extends CustomError_1.CustomError {
     }
 }
 exports.default = HTTP400Error;
-//# sourceMappingURL=HTTP400Error.js.map

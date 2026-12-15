@@ -1,0 +1,325 @@
+"use strict";
+var __importDefault = (this && this.__importDefault) || function (mod) {
+    return (mod && mod.__esModule) ? mod : { "default": mod };
+};
+Object.defineProperty(exports, "__esModule", { value: true });
+const Controller_1 = require("../../../../library/surefy/src/utils/Controller.js");
+const HttpStatusCode_1 = require("../../../../library/surefy/src/utils/HttpStatusCode.js");
+const message_service_1 = __importDefault(require("../../services/message.service.js"));
+const HTTP400Error_1 = __importDefault(require("../../../../library/surefy/src/exceptions/HTTP400Error.js"));
+const uuid_1 = require("uuid");
+const chatbot_service_1 = require("../../services/chatbot/chatbot.service.js");
+const meta_service_1 = __importDefault(require("../../services/meta.service.js"));
+const fpoLeadImport_service_1 = require("../../services/fpoLeadImport.service");
+const metaWebhookQueue_service_1 = require("../../services/metaWebhookQueue.service");
+class MessageController {
+    constructor() {
+        /**
+         * POST /v1/messages/send
+         * Send a message
+         */
+        this.sendMessage = (0, Controller_1.tryCatchAsync)(async (req, res) => {
+            const { phone_number_id, to, type, profile_name, text, template, image, video, document, audio, interactive, location, contacts, sticker, reaction, context, campaign_id } = req.body;
+            if (!phone_number_id || !to || !type) {
+                throw new HTTP400Error_1.default({ message: 'Phone number ID, recipient, and message type are required' });
+            }
+            const message = await message_service_1.default.sendMessage({
+                messageUUID: (0, uuid_1.v4)(),
+                user_id: req.userId,
+                company_id: req.companyId,
+                campaign_id: campaign_id || undefined,
+                phone_number_id,
+                profile_name,
+                to,
+                type,
+                text,
+                template,
+                image,
+                video,
+                document,
+                audio,
+                interactive,
+                location,
+                contacts,
+                sticker,
+                reaction,
+                context,
+            });
+            return (0, Controller_1.successResponse)(req, res, 'Message sent successfully', message, HttpStatusCode_1.HttpStatusCode.CREATED);
+        });
+        /**
+         * POST /v1/messages/send
+         * Send a message
+         */
+        this.sendPublicMessage = (0, Controller_1.tryCatchAsync)(async (req, res) => {
+            const { user_id, company_id, phone_number_id, to, type, profile_name, text, template, image, video, document, audio, interactive, location, contacts, sticker, reaction, context, campaign_id } = req.body;
+            if (!phone_number_id || !to || !type || !user_id) {
+                throw new HTTP400Error_1.default({ message: 'Phone number ID, recipient, and message type are required' });
+            }
+            const message = await message_service_1.default.sendMessage({
+                messageUUID: (0, uuid_1.v4)(),
+                user_id: user_id,
+                company_id,
+                phone_number_id,
+                profile_name,
+                to,
+                type,
+                text,
+                template,
+                image,
+                video,
+                document,
+                audio,
+                interactive,
+                location,
+                contacts,
+                sticker,
+                reaction,
+                context,
+            });
+            return (0, Controller_1.successResponse)(req, res, 'Message sent successfully', message, HttpStatusCode_1.HttpStatusCode.CREATED);
+        });
+        /**
+         * POST /v1/messages/mark-read
+         * Mark message as read
+         */
+        this.markAsRead = (0, Controller_1.tryCatchAsync)(async (req, res) => {
+            const { phone_number_id, message_id } = req.body;
+            if (!phone_number_id || !message_id) {
+                throw new HTTP400Error_1.default({ message: 'Phone number ID and message ID are required' });
+            }
+            const result = await message_service_1.default.markAsRead({
+                company_id: req.companyId,
+                phone_number_id,
+                message_id,
+            });
+            return (0, Controller_1.successResponse)(req, res, 'Message marked as read', result);
+        });
+        /**
+         * GET /v1/messages
+         * Get messages for company with pagination, filtering, and search
+         */
+        this.getMessages = (0, Controller_1.tryCatchAsync)(async (req, res) => {
+            const { status, direction, type, phone_number_id, from_date, to_date, search, page, limit, sort_by, sort_order } = req.query;
+            const result = await message_service_1.default.getMessages(req.companyId, req.userId, {
+                status,
+                direction,
+                type,
+                phone_number_id,
+                from_date: from_date ? new Date(from_date) : undefined,
+                to_date: to_date ? new Date(to_date) : undefined,
+                search,
+                page,
+                limit,
+                sort_by,
+                sort_order,
+            });
+            return (0, Controller_1.successResponse)(req, res, 'Messages retrieved successfully', result);
+        });
+        /**
+         * GET /v1/messages/stats
+         * Get message statistics
+         */
+        this.getStats = (0, Controller_1.tryCatchAsync)(async (req, res) => {
+            const { from_date, to_date } = req.query;
+            const stats = await message_service_1.default.getMessageStats(req.companyId, from_date ? new Date(from_date) : undefined, to_date ? new Date(to_date) : undefined);
+            return (0, Controller_1.successResponse)(req, res, 'Message statistics retrieved successfully', stats);
+        });
+        /**
+         * POST /v1/webhook
+         * Persist Meta callbacks to SQS before acknowledging them.
+         */
+        this.handleWebhook = async (req, res) => {
+            try {
+                const queued = await (0, metaWebhookQueue_service_1.enqueueMetaWebhook)(req.body);
+                return res.status(200).json({ success: true, queued });
+            }
+            catch (error) {
+                console.error('Webhook durable enqueue failed:', error instanceof Error ? error.name : 'Unknown error');
+                return res.status(503).json({
+                    success: false,
+                    message: 'Webhook could not be durably queued.',
+                });
+            }
+        };
+        this.processWebhookPayload = async (payload) => {
+            const entry = payload?.entry;
+            console.log('STEP 1: ENTRY COUNT', Array.isArray(entry) ? entry.length : 0);
+            const runStage = async (stage, operation) => {
+                try {
+                    return await operation();
+                }
+                catch (error) {
+                    console.error(`Webhook stage failed: ${stage}`, error instanceof Error ? error.name : 'Unknown error');
+                    throw error;
+                }
+            };
+            const processClaimedEvent = async (eventKey, stage, operation) => {
+                const claimed = await runStage(`${stage} claim`, () => message_service_1.default.claimInboundMessage(eventKey));
+                if (!claimed) {
+                    console.log('Duplicate webhook event skipped');
+                    return false;
+                }
+                try {
+                    await operation();
+                    await runStage(`${stage} completion`, () => message_service_1.default.completeInboundMessage(eventKey));
+                    return true;
+                }
+                catch (error) {
+                    try {
+                        await message_service_1.default.failInboundMessage(eventKey, error);
+                    }
+                    catch (failure) {
+                        console.error(`Webhook event failure checkpoint failed: ${stage}`, failure instanceof Error ? failure.name : 'Unknown error');
+                    }
+                    throw error;
+                }
+            };
+            for (const item of Array.isArray(entry) ? entry : []) {
+                console.log('STEP 2: WABA ID', item.id ? 'present' : 'missing');
+                for (const change of item.changes || []) {
+                    console.log('STEP 3: FIELD', change.field);
+                    if (change.field !== 'messages')
+                        continue;
+                    const value = change.value || {};
+                    const phoneNumberId = value.metadata?.phone_number_id;
+                    console.log('STEP 4: PHONE NUMBER ID', phoneNumberId ? 'present' : 'missing');
+                    for (const status of value.statuses || []) {
+                        const statusEventKey = [
+                            'status',
+                            phoneNumberId || 'unknown',
+                            status.id,
+                            status.status,
+                            status.timestamp,
+                        ].join(':');
+                        await processClaimedEvent(statusEventKey, 'delivery status update', async () => {
+                            await runStage('delivery status update', () => message_service_1.default.handleStatusUpdate({
+                                wamid: status.id,
+                                status: status.status,
+                                timestamp: status.timestamp,
+                                error: status.errors?.[0],
+                            }));
+                        });
+                    }
+                    const messages = value.messages || [];
+                    console.log('STEP 5: INCOMING MESSAGES', messages.length);
+                    for (const message of messages) {
+                        console.log('STEP 6: MESSAGE ID', message.id ? 'present' : 'missing');
+                        console.log('STEP 7: MESSAGE FROM', message.from ? 'present' : 'missing');
+                        console.log('STEP 8: MESSAGE TYPE', message.type);
+                        const isFirstDelivery = await processClaimedEvent(message.id, 'incoming message processing', async () => {
+                            const senderQueueKey = `${phoneNumberId}:${message.from}`;
+                            await runStage('sender queue processing', () => message_service_1.default.runInSenderQueue(senderQueueKey, async () => {
+                                if (message.type === 'order' &&
+                                    message.order &&
+                                    Array.isArray(message.order.product_items)) {
+                                    message.productItems = message.order.product_items;
+                                    await runStage('incoming order processing', () => message_service_1.default.processIncomingOrderMessage({
+                                        ...message,
+                                        phone_number_id: phoneNumberId,
+                                    }));
+                                }
+                                await runStage('incoming message persistence', () => message_service_1.default.saveIncomingMessage({
+                                    phone_number_id: phoneNumberId,
+                                    profile_name: value.contacts?.[0]?.profile?.name || '',
+                                    message_id: message.id,
+                                    from: message.from,
+                                    type: message.type,
+                                    content: message,
+                                    context: message?.context?.id,
+                                }));
+                                const document = message.document;
+                                const filename = String(document?.filename || '').toLowerCase();
+                                const isSpreadsheet = message.type === 'document' &&
+                                    Boolean(document?.id) &&
+                                    ([
+                                        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                                        'application/vnd.ms-excel',
+                                        'text/csv',
+                                        'application/csv',
+                                    ].includes(document?.mime_type) ||
+                                        /\.(xlsx|xls|csv)$/.test(filename));
+                                if (isSpreadsheet) {
+                                    try {
+                                        const media = await runStage('spreadsheet download', () => meta_service_1.default.downloadMediaBuffer(document.id));
+                                        await runStage('FPO spreadsheet import submission', () => (0, fpoLeadImport_service_1.submitFpoLeadImport)({
+                                            file: media.buffer,
+                                            phoneNumberId,
+                                            uploadingFpoPhone: message.from,
+                                            messageId: message.id,
+                                            document,
+                                        }));
+                                    }
+                                    catch (error) {
+                                        if (error?.code === 'FPO_IMPORT_QUEUE_UNAVAILABLE') {
+                                            throw error;
+                                        }
+                                        console.error(error?.details?.code === 'FPO_IMPORT_FORMAT'
+                                            ? 'FPO spreadsheet rejected by format validation'
+                                            : 'FPO spreadsheet processing failed');
+                                        await runStage('spreadsheet error notification', () => message_service_1.default.sendChatBotMessage(phoneNumberId, message.from, {
+                                            type: 'text',
+                                            text: error?.details?.code === 'FPO_IMPORT_FORMAT'
+                                                ? error.message
+                                                : 'We could not process this Excel file. Please use the FPO lead template and try again.',
+                                        }));
+                                        return;
+                                    }
+                                    return;
+                                }
+                                await runStage('chatbot message processing', () => (0, chatbot_service_1.handleIncomingMessageChatBot)(phoneNumberId, message, value.contacts?.[0]?.profile?.name));
+                            }));
+                        });
+                        console.log('STEP 9: FIRST DELIVERY', isFirstDelivery);
+                    }
+                }
+            }
+        };
+        /**
+         * GET /v1/webhook
+         * Verify Meta webhook
+         */
+        this.verifyWebhook = (0, Controller_1.tryCatchAsync)(async (req, res) => {
+            const mode = req.query['hub.mode'];
+            const token = req.query['hub.verify_token'];
+            const challenge = req.query['hub.challenge'];
+            if (mode === 'subscribe' && token === process.env.META_WEBHOOK_VERIFY_TOKEN) {
+                return res.status(200).send(challenge);
+            }
+            else {
+                return res.status(403).send('Forbidden');
+            }
+        });
+        /**
+         * POST /v1/messages/bulk-send
+         * Send multiple messages in bulk (max 1000 per request)
+         */
+        this.bulkSendMessages = (0, Controller_1.tryCatchAsync)(async (req, res) => {
+            const { messages } = req.body;
+            console.log('Bulk send messages request received', {
+                count: Array.isArray(messages) ? messages.length : 0,
+            });
+            if (!messages || !Array.isArray(messages)) {
+                throw new HTTP400Error_1.default({ message: 'Messages array is required' });
+            }
+            const result = await message_service_1.default.bulkSendMessages(req.userId, messages);
+            return (0, Controller_1.successResponse)(req, res, 'Bulk messages queued for sending', result, HttpStatusCode_1.HttpStatusCode.ACCEPTED);
+        });
+        this.getMessagesConversations = (0, Controller_1.tryCatchAsync)(async (req, res) => {
+            const { phone_number_id } = req.query;
+            const userMessages = await message_service_1.default.getMessagesConversation(req.userId, phone_number_id);
+            return (0, Controller_1.successResponse)(req, res, 'Message Retrived succesfully', userMessages);
+        });
+        this.getLeadConversations = (0, Controller_1.tryCatchAsync)(async (req, res) => {
+            const { phone_number_id, leadNumber, time_frame } = req.query;
+            const userMessages = await message_service_1.default.getLeadConversations(leadNumber, phone_number_id, req.userId, time_frame);
+            return (0, Controller_1.successResponse)(req, res, "Lead Message Retreived Succesfuly", userMessages);
+        });
+        this.getUserStats = (0, Controller_1.tryCatchAsync)(async (req, res) => {
+            console.log("User Id", req.userId);
+            const userStats = await message_service_1.default.getUserStats(req.userId);
+            return (0, Controller_1.successResponse)(req, res, 'User Stats retrieved successfully', userStats);
+        });
+    }
+}
+exports.default = new MessageController();

@@ -17,13 +17,13 @@ function service(file, methods, globals = {}) {
     compilerOptions: { target: ts.ScriptTarget.ES2020 },
   }).outputText, {
     console: { log() {}, error() {} }, process: { env: { KRISHIVAN_INTERNAL_API_KEY: 'test-internal-key' } }, URL, Buffer,
-    HTTP400Error: BadRequest, setTimeout: fn => fn(), ...globals,
+    HTTP400Error: BadRequest, HTTP400Error_1: { default: BadRequest }, setTimeout: fn => fn(), ...globals,
   });
 }
 
 function metaRuntime(post, statuses = []) {
   const calls = [];
-  const meta = service('src/app/services/meta.service.ts', [
+  const meta = service('src/app/services/meta.service.js', [
     'catalogError', 'getCatalogDetails', 'createProductVariantBatch', 'createProductVariantsBatch',
   ]);
   meta.client = {
@@ -96,32 +96,41 @@ test('catalog errors retain the actual OAuth error code and trace ID', async () 
 function catalogRuntime(variants, options = {}) {
   const calls = { saved: [], updated: [], batches: [], lookups: [], uploads: [] };
   const catalogId = 'catalog';
-  const catalog = service('src/app/services/catalog.service.ts', [
+  const catalog = service('src/app/services/catalog.service.js', [
     'catalogImageUrl', 'getAllOrgVariants', 'syncVariant', 'syncOrganizationCatalog',
   ], {
     createHash: require('node:crypto').createHash,
+    crypto_1: { createHash: require('node:crypto').createHash },
     bucket: {
       name: 'test-bucket',
       file: objectName => ({ save: async (buffer, metadata) => calls.uploads.push({ objectName, buffer, metadata }), makePublic: async () => {} }),
     },
+    firebase_config_1: {
+      bucket: {
+        name: 'test-bucket',
+        file: objectName => ({ save: async (buffer, metadata) => calls.uploads.push({ objectName, buffer, metadata }), makePublic: async () => {} }),
+      },
+    },
     axios: { get: async () => ({ data: { success: true, data: variants } }) },
-    productGroupModel: { getCatalogGroups: async (companyId, userId) => {
+    axios_1: { default: { get: async () => ({ data: { success: true, data: variants } }) } },
+    HTTP400Error_1: { default: BadRequest },
+    productGroup_model_1: { default: { getCatalogGroups: async (companyId, userId) => {
       assert.equal(companyId, 'company'); assert.equal(userId, 'user');
       return [{ id: 'group', catalog_id: catalogId, categories: ['Irrigation'] }];
-    } },
-    productVariantModel: {
+    } } },
+    productVariant_model_1: { default: {
       findByVariantId: async (id, catalog) => { calls.lookups.push({ id, catalog }); return options.existing?.[id]; },
       create: async data => { calls.saved.push(data); return { ...data, id: data.variant_id }; },
       update: async (id, data) => { calls.updated.push({ id, ...data }); return { id, ...data }; },
-    },
-    metaService: {
+    } },
+    meta_service_1: { default: {
       getCatalogDetails: async () => { if (options.preflightError) throw options.preflightError; return { id: catalogId }; },
       createProductVariantsBatch: async (catalogId, requests) => {
         calls.batches.push({ catalogId, requests });
         if (options.metaError) throw options.metaError;
         return { handles: ['handle'], items: requests.map(r => ({ retailer_id: r.retailer_id, status: options.status || 'synced' })) };
       },
-    },
+    } },
   });
   return { catalog, calls, run: () => catalog.syncOrganizationCatalog('user', 'company', catalogId) };
 }
@@ -217,6 +226,21 @@ test('failed and pending batches persist truthful local states and result counte
   }
 });
 
+function controllerRuntime(catalogService) {
+  const file = 'src/app/http/controllers/catalog.controller.js';
+  const source = ts.createSourceFile(file, fs.readFileSync(path.join(__dirname, '..', file), 'utf8'), ts.ScriptTarget.Latest, true);
+  const declaration = source.statements.find(ts.isClassDeclaration);
+  const constructor = declaration.members.find(member => member.kind === ts.SyntaxKind.Constructor);
+  return vm.runInNewContext(ts.transpileModule(`new class { ${constructor.getText(source)} }`, {
+    compilerOptions: { target: ts.ScriptTarget.ES2020 },
+  }).outputText, {
+    console: { log() {}, error() {} },
+    Controller_1: { tryCatchAsync: fn => fn },
+    catalog_service_1: { default: catalogService },
+    HttpStatusCode_1: { HttpStatusCode: { OK: 200 } },
+  });
+}
+
 test('sync API returns honest HTTP status and preserves actionable diagnostics', async () => {
   for (const [result, status, success] of [
     [{ total: 2, success: 2, failed: 0, pending: 0 }, 200, true],
@@ -224,17 +248,13 @@ test('sync API returns honest HTTP status and preserves actionable diagnostics',
     [{ total: 2, success: 1, failed: 1, pending: 0 }, 207, false],
     [{ total: 2, success: 0, failed: 0, pending: 2 }, 202, true],
   ]) {
-    const controller = service('src/app/http/controllers/catalog.controller.ts', ['syncOrganizationVarinats'], {
-      tryCatchAsync: fn => fn, catalogService: { syncOrganizationCatalog: async () => ({ ...result, message: 'Sync result' }) },
-    });
+    const controller = controllerRuntime({ syncOrganizationCatalog: async () => ({ ...result, message: 'Sync result' }) });
     const response = { status(code) { this.code = code; return this; }, json(body) { this.body = body; return this; } };
     await controller.syncOrganizationVarinats({ body: {} }, response);
     assert.equal(response.code, status);
     assert.equal(response.body.success, success);
   }
-  const controller = service('src/app/http/controllers/catalog.controller.ts', ['syncOrganizationVarinats'], {
-    tryCatchAsync: fn => fn, catalogService: { syncOrganizationCatalog: async () => { throw new BadRequest({ message: 'Expired token', details: { code: 190 } }); } },
-  });
+  const controller = controllerRuntime({ syncOrganizationCatalog: async () => { throw new BadRequest({ message: 'Expired token', details: { code: 190 } }); } });
   const response = { status() { return this; }, json(body) { this.body = body; } };
   await controller.syncOrganizationVarinats({ body: {} }, response);
   assert.equal(response.body.details.code, 190);

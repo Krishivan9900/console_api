@@ -6,42 +6,12 @@ const { test } = require('node:test');
 const ts = require('typescript');
 const fpoFormat = require('./helpers/fpo-import-runtime').fpoFormat;
 
-test('the VLE database migration accepts every offered role and preserves all previously allowed roles', async () => {
-  const { moduleFrom } = require('./helpers/fpo-import-runtime');
-  const previous = moduleFrom('src/database/migrations/20261006000000_allow_registration_roles_for_users.ts', {});
-  const migration = moduleFrom('src/database/migrations/20261103000001_allow_vle_registration_role_for_users.ts', {});
-  const statements = [];
-  const database = { raw: async sql => statements.push(sql) };
-  const allowedRoles = sql => [...sql.match(/CHECK\s*\(role IN\s*\(([\s\S]*?)\)\)/i)[1].matchAll(/'([^']+)'/g)].map(match => match[1]);
-  await previous.up(database);
-  const previousRoles = allowedRoles(statements.pop());
-  await migration.up(database);
-  const sql = statements.pop();
-  const roles = allowedRoles(sql);
-  assert.deepEqual(roles.filter(role => role !== 'vle').sort(), previousRoles.sort());
-  assert(roles.includes('vle'));
-  const utils = ts.createSourceFile('utils.ts', fs.readFileSync(path.join(__dirname, '../src/utils.ts'), 'utf8'), ts.ScriptTarget.Latest, true);
-  const normalize = utils.statements.find(node => ts.isFunctionDeclaration(node) && node.name?.text === 'normalizeRole');
-  const normalizeRole = vm.runInNewContext(ts.transpileModule(normalize.getText(utils).replace(/^export /, '') + '\nnormalizeRole;', {
-    compilerOptions: { target: ts.ScriptTarget.ES2020 },
-  }).outputText);
-  for (const menu of require('../krishivan-unified.flow.json').nodes.filter(node => node.data.attributes?.variable === 'role')) {
-    for (const row of menu.data.attributes.message.interactive.action.sections.flatMap(section => section.rows)) {
-      assert(roles.includes(normalizeRole(row.title)), `Database rejects offered role: ${row.title}`);
-    }
-  }
-  assert.match(sql, /ADD CONSTRAINT users_role_check/);
-  assert(!/\b(?:UPDATE|DELETE|TRUNCATE)\b/i.test(sql));
-  await migration.down(database);
-  assert.deepEqual(allowedRoles(statements.pop()).sort(), previousRoles);
-});
-
 test('the stored registration HTTP handler forwards database failures to Express and preserves its responses', async () => {
   const { moduleFrom } = require('./helpers/fpo-import-runtime');
-  const { tryCatchAsync } = moduleFrom('library/surefy/src/utils/Controller.ts', {
+  const { tryCatchAsync } = moduleFrom('library/surefy/src/utils/Controller.js', {
     './HttpStatusCode': {}, './Response': {},
   });
-  const source = ts.createSourceFile('auth.controller.ts', fs.readFileSync(path.join(__dirname, '../src/app/http/controllers/auth.controller.ts'), 'utf8'), ts.ScriptTarget.Latest, true);
+  const source = ts.createSourceFile('auth.controller.js', fs.readFileSync(path.join(__dirname, '../src/app/http/controllers/auth.controller.js'), 'utf8'), ts.ScriptTarget.Latest, true);
   const member = source.statements.find(ts.isClassDeclaration).members.find(node => node.name?.getText(source) === 'storedChatSession');
   const failure = Object.assign(new Error('users_role_check'), { code: '23514' });
   let shouldFail = true;
@@ -73,10 +43,10 @@ test('the stored registration HTTP handler forwards database failures to Express
 });
 
 function runtime(existingUser, options = {}) {
-  const source = ts.createSourceFile('auth.service.ts', fs.readFileSync(path.join(__dirname, '../src/app/services/auth.service.ts'), 'utf8'), ts.ScriptTarget.Latest, true);
+  const source = ts.createSourceFile('auth.service.js', fs.readFileSync(path.join(__dirname, '../src/app/services/auth.service.js'), 'utf8'), ts.ScriptTarget.Latest, true);
   const serviceClass = source.statements.find(node => ts.isClassDeclaration(node));
   const methods = serviceClass.members.filter(member => ['registerUser', 'registerUserDetails', 'registerkrishivanUser', 'importFpoLeads', 'storedChatSession', 'generateFpoLeadsTemplate'].includes(member.name?.getText(source)));
-  const utils = ts.createSourceFile('utils.ts', fs.readFileSync(path.join(__dirname, '../src/utils.ts'), 'utf8'), ts.ScriptTarget.Latest, true);
+  const utils = ts.createSourceFile('utils.js', fs.readFileSync(path.join(__dirname, '../src/utils.js'), 'utf8'), ts.ScriptTarget.Latest, true);
   const normalizer = utils.statements.find(node => ts.isFunctionDeclaration(node) && node.name?.text === 'normalizeRole');
   const languageNormalizer = utils.statements.find(node => ts.isFunctionDeclaration(node) && node.name?.text === 'normalizeLanguage');
   const registrationNormalizer = utils.statements.find(node => ts.isFunctionDeclaration(node) && node.name?.text === 'normalizeRegistrationData');

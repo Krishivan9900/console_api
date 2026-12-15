@@ -9,7 +9,7 @@ WORKDIR /usr/app
 RUN corepack enable && corepack prepare pnpm@9.15.0 --activate
 
 # Copy dependency files first (better caching)
-COPY package.json tsconfig.json pnpm-lock.yaml ./
+COPY package.json pnpm-lock.yaml ./
 
 # Copy shared/library code
 COPY library ./library
@@ -20,11 +20,8 @@ RUN pnpm install
 # Copy source code
 COPY src ./src
 
-# Build project
-RUN pnpm run build
-
-# Verify build output
-RUN ls -la dist/
+# Verify source layout
+RUN ls -la src/
 
 
 # =========================
@@ -52,14 +49,12 @@ WORKDIR /usr/app
 RUN corepack enable && corepack prepare pnpm@9.15.0 --activate
 
 # Copy dependency files
-COPY package.json tsconfig.json pnpm-lock.yaml ./
+COPY package.json pnpm-lock.yaml ./
 COPY library ./library
+COPY src ./src
 
 # Install ONLY production dependencies
 RUN pnpm install --prod
-
-# Copy built output from base stage
-COPY --from=base /usr/app/dist ./dist
 
 # Copy startup script
 COPY start-all.sh ./

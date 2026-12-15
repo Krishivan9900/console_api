@@ -4,6 +4,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const { test } = require('node:test');
 const ts = require('typescript');
+const { createRequire } = require('./helpers/module-loader');
 const logic = require('../src/app/services/chatbot/engine/condition.logic');
 
 // Load the real runtime with external services stubbed so tests never contact a database or WhatsApp.
@@ -16,17 +17,14 @@ function loadModule(file, mocks) {
   vm.runInNewContext(compiled, {
     exports,
     console: { log() {}, error() {} },
-    require(name) {
-      assert(Object.hasOwn(mocks, name), `Unexpected dependency: ${name}`);
-      return mocks[name];
-    },
+    require: createRequire(file, mocks),
   });
   return exports;
 }
 
 function runtime() {
   const updates = [];
-  const { executeNode } = loadModule('src/app/services/chatbot/engine/executeNode.ts', {
+  const { executeNode } = loadModule('src/app/services/chatbot/engine/executeNode.js', {
     axios: () => { throw new Error('Unexpected HTTP request'); },
     '@surefy/console/app/models/chatSession.model': { update: async (id, data) => updates.push({ id, ...data }) },
     '@surefy/console/utils': { buildResponse: async (node, session) => ({ type: 'text', text: node.id, variables: session.variables }) },
@@ -193,7 +191,7 @@ test('unsupported or malformed conditions report failure without taking a branch
 test('saving flows persists handles and condition branch metadata after node IDs change', async () => {
   let savedEdges;
   let nextId = 0;
-  const service = loadModule('src/app/services/chatbot.service.ts', {
+  const service = loadModule('src/app/services/chatbot.service.js', {
     '@surefy/exceptions/HTTP400Error': Error,
     '../models/chatbot.model': { findById: async () => ({ published: false }), update: async () => {} },
     '../models/chatBotEdge.model': { deleteChatBotEdge: async () => {}, createEdges: async edges => { savedEdges = edges; } },
@@ -231,7 +229,7 @@ test('saving a flow rejects blank HTTP success comparisons and conflicting branc
   for (const problem of ['blank-success', 'conflicting-branches']) {
     const mutations = [];
     class BadRequest extends Error { constructor({ message }) { super(message); } }
-    const service = loadModule('src/app/services/chatbot.service.ts', {
+    const service = loadModule('src/app/services/chatbot.service.js', {
       '@surefy/exceptions/HTTP400Error': BadRequest,
       '../models/chatbot.model': { findById: async () => ({ published: false }), update: async () => mutations.push('bot') },
       '../models/chatBotEdge.model': { deleteChatBotEdge: async () => mutations.push('edges'), createEdges: async () => mutations.push('new edges') },

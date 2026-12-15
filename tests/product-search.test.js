@@ -1,3 +1,4 @@
+const { createRequire } = require('./helpers/module-loader');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -8,14 +9,14 @@ const logic = require('../src/app/services/productSearch.logic');
 const { rankProductMatches, PRODUCT_SEARCH_MAX_ITEMS } = logic;
 
 function load(file, mocks) {
-  const exports = {};
+  const module = { exports: {} };
   vm.runInNewContext(ts.transpileModule(fs.readFileSync(path.join(__dirname, '..', file), 'utf8'), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020, esModuleInterop: true },
   }).outputText, {
-    exports, process: { env: {} }, console: { log() {}, error() {}, warn() {} },
-    require(name) { assert(Object.hasOwn(mocks, name), `Unexpected dependency: ${name}`); return mocks[name]; },
+    exports: module.exports, module, process: { env: {} }, console: { log() {}, error() {}, warn() {}, info() {} },
+    require: createRequire(file, mocks),
   });
-  return exports;
+  return module.exports;
 }
 
 const products = [
@@ -81,7 +82,7 @@ test('results are unique, available and capped below 30 across direct and relate
 
 function nodeRuntime(catalog = products) {
   const calls = { fetched: [], updates: [] };
-  const { executeProductMessageNode } = load('src/app/services/chatbot/engine/productSearch.ts', {
+  const { executeProductMessageNode } = load('src/app/services/chatbot/engine/productSearch.js', {
     '@surefy/console/app/models/chatSession.model': { update: async (_id, data) => calls.updates.push(data) },
     '@surefy/console/models/productGroup.model': { getCatalogGroups: async () => [{ catalog_id: 'fallback-catalog' }] },
     '@surefy/console/services/meta.service': { PRODUCT_LIST_MAX_ITEMS: 28,
@@ -142,27 +143,36 @@ test('no matches return to the product question through HTTP/condition nodes, ev
 
 test('database search stays within the catalog and passes ranked recommendation metadata through the API', async () => {
   const scopes = [];
-  class BaseModel {
-    query() {
-      return { where: value => { scopes.push(value); return {
-        whereNull: column => { assert.equal(column, 'deleted_at'); return { select: async () => products }; },
-      }; } };
-    }
-  }
-  const model = load('src/app/models/productVariant.model.ts', {
-    '@surefy/models/base.model': { BaseModel }, '../services/productSearch.logic': logic,
+  const mockModel = {
+    find(filter) {
+      scopes.push(filter);
+      return {
+        select() { return this; },
+        lean() { return this; },
+        exec: async () => products,
+      };
+    },
+  };
+  const Schema = class {};
+  Schema.Types = { Mixed: 'Mixed' };
+  const model = load('src/app/models/productVariant.model.js', {
+    mongoose: { Schema, model: () => mockModel },
+    'node:crypto': { randomUUID: () => 'uuid' },
+    './mongooseBase.model': class { constructor(m) { this.model = m; } },
+    '../services/productSearch.logic': logic,
   }).default;
   const matched = await model.findByProductName('GSM', 'only-this-catalog');
   assert.equal(scopes[0].catalog_id, 'only-this-catalog');
+  assert.equal(scopes[0].deleted_at, null);
   assert.equal(matched[0].search_match_type, 'matching');
   assert.equal(matched.at(-1).search_match_type, 'recommended');
   assert.equal((await model.findByProductName('', 'only-this-catalog')).length, 0);
 
-  const source = ts.createSourceFile('catalog.ts', fs.readFileSync(path.join(__dirname, '../src/app/services/catalog.service.ts'), 'utf8'), ts.ScriptTarget.Latest, true);
+  const source = ts.createSourceFile('catalog.js', fs.readFileSync(path.join(__dirname, '../src/app/services/catalog.service.js'), 'utf8'), ts.ScriptTarget.Latest, true);
   const method = source.statements.find(ts.isClassDeclaration).members.find(m => m.name?.getText(source) === 'getProductVariants');
   const service = vm.runInNewContext(ts.transpileModule(`new class { ${method.getText(source)} }`, {
     compilerOptions: { target: ts.ScriptTarget.ES2020 },
-  }).outputText, { productVariantModel: model, console: { log() {} } });
+  }).outputText, { productVariant_model_1: { default: model }, console: { log() {} } });
   const result = await service.getProductVariants('GSM', 'only-this-catalog');
   assert.equal(result.success, true);
   assert.equal(result.search_term, 'GSM');

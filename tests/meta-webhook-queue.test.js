@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const ts = require('typescript');
+const { createRequire } = require('./helpers/module-loader');
 
 function moduleFrom(file, mocks, env = {}) {
   const exports = {};
@@ -17,10 +18,7 @@ function moduleFrom(file, mocks, env = {}) {
     exports,
     process: { env },
     console: { log() {}, error() {} },
-    require(name) {
-      if (!Object.hasOwn(mocks, name)) throw new Error(`Unexpected dependency: ${name}`);
-      return mocks[name];
-    },
+    require: createRequire(file, mocks),
   });
   return exports;
 }
@@ -54,7 +52,7 @@ function queueRuntime(response = { Failed: [] }) {
       this.input = input;
     }
   }
-  const exports = moduleFrom('src/app/services/metaWebhookQueue.service.ts', {
+  const exports = moduleFrom('src/app/services/metaWebhookQueue.service.js', {
     'node:crypto': require('node:crypto'),
     '@aws-sdk/client-sqs': { SQSClient, SendMessageBatchCommand },
   }, { META_WEBHOOK_QUEUE_URL: 'https://sqs.example/queue.fifo' });
@@ -102,8 +100,8 @@ test('SQS batch processing reports only records that failed processing', async (
 
 function webhookController(enqueueMetaWebhook) {
   const source = ts.createSourceFile(
-    'controller.ts',
-    fs.readFileSync(path.join(__dirname, '../src/app/http/controllers/message.controller.ts'), 'utf8'),
+    'controller.js',
+    fs.readFileSync(path.join(__dirname, '../src/app/http/controllers/message.controller.js'), 'utf8'),
     ts.ScriptTarget.Latest,
     true
   );

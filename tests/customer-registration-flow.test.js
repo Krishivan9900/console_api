@@ -1,3 +1,4 @@
+const { createRequire } = require('./helpers/module-loader');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -9,7 +10,7 @@ const { normalizeRegistrationPhoneNumber } = require('../src/phone');
 const flow = require('../customer-registration.fixed.json');
 
 // Use the real message builders and substitution functions without loading DB/email services.
-const utilsSource = ts.createSourceFile('utils.ts', fs.readFileSync(path.join(__dirname, '../src/utils.ts'), 'utf8'), ts.ScriptTarget.Latest, true);
+const utilsSource = ts.createSourceFile('utils.js', fs.readFileSync(path.join(__dirname, '../src/utils.js'), 'utf8'), ts.ScriptTarget.Latest, true);
 const functionNames = ['safeJSON', 'normalizeRole', 'normalizeLanguage', 'getRegistrationLocation', 'getRegistrationEmail', 'normalizeRegistrationData', 'replaceVariables', 'getNestedValue', 'replaceBodyVariables', 'buildWelcomeMessage', 'buildResponse'];
 const functions = utilsSource.statements
   .filter(node => ts.isFunctionDeclaration(node) && functionNames.includes(node.name?.text))
@@ -24,7 +25,7 @@ function loadModule(file, mocks) {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020, esModuleInterop: true },
   }).outputText, {
     exports, URL, console: { log() {}, error() {} },
-    require(name) { assert(Object.hasOwn(mocks, name), `Unexpected dependency: ${name}`); return mocks[name]; },
+    require: createRequire(file, mocks),
   });
   return exports;
 }
@@ -33,7 +34,7 @@ function runtime(responses) {
   const requests = [];
   const session = { id: 'session', active: true, variables: { phone_number: '919372597458', role: 'FPO', gstin: 'INVALID', email: 'fpo@example.test' } };
   const model = { update: async (_id, data) => Object.assign(session, data) };
-  const { executeNode } = loadModule('src/app/services/chatbot/engine/executeNode.ts', {
+  const { executeNode } = loadModule('src/app/services/chatbot/engine/executeNode.js', {
     axios: async request => {
       requests.push(request);
       assert(responses.length > 0, 'Unexpected extra API call (retry did not wait for an answer)');
@@ -50,7 +51,7 @@ function runtime(responses) {
     './condition.logic': logic,
     './productSearch': { executeProductMessageNode: async () => { throw new Error('Unexpected product node'); } },
   });
-  const { menuFlow } = loadModule('src/app/services/chatbot/flows/menu.flow.ts', {
+  const { menuFlow } = loadModule('src/app/services/chatbot/flows/menu.flow.js', {
     '@surefy/console/app/models/chatSession.model': model,
     '@surefy/console/services/chatbot/engine/executeNode': { executeNode },
     '@surefy/console/utils': { downloadImage: async () => ({ firebaseUrl: 'https://example.test/profile.jpg' }) },

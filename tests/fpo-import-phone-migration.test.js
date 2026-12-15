@@ -2,7 +2,7 @@ const assert = require('node:assert/strict');
 const { test } = require('node:test');
 const knex = require('knex');
 const { moduleFrom } = require('./helpers/fpo-import-runtime');
-const migration = moduleFrom('src/database/migrations/20261103000000_allow_missing_imported_farmer_phone.ts', {});
+const migration = moduleFrom('src/database/migrations/20261103000000_allow_missing_imported_farmer_phone.js', {});
 
 test('phone migration drops NOT NULL for current and legacy session tables without changing user phone uniqueness', async () => {
   const compiler = knex({ client: 'pg' });

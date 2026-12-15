@@ -32,21 +32,12 @@ var __importStar = (this && this.__importStar) || (function () {
         return result;
     };
 })();
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
 var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.validateCompanyKey = exports.generateCompanyKey = void 0;
-const database_1 = __importDefault(require("../database"));
+const { getCollectionModel } = require("../../../../src/database/mongo.database.js");
 const crypto = __importStar(require("crypto"));
 /**
  * Generate secure company key from company ID
@@ -63,13 +54,13 @@ exports.generateCompanyKey = generateCompanyKey;
 /**
  * Validate company key and extract company ID
  */
-const validateCompanyKey = (apiKey, companyKey) => __awaiter(void 0, void 0, void 0, function* () {
+const validateCompanyKey = async (apiKey, companyKey) => {
     try {
         // Find company by API key directly using db
-        const company = yield (0, database_1.default)('companies')
-            .where({ api_key: apiKey, status: 'active' })
-            .whereNull('deleted_at')
-            .first();
+        const company = await getCollectionModel('companies')
+            .findOne({ api_key: apiKey, status: 'active', deleted_at: null })
+            .lean()
+            .exec();
         if (!company) {
             return null;
         }
@@ -85,6 +76,5 @@ const validateCompanyKey = (apiKey, companyKey) => __awaiter(void 0, void 0, voi
         console.error('Error validating company key:', error);
         return null;
     }
-});
+};
 exports.validateCompanyKey = validateCompanyKey;
-//# sourceMappingURL=auth.service.js.map

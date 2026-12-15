@@ -7,8 +7,8 @@ const ts = require('typescript');
 
 function runtime({ failures = [] } = {}) {
   const source = ts.createSourceFile(
-    'message.ts',
-    fs.readFileSync(path.join(__dirname, '../src/app/services/message.service.ts'), 'utf8'),
+    'message.js',
+    fs.readFileSync(path.join(__dirname, '../src/app/services/message.service.js'), 'utf8'),
     ts.ScriptTarget.Latest,
     true
   );
@@ -32,7 +32,7 @@ function runtime({ failures = [] } = {}) {
     ts.transpileModule(`new class { ${methods.map(method => method.getText(source)).join('\n')} }`, {
       compilerOptions: { target: ts.ScriptTarget.ES2020 },
     }).outputText,
-    { MetaWebhookEventModel: eventModel }
+    { MetaWebhookEventModel: eventModel, metaWebhookEvent_model_1: { default: eventModel } }
   );
 
   return { service, states };

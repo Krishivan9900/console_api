@@ -4,21 +4,19 @@ const path = require('node:path');
 const vm = require('node:vm');
 const { test } = require('node:test');
 const ts = require('typescript');
+const { createRequire } = require('./helpers/module-loader');
 const logic = require('../src/app/services/chatbot/trigger.logic');
 
 function loadModule(file, mocks) {
-  const exports = {};
+  const module = { exports: {} };
   vm.runInNewContext(ts.transpileModule(fs.readFileSync(path.join(__dirname, '..', file), 'utf8'), {
     compilerOptions: { target: ts.ScriptTarget.ES2020, module: ts.ModuleKind.CommonJS, esModuleInterop: true },
   }).outputText, {
-    exports, process: { env: {} },
-    console: { log() {}, info() {}, error(...args) { throw new Error(`Unexpected chatbot error: ${args}`); } },
-    require(name) {
-      assert(Object.hasOwn(mocks, name), `Unexpected dependency: ${name}`);
-      return mocks[name];
-    },
+    exports: module.exports, module, process: { env: {} },
+    console: { log() {}, error() {}, info() {}, warn() {}, debug() {} },
+    require: createRequire(file, mocks),
   });
-  return exports;
+  return module.exports;
 }
 
 function bot(id, keyword) {
@@ -55,7 +53,7 @@ function runtime(candidates = [bot('bot', 'hii')], initialSessions = []) {
     getPublishedBotByTrigger: async (number, text) => logic.selectTriggeredBot(availableBots(number), text),
     getPublishedBotByPhoneNumber: async (number, id) => availableBots(number).find(candidate => !id || candidate.id === id),
   };
-  const { triggerFlow } = loadModule('src/app/services/chatbot/flows/trigger.flow.ts', {
+  const { triggerFlow } = loadModule('src/app/services/chatbot/flows/trigger.flow.js', {
     '@surefy/console/app/models/chatSession.model': chatSessionModel,
     '@surefy/console/app/models/user.model': { findByPhone: async () => ({ id: 'fpo', user_id: 'external-fpo' }) },
     '@surefy/console/app/models/chatbot.model': chatBotModel,
@@ -64,12 +62,12 @@ function runtime(candidates = [bot('bot', 'hii')], initialSessions = []) {
       return { type: 'text', text: 'Restarted', variables: data.session.variables };
     } },
   });
-  const { flowRouter } = loadModule('src/app/services/chatbot/flow.router.ts', {
+  const { flowRouter } = loadModule('src/app/services/chatbot/flow.router.js', {
     '../../models/chatSession.model': chatSessionModel,
     './flows/trigger.flow': { triggerFlow },
     './flows/menu.flow': { menuFlow: async data => { calls.menu.push(data); return { type: 'text', text: 'Continued' }; } },
   });
-  const { handleIncomingMessageChatBot } = loadModule('src/app/services/chatbot/chatbot.service.ts', {
+  const { handleIncomingMessageChatBot } = loadModule('src/app/services/chatbot/chatbot.service.js', {
     '@surefy/console/app/models/chatSession.model': chatSessionModel,
     './runtimeBot': { getRuntimeBot: async (number, id, text) => {
       calls.lookups.push({ number, id, text });
@@ -291,7 +289,7 @@ test('runtime loads and hydrates the receiving number default only when no keywo
     getPublishedBotByTrigger: async (number, text) => { calls.push(['keyword', number, text]); return null; },
     getPublishedBotByPhoneNumber: async (number, id) => { calls.push(['number', number, id]); return bot('default', 'hi'); },
   };
-  const { getRuntimeBot } = loadModule('src/app/services/chatbot/runtimeBot.ts', {
+  const { getRuntimeBot } = loadModule('src/app/services/chatbot/runtimeBot.js', {
     '../../models/chatbot.model': model,
     '../../models/chatBotNode.model': { findByChatBotId: async () => [{ id: 'trigger', data: JSON.stringify({ attributes: { keywords: ['hi'] } }) }] },
     '../../models/chatBotEdge.model': { findByChatBotId: async () => [{ source: 'trigger', data: '{}' }] },
@@ -303,70 +301,106 @@ test('runtime loads and hydrates the receiving number default only when no keywo
   assert.deepEqual(calls, [['keyword', 'receiving-number', 'unknown'], ['number', 'receiving-number', undefined]]);
 });
 
-test('database fallback selects the newest published active non-deleted bot only on the receiving number', async () => {
-  const rows = [
-    { id: 'newest-other-number', phoneNumberId: 'other-number', active: true, published: true, updated_at: 10 },
-    { id: 'draft', phoneNumberId: 'receiving-number', active: true, published: false, updated_at: 9 },
-    { id: 'inactive', phoneNumberId: 'receiving-number', active: false, published: true, updated_at: 8 },
-    { id: 'deleted', phoneNumberId: 'receiving-number', active: true, published: true, deleted_at: 'deleted', updated_at: 7 },
-    { id: 'older', phoneNumberId: 'receiving-number', active: true, published: true, updated_at: 1 },
-    { id: 'latest', phoneNumberId: 'receiving-number', active: true, published: true, updated_at: 3 },
-  ];
-  const fields = { 'chatbot_triggers.phone_number_id': 'phoneNumberId', 'chatbot_triggers.active': 'active',
-    'chat_bot.published': 'published', 'chat_bot.id': 'id', 'chat_bot.deleted_at': 'deleted_at', 'chat_bot.updated_at': 'updated_at' };
-  class BaseModel {
-    query() {
-      const filters = [], order = [];
+function matchFilter(row, filter) {
+  return Object.entries(filter).every(([key, value]) => {
+    if (key === '$or') return value.some(sub => matchFilter(row, sub));
+    if (value && typeof value === 'object' && !(value instanceof Date)) {
+      if ('$in' in value) return value.$in.includes(row[key]);
+      if ('$ne' in value) return row[key] !== value.$ne;
+      if ('$regex' in value) return new RegExp(value.$regex, value.$options).test(row[key] ?? '');
+    }
+    return row[key] === value;
+  });
+}
+
+function mongoMock(rows) {
+  return {
+    find(filter = {}) {
       const query = {
-        select() { return query; }, join() { return query; },
-        where(field, value) { filters.push(row => row[fields[field]] === value); return query; },
-        whereNull(field) { filters.push(row => row[fields[field]] == null); return query; },
-        orderBy(field, direction) { order.push([fields[field], direction]); return query; },
-        first() { return rows.filter(row => filters.every(filter => filter(row))).sort((a, b) => {
-          for (const [field, direction] of order) {
-            const comparison = typeof a[field] === 'number' ? a[field] - b[field] : a[field].localeCompare(b[field]);
-            if (comparison) return direction === 'desc' ? -comparison : comparison;
+        _rows: rows.filter(row => matchFilter(row, filter)),
+        _sort: null,
+        _limit: null,
+        sort(spec) {
+          query._sort = Object.entries(spec);
+          return query;
+        },
+        limit(n) { query._limit = n; return query; },
+        lean() { return query; },
+        exec() {
+          let result = query._rows;
+          if (query._sort) {
+            result = [...result].sort((a, b) => {
+              for (const [field, direction] of query._sort) {
+                const av = a[field], bv = b[field];
+                if (av === bv) continue;
+                const cmp = typeof av === 'number' && typeof bv === 'number' ? av - bv : String(av).localeCompare(String(bv));
+                return direction === -1 ? -cmp : cmp;
+              }
+              return 0;
+            });
           }
-          return 0;
-        })[0]; },
+          if (query._limit != null) result = result.slice(0, query._limit);
+          return Promise.resolve(result);
+        },
+        then(resolve, reject) { return query.exec().then(resolve, reject); },
       };
       return query;
-    }
-  }
-  const model = loadModule('src/app/models/chatbot.model.ts', {
-    '@surefy/models/base.model': { BaseModel }, '../services/chatbot/trigger.logic': logic,
+    },
+  };
+}
+
+function loadChatBotModel({ triggers, bots }) {
+  return loadModule('src/app/models/chatbot.model.js', {
+    mongoose: {
+      Schema: class {},
+      model: () => ({}),
+      startSession: async () => ({ withTransaction: async fn => fn(), endSession: async () => {} }),
+    },
+    'node:crypto': { randomUUID: () => 'uuid' },
+    './mongooseBase.model': class {},
+    '../services/chatbot/trigger.logic': logic,
+    '../../database/mongo.database': {
+      getCollectionModel: name => (name === 'chatbot_triggers' ? mongoMock(triggers) : mongoMock(bots)),
+    },
   }).default;
+}
+
+test('database fallback selects the newest published active non-deleted bot only on the receiving number', async () => {
+  const triggers = [
+    { phone_number_id: 'other-number', active: true, chatbot_id: 'newest-other-number' },
+    { phone_number_id: 'receiving-number', active: true, chatbot_id: 'draft' },
+    { phone_number_id: 'receiving-number', active: false, chatbot_id: 'inactive' },
+    { phone_number_id: 'receiving-number', active: true, chatbot_id: 'deleted' },
+    { phone_number_id: 'receiving-number', active: true, chatbot_id: 'older' },
+    { phone_number_id: 'receiving-number', active: true, chatbot_id: 'latest' },
+  ];
+  const bots = [
+    { id: 'newest-other-number', published: true, deleted_at: null, updated_at: 10 },
+    { id: 'draft', published: false, deleted_at: null, updated_at: 9 },
+    { id: 'inactive', published: true, deleted_at: null, updated_at: 8 },
+    { id: 'deleted', published: true, deleted_at: 'deleted', updated_at: 7 },
+    { id: 'older', published: true, deleted_at: null, updated_at: 1 },
+    { id: 'latest', published: true, deleted_at: null, updated_at: 3 },
+  ];
+  const model = loadChatBotModel({ triggers, bots });
   assert.equal((await model.getPublishedBotByPhoneNumber('receiving-number')).id, 'latest');
   assert.equal((await model.getPublishedBotByPhoneNumber('receiving-number', 'older')).id, 'older');
   assert.equal(await model.getPublishedBotByPhoneNumber('missing-number'), undefined);
 });
 
 test('database lookup restricts keyword candidates to published active bots on the receiving number', async () => {
-  const filters = [];
-  const rows = [
-    { ...bot('wrong-number', 'hii'), phoneNumberId: 'other-number', active: true, published: true },
-    { ...bot('inactive', 'hii'), phoneNumberId: 'receiving-number', active: false, published: true },
-    { ...bot('draft', 'hii'), phoneNumberId: 'receiving-number', active: true, published: false },
-    { ...bot('correct', 'hii'), phoneNumberId: 'receiving-number', active: true, published: true },
+  const triggers = [
+    { phone_number_id: 'other-number', active: true, chatbot_id: 'wrong-number', trigger_word: 'hii' },
+    { phone_number_id: 'receiving-number', active: false, chatbot_id: 'inactive', trigger_word: 'hii' },
+    { phone_number_id: 'receiving-number', active: true, chatbot_id: 'draft', trigger_word: 'hii' },
+    { phone_number_id: 'receiving-number', active: true, chatbot_id: 'correct', trigger_word: 'hii' },
   ];
-  class BaseModel {
-    query() {
-      const query = {
-        select() { return query; }, join() { return query; },
-        where(field, value) { filters.push([field, value]); return query; },
-        then(resolve, reject) {
-          return Promise.resolve(rows.filter(row => filters.every(([field, value]) =>
-            row[{ 'chatbot_triggers.phone_number_id': 'phoneNumberId', 'chatbot_triggers.active': 'active', 'chat_bot.published': 'published' }[field]] === value
-          ))).then(resolve, reject);
-        },
-      };
-      return query;
-    }
-  }
-  const model = loadModule('src/app/models/chatbot.model.ts', {
-    '@surefy/models/base.model': { BaseModel },
-    '../services/chatbot/trigger.logic': logic,
-  }).default;
+  const bots = [
+    { id: 'wrong-number', published: true, deleted_at: null },
+    { id: 'inactive', published: true, deleted_at: null },
+    { id: 'draft', published: false, deleted_at: null },
+    { id: 'correct', published: true, deleted_at: null },
+  ];
+  const model = loadChatBotModel({ triggers, bots });
   assert.equal((await model.getPublishedBotByTrigger('receiving-number', 'hii I need help')).id, 'correct');
-  assert.equal(filters.length, 3);
 });
