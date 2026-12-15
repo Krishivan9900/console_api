@@ -12,19 +12,22 @@ test('the stored registration HTTP handler forwards database failures to Express
     './HttpStatusCode': {}, './Response': {},
   });
   const source = ts.createSourceFile('auth.controller.js', fs.readFileSync(path.join(__dirname, '../src/app/http/controllers/auth.controller.js'), 'utf8'), ts.ScriptTarget.Latest, true);
-  const member = source.statements.find(ts.isClassDeclaration).members.find(node => node.name?.getText(source) === 'storedChatSession');
+  const declaration = source.statements.find(ts.isClassDeclaration);
+  const constructor = declaration.members.find(node => node.kind === ts.SyntaxKind.Constructor);
   const failure = Object.assign(new Error('users_role_check'), { code: '23514' });
   let shouldFail = true;
   const serviceCalls = [];
-  const controller = vm.runInNewContext(ts.transpileModule(`new class { ${member.getText(source)} }`, {
+  const controller = vm.runInNewContext(ts.transpileModule(`new class { ${constructor.getText(source)} }`, {
     compilerOptions: { target: ts.ScriptTarget.ES2020 },
   }).outputText, {
-    tryCatchAsync, console: { log() {} },
-    AuthService: { storedChatSession: async (...args) => {
+    tryCatchAsync, console: { log() {}, error() {}, info() {}, warn() {} },
+    Controller_1: { tryCatchAsync, successResponse: () => {} },
+    HttpStatusCode_1: { HttpStatusCode: { OK: 200 } },
+    auth_service_1: { default: { storedChatSession: async (...args) => {
       serviceCalls.push(args);
       if (shouldFail) throw failure;
       return { success: true };
-    } },
+    } } },
   });
   const errors = [], responses = [];
   const response = { status(code) { assert.equal(code, 200); return this; }, json(body) { responses.push(body); } };
@@ -54,7 +57,7 @@ function runtime(existingUser, options = {}) {
   const emailReader = utils.statements.find(node => ts.isFunctionDeclaration(node) && node.name?.text === 'getRegistrationEmail');
   const replacer = utils.statements.find(node => ts.isFunctionDeclaration(node) && node.name?.text === 'replaceVariables');
   const functions = [normalizer, languageNormalizer, locationReader, emailReader, registrationNormalizer, replacer].map(node => node.getText(utils).replace(/^export /, '')).join('\n');
-  const sourceText = `${functions}\nclass AuthService { ${methods.map(method => method.getText(source)).join('\n')} }\n({ service: new AuthService(), replaceVariables });`;
+  const sourceText = `${functions}\nconst utils_2 = { getRegistrationLocation, normalizeRegistrationPhoneNumber, normalizeRegistrationData, normalizeRole };\nclass AuthService { ${methods.map(method => method.getText(source)).join('\n')} }\n({ service: new AuthService(), replaceVariables });`;
   const calls = { external: [], lookups: [], requestConfigs: [], created: [], updated: [], parentLookups: [], stored: [], contactUpdates: [], phoneLookups: [], contactLookups: [] };
   const users = {
     findByPhone: async phone => {
@@ -70,31 +73,45 @@ function runtime(existingUser, options = {}) {
   const internalApiKey = Object.hasOwn(options, 'internalApiKey')
     ? options.internalApiKey
     : 'test-internal-api-key';
+  const axiosMock = { post: async (url, data, config) => {
+    calls.requestConfigs.push(config);
+    if (url.endsWith('/check-user')) {
+      calls.lookups.push(data);
+      if (options.lookupError) throw options.lookupError;
+      return { data: options.lookupResponse ?? { success: true, data: { user_id: 'existing-external-user' } } };
+    }
+    calls.external.push(data);
+    if (options.apiError) throw options.apiError;
+    return { data: options.apiResponse ?? { user_id: options.realUserDetails ? `external-user-${calls.external.length}` : 'external-user' } };
+  } };
+  const phoneNumberModelMock = { findByPhoneNumberId: async () => ({ company_id: 'company', user_id: 'bot-owner' }) };
+  const chatSessionModelMock = { findByPhoneNumber: async () => options.noActiveSession ? null : ({ id: 'chat-session', phoneNumberId: '760184003848443' }) };
+  const storesSessionModelMock = { create: async data => { calls.stored.push(data); return { id: 'stored-session' }; } };
+  const contactModelMock = {
+    findByUserPhoneNumber: async phone => { calls.contactLookups.push(phone); return options.contact; },
+    update: async (id, data) => calls.contactUpdates.push({ id, data }),
+  };
   const { service, replaceVariables } = vm.runInNewContext(ts.transpileModule(sourceText, { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText, {
     console: { log() {}, error() {} },
     process: { env: { KRISHIVAN_INTERNAL_API_KEY: internalApiKey } },
-    axios: { post: async (url, data, config) => {
-      calls.requestConfigs.push(config);
-      if (url.endsWith('/check-user')) {
-        calls.lookups.push(data);
-        if (options.lookupError) throw options.lookupError;
-        return { data: options.lookupResponse ?? { success: true, data: { user_id: 'existing-external-user' } } };
-      }
-      calls.external.push(data);
-      if (options.apiError) throw options.apiError;
-      return { data: options.apiResponse ?? { user_id: options.realUserDetails ? `external-user-${calls.external.length}` : 'external-user' } };
-    } },
+    axios: axiosMock,
+    axios_1: { default: axiosMock },
     HTTP400Error: BadRequest,
+    HTTP400Error_1: { default: BadRequest },
     normalizeRegistrationPhoneNumber: require('../src/phone').normalizeRegistrationPhoneNumber,
     XLSX: require('xlsx'), Buffer, ...fpoFormat,
-    phoneNumberModel: { findByPhoneNumberId: async () => ({ company_id: 'company', user_id: 'bot-owner' }) },
-    chatSessionModel: { findByPhoneNumber: async () => options.noActiveSession ? null : ({ id: 'chat-session', phoneNumberId: '760184003848443' }) },
-    storesSessionModel: { create: async data => { calls.stored.push(data); return { id: 'stored-session' }; } },
-    contactModel: {
-      findByUserPhoneNumber: async phone => { calls.contactLookups.push(phone); return options.contact; },
-      update: async (id, data) => calls.contactUpdates.push({ id, data }),
-    },
+    fpoLeadImportFormat_1: fpoFormat,
+    phoneNumberModel: phoneNumberModelMock,
+    phoneNumber_model_1: { default: phoneNumberModelMock },
+    chatSessionModel: chatSessionModelMock,
+    chatSession_model_1: { default: chatSessionModelMock },
+    storesSessionModel: storesSessionModelMock,
+    storesSession_model_1: { default: storesSessionModelMock },
+    contactModel: contactModelMock,
+    contact_model_1: { default: contactModelMock },
     userModel: users, UserModel: users,
+    user_model_1: { default: users },
+    user_model_2: { default: users },
   });
   if (!options.realUserDetails) service.registerUserDetails = async data => { calls.created.push(data); return { ...data, id: 'new-user' }; };
   service.hashPassword = async () => 'hashed-password';
