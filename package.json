@@ -4,8 +4,8 @@
   "description": "Console API is a surefy meta services microservice for WhatsApp Business API management",
   "main": "index.js",
   "scripts": {
-    "start": "node src/server.js",
-    "start:worker": "cross-env WORKER_MODE=true node src/workers/index.js",
+    "start": "node -r dotenv/config src/server.js",
+    "start:worker": "cross-env WORKER_MODE=true node -r dotenv/config src/workers/index.js",
     "dev": "nodemon -r dotenv/config src/server.js",
     "worker": "cross-env WORKER_MODE=true nodemon -r dotenv/config src/workers/index.js",
     "test:fpo-import": "node --test tests/fpo-import-*.test.js tests/inbound-dedupe.test.js tests/registration-role.test.js tests/registration-phone-lookup.test.js",
@@ -18,6 +18,7 @@
     "prettier": "prettier --check 'src/**/*.js' 'library/**/*.js' 'tests/**/*.js' 'package.json'",
     "prettier:fix": "prettier --write 'src/**/*.js' 'library/**/*.js' 'tests/**/*.js' 'package.json'",
     "format": "npm run prettier:fix",
+    "build": "node scripts/build.js",
     "clean": "rimraf dist"
   },
   "keywords": [

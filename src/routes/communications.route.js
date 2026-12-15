@@ -4,28 +4,30 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 };
 Object.defineProperty(exports, "__esModule", { value: true });
 const express_1 = require("express");
-const database_1 = __importDefault(require("../../library/surefy/src/database/index.js"));
 const Controller_1 = require("../../library/surefy/src/utils/Controller.js");
 const HTTP400Error_1 = __importDefault(require("../../library/surefy/src/exceptions/HTTP400Error.js"));
 const communications_logic_1 = require("../app/services/communications.logic");
+const { getCollectionModel } = require('../database/mongo.database');
 const route = (0, express_1.Router)();
-const scoped = (table, req) => (0, database_1.default)(table).where({ user_id: req.userId, company_id: req.companyId });
+const scoped = (table, req) => getCollectionModel(table).find({ user_id: req.userId, company_id: req.companyId, deleted_at: null });
 route.get('/config', (0, Controller_1.tryCatchAsync)(async (req, res) => {
     const [templates, phones, contacts] = await Promise.all([
         scoped('templates', req)
             .where({ status: 'APPROVED' })
-            .whereNull('deleted_at')
-            .select('id', 'name', 'language', 'components', 'waba_id'),
+            .select('id', 'name', 'language', 'components', 'waba_id')
+            .lean()
+            .exec(),
         scoped('phone_numbers', req)
             .where({ status: 'active' })
-            .whereNull('deleted_at')
-            .select('id', 'phone_number_id', 'display_phone_number', 'waba_id'),
-        scoped('contacts', req).where({ is_valid: true }).whereNull('deleted_at').count('* as total').first(),
+            .select('id', 'phone_number_id', 'display_phone_number', 'waba_id')
+            .lean()
+            .exec(),
+        getCollectionModel('contacts').countDocuments({ user_id: req.userId, company_id: req.companyId, is_valid: true, deleted_at: null }).exec(),
     ]);
     return (0, Controller_1.successResponse)(req, res, 'WhatsApp configuration', {
         templates,
         phones,
-        contacts: Number(contacts?.total || 0),
+        contacts: Number(contacts || 0),
         schedulingEnabled: process.env.QUEUE_BACKEND !== 'sqs' || process.env.CAMPAIGN_SCHEDULER_ENABLED === 'true',
     });
 }));
@@ -37,7 +39,6 @@ route.get('/analytics', (0, Controller_1.tryCatchAsync)(async (req, res) => {
     catch (error) {
         throw new HTTP400Error_1.default({ message: error.message });
     }
-    const { getCollectionModel } = require('../database/mongo.database');
     const match = {
         user_id: req.userId,
         company_id: req.companyId,
@@ -72,11 +73,11 @@ route.get('/analytics', (0, Controller_1.tryCatchAsync)(async (req, res) => {
         { $project: { _id: 0, day: '$_id', outbound: 1, inbound: 1 } },
     ]).exec();
     const campaigns = await scoped('campaigns', req)
-        .whereNull('deleted_at')
-        .where('created_at', '>=', range.from)
-        .where('created_at', '<', range.until)
+        .where({ created_at: { $gte: range.from, $lt: range.until } })
         .select('id', 'name', 'status', 'total_recipients', 'created_at')
-        .orderBy('created_at', 'desc');
+        .sort({ created_at: -1 })
+        .lean()
+        .exec();
     const ids = campaigns.map((row) => row.id);
     let stats = [];
     let replies = [];
