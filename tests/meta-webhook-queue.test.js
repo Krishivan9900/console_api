@@ -105,14 +105,24 @@ function webhookController(enqueueMetaWebhook) {
     ts.ScriptTarget.Latest,
     true
   );
-  const method = source.statements
-    .find(ts.isClassDeclaration)
-    .members.find(member => member.name?.getText(source) === 'handleWebhook');
+  const declaration = source.statements.find(ts.isClassDeclaration);
+  const constructor = declaration.members.find(member => member.kind === ts.SyntaxKind.Constructor);
   return vm.runInNewContext(
-    ts.transpileModule(`new class { ${method.getText(source)} }`, {
+    ts.transpileModule(`new class { ${constructor.getText(source)} }`, {
       compilerOptions: { target: ts.ScriptTarget.ES2020 },
     }).outputText,
-    { enqueueMetaWebhook, console: { error() {} } }
+    {
+      console: { log() {}, error() {}, info() {}, warn() {} },
+      Controller_1: { successResponse: () => {}, tryCatchAsync: fn => fn },
+      HttpStatusCode_1: { HttpStatusCode: { OK: 200 } },
+      message_service_1: { default: {} },
+      HTTP400Error_1: { default: class extends Error {} },
+      uuid_1: require('uuid'),
+      chatbot_service_1: {},
+      meta_service_1: { default: {} },
+      fpoLeadImport_service_1: {},
+      metaWebhookQueue_service_1: { enqueueMetaWebhook },
+    }
   );
 }
 
