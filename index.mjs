@@ -41,7 +41,7 @@ const loadAppConfig = () => {
         throw new Error(`Invalid Lambda application secret entry: ${key}`);
       }
       if (['APP_CONFIG_SECRET_ARN', 'LAMBDA_MODE', 'UPLOADS_BUCKET'].includes(key)) {
-        throw new Error(`The Lambda application secret cannot set ${key}.`);
+        continue;
       }
       process.env[key] = value;
     }
