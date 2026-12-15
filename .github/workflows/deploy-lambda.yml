@@ -96,7 +96,21 @@ jobs:
           aws-region: ${{ vars.AWS_REGION }}
           role-session-name: GitHubActions-${{ github.run_id }}-${{ github.run_attempt }}
 
-      # 9. Verify target Lambda configuration
+      # 9. Ensure Lambda handler configuration
+      - name: Ensure Lambda handler configuration
+        env:
+          FUNCTION_NAME: ${{ vars.AWS_LAMBDA_FUNCTION_NAME }}
+        run: |
+          set -euo pipefail
+
+          aws lambda update-function-configuration \
+            --function-name "$FUNCTION_NAME" \
+            --handler index.handler
+
+          aws lambda wait function-updated \
+            --function-name "$FUNCTION_NAME"
+
+      # 10. Verify target Lambda configuration
       - name: Verify target Lambda configuration
         env:
           FUNCTION_NAME: ${{ vars.AWS_LAMBDA_FUNCTION_NAME }}
@@ -143,7 +157,7 @@ jobs:
 
           echo "Lambda configuration verified successfully."
 
-      # 10. Deploy Lambda code
+      # 11. Deploy Lambda code
       - name: Deploy Lambda code
         env:
           FUNCTION_NAME: ${{ vars.AWS_LAMBDA_FUNCTION_NAME }}
@@ -159,7 +173,7 @@ jobs:
 
           echo "Lambda code update completed."
 
-      # 11. Verify deployment
+      # 12. Verify deployment
       - name: Verify deployment
         env:
           FUNCTION_NAME: ${{ vars.AWS_LAMBDA_FUNCTION_NAME }}
