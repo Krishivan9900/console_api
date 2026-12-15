@@ -135,7 +135,7 @@ class MessageController {
                 return res.status(200).json({ success: true, queued });
             }
             catch (error) {
-                console.error('Webhook durable enqueue failed:', error instanceof Error ? error.name : 'Unknown error');
+                console.error('Webhook durable enqueue failed:', error instanceof Error ? `${error.name}: ${error.message}` : 'Unknown error');
                 return res.status(503).json({
                     success: false,
                     message: 'Webhook could not be durably queued.',
