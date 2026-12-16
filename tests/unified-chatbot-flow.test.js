@@ -584,6 +584,20 @@ test('GSM booking offers matching names and related tarps in all languages witho
   }
 });
 
+test('booking treats common tarpaulin misspellings as related product searches', async () => {
+  for (const query of ['tarpauline', 'truplines']) {
+    const rt = runtime();
+    await rt.start(); await rt.click('en'); await rt.click('booking');
+    const response = await rt.answer(query);
+    assert.equal(response.interactive.type, 'product_list');
+    assert.match(response.interactive.body.text, /related products may be what you're looking for/i);
+    const retailerIds = response.interactive.action.sections.flatMap(section => section.product_items)
+      .map(item => item.product_retailer_id);
+    assert(retailerIds.includes('retailer-1'));
+    assert.equal(rt.current().data.attributes.variable, 'product_name');
+  }
+});
+
 test('an arbitrary first message opens the real flow and subsequent product answers do not restart it', async () => {
   for (const text of ['Good morning', 'నమస్కారం', 'नमस्ते']) {
     const rt = runtime();
@@ -604,7 +618,9 @@ test('no product matches wait for another name; catalog outages return to servic
   for (const outage of [false, true]) {
     const rt = runtime({ override: r => r.url.endsWith('/check-category') ? {
       status: outage ? 404 : 200,
-      data: { success: false, message: outage ? 'Route not found' : 'No matching product variants found' },
+      data: { success: false, message: outage
+        ? 'Route not found'
+        : 'No products found for "Unknown product". Try a different product name or browse categories.' },
     } : undefined });
     await rt.start(); await rt.click('en'); await rt.click('booking');
     const response = await rt.answer('Unknown product');

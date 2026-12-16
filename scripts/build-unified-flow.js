@@ -158,7 +158,7 @@ function buildUnifiedFlow({
       service: 'Please choose a Krishivan service.', order: 'Order / Booking', ai: 'AI services', leads: 'Farmer upload',
       aiMenu: 'Choose an AI service.', chat: 'Chat support', image: 'Image detection', back: 'Main menu',
       product: 'Which product or service would you like to book? Enter its name. Type menu to return.',
-      noProducts: 'No matching products were found. Please enter another product name, or type menu to return.',
+      noProducts: "I couldn't find that exact product or service. It may be listed under a related name or a different spelling. Try another name, or type menu to return.",
       problem: 'Please describe your problem so we can guide you.', photo: 'Please upload a photo for image detection.',
       unavailable: 'This service is currently unavailable. Please try again later or choose another service.',
     },
@@ -166,7 +166,7 @@ function buildUnifiedFlow({
       service: 'कृपया अपनी सेवा चुनें।', order: 'ऑर्डर / बुकिंग', ai: 'एआई सेवाएँ', leads: 'किसान अपलोड',
       aiMenu: 'कृपया एआई सेवा चुनें।', chat: 'चैट सहायता', image: 'छवि पहचान', back: 'मुख्य मेनू',
       product: 'किस उत्पाद या सेवा की बुकिंग करनी है? उसका नाम लिखें। वापस जाने के लिए menu लिखें।',
-      noProducts: 'कोई उत्पाद नहीं मिला। दूसरा नाम लिखें या वापस जाने के लिए menu लिखें।',
+      noProducts: 'इस नाम से उत्पाद या सेवा नहीं मिली। इसका नाम या वर्तनी अलग हो सकती है। कोई मिलता-जुलता नाम लिखें या वापस जाने के लिए menu लिखें।',
       problem: 'कृपया अपनी समस्या विस्तार से लिखें।', photo: 'कृपया छवि पहचान के लिए फोटो अपलोड करें।',
       unavailable: 'यह सेवा अभी उपलब्ध नहीं है। कृपया बाद में प्रयास करें या दूसरी सेवा चुनें।',
     },
@@ -174,7 +174,7 @@ function buildUnifiedFlow({
       service: 'దయచేసి మీ సేవను ఎంచుకోండి.', order: 'ఆర్డర్ / బుకింగ్', ai: 'AI సేవలు', leads: 'రైతు అప్‌లోడ్',
       aiMenu: 'AI సేవను ఎంచుకోండి.', chat: 'చాట్ సహాయం', image: 'చిత్ర గుర్తింపు', back: 'ప్రధాన మెనూ',
       product: 'ఏ ఉత్పత్తి లేదా సేవ కావాలి? దాని పేరు పంపండి. తిరిగి రావడానికి menu పంపండి.',
-      noProducts: 'ఉత్పత్తులు కనుగొనబడలేదు. మరో పేరు పంపండి లేదా menu పంపండి.',
+      noProducts: 'ఈ పేరుతో ఉత్పత్తి లేదా సేవ కనుగొనబడలేదు. పేరు లేదా స్పెల్లింగ్ వేరుగా ఉండవచ్చు. దగ్గరగా ఉన్న మరో పేరు పంపండి లేదా menu పంపండి.',
       problem: 'దయచేసి మీ సమస్యను వివరంగా పంపండి.', photo: 'చిత్ర గుర్తింపు కోసం ఫోటోను అప్లోడ్ చేయండి.',
       unavailable: 'ఈ సేవ ప్రస్తుతం అందుబాటులో లేదు. తరువాత ప్రయత్నించండి లేదా మరొక సేవను ఎంచుకోండి.',
     },
@@ -209,7 +209,6 @@ function buildUnifiedFlow({
     edge(productExists, catalog, undefined, true);
     const noProducts = condition(`booking/${language}/empty`, 'Product search completed without matches?', [
       equals('http_status', 200), equals('http_response.success', false),
-      equals('http_response.message', 'No matching product variants found'),
     ]);
     edge(productExists, noProducts, undefined, false);
     const retryProduct = question(`booking/${language}/retry`, `Try another product (${language})`, t.noProducts, 'product_name');

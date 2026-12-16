@@ -13,7 +13,7 @@ const STOP_WORDS = new Set(('i a an the to for of and or in on me my want need b
 // families are added; GSM itself remains a specification rather than a synonym.
 // Expanded with common typos and regional variations
 const RELATED_TERMS = [
-    ['tarpaulin', 'tarpaulins', 'tarp', 'tarps', 'tirpal', 'tripal', 'tarpoline', 'tarpulin', 'tarpauln', 'tarpauline', 'तिरपाल', 'తార్పాలిన్'],
+    ['tarpaulin', 'tarpaulins', 'tarp', 'tarps', 'tirpal', 'tripal', 'tarpoline', 'tarpulin', 'tarpauln', 'tarpauline', 'truline', 'trulines', 'trupline', 'truplines', 'तिरपाल', 'తార్పాలిన్'],
     ['fertilizer', 'fertilizers', 'fertiliser', 'fertilisers', 'fertilzer', 'khad', 'खाद', 'उर्वरक', 'ఎరువులు'],
     ['seed', 'seeds', 'beej', 'बीज', 'విత్తనాలు'],
     ['hose', 'hoses', 'pipe', 'pipes', 'hoze', 'नली', 'పైపు'],

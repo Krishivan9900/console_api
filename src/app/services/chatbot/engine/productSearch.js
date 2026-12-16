@@ -42,7 +42,6 @@ const chatSession_model_1 = __importDefault(require("../../../models/chatSession
 const productGroup_model_1 = __importDefault(require("../../../models/productGroup.model.js"));
 const meta_service_1 = __importStar(require("../../meta.service.js"));
 const productSearch_logic_1 = require("../../productSearch.logic");
-const productVariant_model_1 = __importDefault(require("../../../models/productVariant.model.js"));
 // Meta product_list limits
 const MAX_PRODUCTS = meta_service_1.PRODUCT_LIST_MAX_ITEMS;
 const HEADER_MAX = 60;
@@ -104,12 +103,8 @@ const executeProductMessageNode = async ({ bot, session, currentNode }) => {
     }
     console.log(`🔎 Catalog search "${searchTerm}" → ${matches.length} recommendation(s) (catalog_id: ${catalogId})`);
 
-    // Check for "Did you mean" suggestions if no exact matches but we have related products
+    // Keep exact matches distinguishable from related recommendations.
     const hasExactMatches = matches.some(m => m.matchType === 'matching');
-    let didYouMean = [];
-    if (!hasExactMatches && matches.length > 0) {
-        didYouMean = await productVariant_model_1.default.getDidYouMeanSuggestions(searchTerm, catalogId, 3);
-    }
 
     // No match: stay on the question so the next reply is searched again
     if (matches.length === 0) {
@@ -122,19 +117,6 @@ const executeProductMessageNode = async ({ bot, session, currentNode }) => {
         };
     }
 
-    // If we have "Did you mean" suggestions but no exact matches, show them first
-    if (!hasExactMatches && didYouMean.length > 0) {
-        if (questionNode) {
-            await chatSession_model_1.default.update(session.id, { current_node_id: questionNode.id });
-        }
-        const suggestionText = didYouMean.length === 1
-            ? `Did you mean "${didYouMean[0]}"?`
-            : `Did you mean one of these: ${didYouMean.map(s => `"${s}"`).join(', ')}?`;
-        return {
-            type: "text",
-            text: `🔍 I couldn't find an exact match for "${searchTerm}", but I may have found products related to what you're looking for.\n\n💡 ${suggestionText}\n\nReply with the suggested product name to search again, or type "menu" to see all categories.`,
-        };
-    }
     // Continue the flow if the builder connected a next node, otherwise allow another search
     const nextEdge = bot.edges.find((e) => e.source === currentNode.id);
     const nextNodeId = nextEdge?.target || questionNode?.id;
@@ -146,8 +128,6 @@ const executeProductMessageNode = async ({ bot, session, currentNode }) => {
     if (!bodyText) {
         if (hasExactMatches) {
             bodyText = `✅ Found ${shown.length} product(s) for "{{search}}"\n\nTap "View items" to see details and add to cart.`;
-        } else if (didYouMean.length > 0) {
-            bodyText = `📋 I couldn't find an exact match for "{{search}}", but these related products may be what you're looking for.\n\n💡 Did you mean "${didYouMean[0]}"?\n\nTap "View items" to see details.`;
         } else {
             bodyText = `📋 I couldn't find an exact match for "{{search}}", but these related products may be what you're looking for.\n\nTap "View items" to see details and add to cart.`;
         }

@@ -298,7 +298,7 @@ class AuthController {
         if (!data.success && !data.did_you_mean?.length) {
             data.message = `No products found for "${category}". Try a different product name or browse categories.`;
         } else if (!data.success && data.did_you_mean?.length) {
-            data.message = `No exact match. Did you mean "${data.did_youMean[0]}"?`;
+            data.message = `No exact match. Did you mean "${data.did_you_mean[0]}"?`;
         }
 
         return res.status(200).json(data);

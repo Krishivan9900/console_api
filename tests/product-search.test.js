@@ -39,7 +39,7 @@ test('GSM finds variant names first and recommends related tarpaulins without re
 });
 
 test('synonyms, singular/plural, common typos and local-language terms return actual catalog recommendations', () => {
-  for (const query of ['tarp', 'tarpaulins', 'tirpal', 'tripal', 'tarpolin', 'तिरपाल', 'తార్పాలిన్']) {
+  for (const query of ['tarp', 'tarpaulins', 'tirpal', 'tripal', 'tarpolin', 'trulines', 'truplines', 'तिरपाल', 'తార్పాలిన్']) {
     const ids = rankProductMatches(products, query).map(r => r.product.retailer_id);
     assert(ids.includes('160-yellow'), `${query} should find a tarpaulin`);
     assert(!ids.includes('hose'));
@@ -82,14 +82,11 @@ test('results are unique, available and capped below 30 across direct and relate
   assert(!results.some(r => r.product.retailer_id.startsWith('bad')));
 });
 
-function nodeRuntime(catalog = products, suggestions = []) {
+function nodeRuntime(catalog = products) {
   const calls = { fetched: [], updates: [] };
   const { executeProductMessageNode } = load('src/app/services/chatbot/engine/productSearch.js', {
     '@surefy/console/app/models/chatSession.model': { update: async (_id, data) => calls.updates.push(data) },
     '@surefy/console/models/productGroup.model': { getCatalogGroups: async () => [{ catalog_id: 'fallback-catalog' }] },
-    '../../../models/productVariant.model': {
-      getDidYouMeanSuggestions: async () => suggestions,
-    },
     '@surefy/console/services/meta.service': { PRODUCT_LIST_MAX_ITEMS: 28,
       getAllCatalogProducts: async id => { calls.fetched.push(id); return catalog; } },
     '../../productSearch.logic': logic,
@@ -146,23 +143,15 @@ test('no matches return to the product question through HTTP/condition nodes, ev
   assert.equal(rt.calls.updates[0].current_node_id, 'question');
 });
 
-test('related products and spelling suggestions explain that results may be related', async () => {
-  const related = nodeRuntime();
-  related.session.variables.http_response = {
-    success: true, catalog_id: 'configured-catalog', search_term: 'GSM',
-    product_matches: [{ retailer_id: 'related', name: 'Heavy Duty Tarp', match_type: 'recommended' }],
-  };
-  const relatedResponse = await related.run();
-  assert.match(relatedResponse.interactive.body.text, /related products may be what you're looking for/i);
-
-  const spelling = nodeRuntime(products, ['tarpaulin']);
-  spelling.session.variables.http_response = {
-    success: true, catalog_id: 'configured-catalog', search_term: 'GSM',
-    product_matches: [{ retailer_id: 'related', name: 'Heavy Duty Tarp', match_type: 'recommended' }],
-  };
-  const spellingResponse = await spelling.run();
-  assert.match(spellingResponse.text, /products related to what you're looking for/i);
-  assert.match(spellingResponse.text, /reply with the suggested product name/i);
+test('misspelled product names show related catalog items with a clear explanation', async () => {
+  for (const query of ['tarpauline', 'truplines']) {
+    const rt = nodeRuntime();
+    rt.session.variables.product_name = query;
+    const response = await rt.run();
+    assert.equal(response.interactive.type, 'product_list');
+    assert.match(response.interactive.body.text, /related products may be what you're looking for/i);
+    assert(response.interactive.action.sections.some(section => section.title === 'Related recommendations'));
+  }
 });
 
 test('database search stays within the catalog and passes ranked recommendation metadata through the API', async () => {

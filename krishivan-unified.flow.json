@@ -3348,11 +3348,6 @@
               "field": "{{http_response.success}}",
               "comparator": "equals",
               "value": false
-            },
-            {
-              "field": "{{http_response.message}}",
-              "comparator": "equals",
-              "value": "No matching product variants found"
             }
           ],
           "operator": "and"
@@ -3376,7 +3371,7 @@
           "message": {
             "type": "text",
             "text": {
-              "body": "No matching products were found. Please enter another product name, or type menu to return.",
+              "body": "I couldn't find that exact product or service. It may be listed under a related name or a different spelling. Try another name, or type menu to return.",
               "preview_url": false
             }
           },
@@ -4087,11 +4082,6 @@
               "field": "{{http_response.success}}",
               "comparator": "equals",
               "value": false
-            },
-            {
-              "field": "{{http_response.message}}",
-              "comparator": "equals",
-              "value": "No matching product variants found"
             }
           ],
           "operator": "and"
@@ -4115,7 +4105,7 @@
           "message": {
             "type": "text",
             "text": {
-              "body": "कोई उत्पाद नहीं मिला। दूसरा नाम लिखें या वापस जाने के लिए menu लिखें।",
+              "body": "इस नाम से उत्पाद या सेवा नहीं मिली। इसका नाम या वर्तनी अलग हो सकती है। कोई मिलता-जुलता नाम लिखें या वापस जाने के लिए menu लिखें।",
               "preview_url": false
             }
           },
@@ -4854,11 +4844,6 @@
               "field": "{{http_response.success}}",
               "comparator": "equals",
               "value": false
-            },
-            {
-              "field": "{{http_response.message}}",
-              "comparator": "equals",
-              "value": "No matching product variants found"
             }
           ],
           "operator": "and"
@@ -4882,7 +4867,7 @@
           "message": {
             "type": "text",
             "text": {
-              "body": "ఉత్పత్తులు కనుగొనబడలేదు. మరో పేరు పంపండి లేదా menu పంపండి.",
+              "body": "ఈ పేరుతో ఉత్పత్తి లేదా సేవ కనుగొనబడలేదు. పేరు లేదా స్పెల్లింగ్ వేరుగా ఉండవచ్చు. దగ్గరగా ఉన్న మరో పేరు పంపండి లేదా menu పంపండి.",
               "preview_url": false
             }
           },
