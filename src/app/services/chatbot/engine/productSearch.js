@@ -86,7 +86,7 @@ const executeProductMessageNode = async ({ bot, session, currentNode }) => {
             Array.isArray(response.product_matches)) {
             const seen = new Set();
             matches = response.product_matches.filter((product) => {
-                if (!product.retailer_id || seen.has(product.retailer_id))
+                if (product.text_only || !product.retailer_id || seen.has(product.retailer_id))
                     return false;
                 seen.add(product.retailer_id);
                 return true;
@@ -118,19 +118,10 @@ const executeProductMessageNode = async ({ bot, session, currentNode }) => {
     if (nextNodeId) {
         await chatSession_model_1.default.update(session.id, { current_node_id: nextNodeId });
     }
-    const shown = matches.filter(({ product }) => !product.text_only).slice(0, MAX_PRODUCTS);
-    const textProducts = matches.filter(({ product, matchType }) => product.text_only &&
-        (!shown.length || matchType === 'matching'));
-    const lines = textProducts.map(({ product }) => {
-        const label = [...new Set([product.product_name, product.name, product.size].filter(Boolean))].join(' · ');
-        return truncate(label, 100) + ' — ₹' + Number(product.price).toLocaleString('en-IN');
-    });
-    const notice = { type: 'text', text: 'Listed prices (currently unavailable for cart)\n' +
-        [...new Set(lines)].join('\n') + '\n\nType another product name or menu.' };
-    if (!shown.length) return notice;
+    const shown = matches.slice(0, MAX_PRODUCTS);
     const body = (attrs.body || `Showing ${shown.length} matching and related product(s) for "{{search}}". Tap View items to choose.`)
         .replace(/\{\{\s*search\s*\}\}/g, searchTerm);
-    const list = {
+    return {
         type: "interactive",
         interactive: {
             type: "product_list",
@@ -143,7 +134,6 @@ const executeProductMessageNode = async ({ bot, session, currentNode }) => {
             },
         },
     };
-    return lines.length ? { messages: [list, notice] } : list;
 };
 exports.executeProductMessageNode = executeProductMessageNode;
 /**

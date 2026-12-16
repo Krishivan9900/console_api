@@ -200,7 +200,7 @@ test('browser blob images are identified for re-upload and GST percentage string
   assert.equal(result.failed, 0);
   assert.equal(result.imageRequired, 1);
   assert.deepEqual(result.imageProducts, ['Sprinkler']);
-  assert.equal(rt.calls.saved.find(row => row.variant_id === 'blob').meta_status, 'image_required');
+  assert.equal(rt.calls.saved.some(row => row.variant_id === 'blob'), false);
   assert.equal(rt.calls.saved.find(row => row.variant_id === 'gst').gst, 5);
   assert.equal(rt.calls.saved.find(row => row.variant_id === 'blank-gst').gst, null);
 });
@@ -295,4 +295,15 @@ test('only verified Super Admin identities can sync the connected catalog', asyn
   const res = { status(code) { this.code = code; return this; }, json() {} };
   await requireMarketplaceAdmin({ get: () => undefined }, res, () => assert.fail('anonymous request'));
   assert.equal(res.code, 401);
+});
+
+test('missing photos override remote matches until an admin uploads an image and syncs again', async () => {
+  const remote = [{ retailer_id: 'Sprinkler_a', name: 'Sprinkler', price: '₹15,000', availability: 'in stock' }];
+  const hidden = catalogRuntime([{ ...variant('a'), productImage: 'blob:expired' }], { remote });
+  assert.equal((await hidden.run()).imageRequired, 1);
+  assert.equal(hidden.calls.batches.length, 0);
+  assert.equal(hidden.calls.saved.length, 0);
+  const repaired = catalogRuntime([variant('a')]);
+  assert.equal((await repaired.run()).success, 1);
+  assert.equal(repaired.calls.saved[0].meta_status, 'synced');
 });

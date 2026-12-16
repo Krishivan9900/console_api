@@ -49,9 +49,10 @@ and prices, and only submits new or changed items. Inactive, unapproved,
 deleted and out-of-stock variants leave booking search on the next sync.
 The sync leaves unrelated Meta products alone.
 
-If an item needs a photo, search can display its name and price in chat.
-The product node excludes `text_only` entries from cart messages. Replace
-expired browser-only photos in Product Variant Management and sync again.
+Products with expired browser-only photos stay off WhatsApp, including
+search, recommendations and checkout. The sync report lists the affected
+products. Edit their images in Catalogue Products and sync again through
+Product Variant Management.
 Run the sync again to check items awaiting Meta processing.
 
 ## Tests

@@ -63,7 +63,7 @@ async function prepare(item, snapshot, imageUrl) {
         availability: 'in stock', url: item.url || process.env.CATALOG_PRODUCT_URL || 'https://fpo-krishivan.web.app/',
     };
     row.source_hash = createHash('sha256').update(JSON.stringify([row, image])).digest('hex');
-    if (matchesRemote(remote, row, old)) {
+    if (image && matchesRemote(remote, row, old)) {
         row.image_url = image?.startsWith('https:') ? image : remote.image_url;
         row.meta_status = 'synced';
         return { row };
@@ -133,7 +133,8 @@ async function syncMarketplace({ source, remote, local, imageUrl, publish, save 
     const rows = prepared.map(item => item.row);
     const count = status => rows.filter(row => row.meta_status === status).length;
     const missing = rows.filter(row => row.meta_status === 'image_required');
-    await save(rows);
+    // A missing image must retire a previously published variant from booking too.
+    await save(rows.filter(row => row.meta_status !== 'image_required'));
     return {
         total: source.length, success: count('synced'), pending: count('pending'),
         failed: errors.length, excluded: source.length - eligible.length, imageRequired: missing.length,

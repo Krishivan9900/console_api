@@ -230,8 +230,6 @@ class catalogService {
                 message: "No matching product variants found",
             };
         }
-        // The booking condition checks data.length. Only product_matches without
-        // text_only may be sent to Meta in a cart message.
         const retailerIds = existingProductVariants.map((product) => product.retailer_id);
         return {
             success: true,
@@ -242,10 +240,6 @@ class catalogService {
                 retailer_id: product.retailer_id,
                 name: product.name,
                 match_type: product.search_match_type,
-                ...(product.meta_status === 'image_required' && {
-                    text_only: true, price: product.price, size: product.size,
-                    product_name: product.description?.replace(/^Product /, ''),
-                }),
             })),
         };
     }

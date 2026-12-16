@@ -60,7 +60,7 @@ function isAvailable(product) {
     const availability = normalizeProductSearch(product.availability).replace(/ /g, '');
     return product.retailer_id && !product.deleted_at &&
         !['outofstock', 'discontinued', 'unavailable'].includes(availability) &&
-        !['rejected', 'failed'].includes(normalizeProductSearch(product.meta_status)) &&
+        !product.text_only && !['rejected', 'failed', 'pending', 'image required'].includes(normalizeProductSearch(product.meta_status)) &&
         normalizeProductSearch(product.review_status) !== 'rejected';
 }
 /** Rank literal matches first, then synonyms, spelling corrections and related variants. */

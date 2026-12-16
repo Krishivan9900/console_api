@@ -61,9 +61,9 @@ class productVariantModel extends MongooseBaseModel {
   async findByProductName(productName, catalog_id) {
     if (!productName?.trim() || !catalog_id) return [];
     const candidates = await this.model.find({
-      catalog_id, deleted_at: null, source: 'marketplace', meta_status: { $in: ['synced', 'image_required'] },
+      catalog_id, deleted_at: null, source: 'marketplace', meta_status: 'synced',
     })
-      .select('retailer_id price name description brand category sub_category size color product_id meta_status')
+      .select('retailer_id name description brand category sub_category size color product_id meta_status')
       .lean().exec();
     return rankProductMatches(candidates, productName).map(({ product, matchType }) => ({
       ...product, search_match_type: matchType,
