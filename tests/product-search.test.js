@@ -116,7 +116,7 @@ test('product nodes honor the configured catalog, separate recommendations, and 
   const many = nodeRuntime(Array.from({ length: 80 }, (_, i) => ({ retailer_id: `gsm-${i}`, name: `${160 + i} GSM Tarpaulin` })));
   const message = await many.run();
   assert.equal(message.interactive.action.sections.flatMap(s => s.product_items).length, 28);
-  assert.match(message.interactive.body.text, /Showing 28/);
+  assert.match(message.interactive.body.text, /Found 28/);
 });
 
 test('booking reuses only a catalog response for the same query and catalog', async () => {

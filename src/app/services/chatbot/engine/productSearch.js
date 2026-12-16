@@ -118,7 +118,7 @@ const executeProductMessageNode = async ({ bot, session, currentNode }) => {
         }
         return {
             type: "text",
-            text: `🔍 I couldn't find any products related to "${searchTerm}".\n\n💡 Try:\n• Typing a different product name\n• Checking the spelling\n• Using a simpler term like "tarpaulin" or "fertilizer"\n• Type "menu" to see all categories`,
+            text: `🔍 I couldn't find any products related to "${searchTerm}".\n\n💡 Try:\n• Trying another product name\n• Checking the spelling\n• Using a simpler term like "tarpaulin" or "fertilizer"\n• Type "menu" to see all categories`,
         };
     }
 
