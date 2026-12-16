@@ -155,7 +155,7 @@ function buildUnifiedFlow({
 
   const translations = {
     en: {
-      service: 'Please choose a Krishivan service.', order: 'Order / Booking', ai: 'AI services', leads: 'FPO / VLE upload',
+      service: 'Please choose a Krishivan service.', order: 'Order / Booking', ai: 'AI services', leads: 'Farmer upload',
       aiMenu: 'Choose an AI service.', chat: 'Chat support', image: 'Image detection', back: 'Main menu',
       product: 'Which product or service would you like to book? Enter its name. Type menu to return.',
       noProducts: 'No matching products were found. Please enter another product name, or type menu to return.',
@@ -163,7 +163,7 @@ function buildUnifiedFlow({
       unavailable: 'This service is currently unavailable. Please try again later or choose another service.',
     },
     hi: {
-      service: 'कृपया अपनी सेवा चुनें।', order: 'ऑर्डर / बुकिंग', ai: 'एआई सेवाएँ', leads: 'FPO / VLE अपलोड',
+      service: 'कृपया अपनी सेवा चुनें।', order: 'ऑर्डर / बुकिंग', ai: 'एआई सेवाएँ', leads: 'किसान अपलोड',
       aiMenu: 'कृपया एआई सेवा चुनें।', chat: 'चैट सहायता', image: 'छवि पहचान', back: 'मुख्य मेनू',
       product: 'किस उत्पाद या सेवा की बुकिंग करनी है? उसका नाम लिखें। वापस जाने के लिए menu लिखें।',
       noProducts: 'कोई उत्पाद नहीं मिला। दूसरा नाम लिखें या वापस जाने के लिए menu लिखें।',
@@ -171,7 +171,7 @@ function buildUnifiedFlow({
       unavailable: 'यह सेवा अभी उपलब्ध नहीं है। कृपया बाद में प्रयास करें या दूसरी सेवा चुनें।',
     },
     te: {
-      service: 'దయచేసి మీ సేవను ఎంచుకోండి.', order: 'ఆర్డర్ / బుకింగ్', ai: 'AI సేవలు', leads: 'FPO / VLE అప్‌లోడ్',
+      service: 'దయచేసి మీ సేవను ఎంచుకోండి.', order: 'ఆర్డర్ / బుకింగ్', ai: 'AI సేవలు', leads: 'రైతు అప్‌లోడ్',
       aiMenu: 'AI సేవను ఎంచుకోండి.', chat: 'చాట్ సహాయం', image: 'చిత్ర గుర్తింపు', back: 'ప్రధాన మెనూ',
       product: 'ఏ ఉత్పత్తి లేదా సేవ కావాలి? దాని పేరు పంపండి. తిరిగి రావడానికి menu పంపండి.',
       noProducts: 'ఉత్పత్తులు కనుగొనబడలేదు. మరో పేరు పంపండి లేదా menu పంపండి.',
@@ -240,7 +240,7 @@ function buildUnifiedFlow({
       : question(`import/${language}/upload`, `FPO lead upload (${language})`,
         'Please Import excel file for onboarding {{lead_import_role}} leads', 'excel_file', 'document');
     const promptNode = node(importPrompt);
-    promptNode.data.title = `FPO / VLE lead upload (${language})`;
+    promptNode.data.title = `Farmer upload (${language})`;
     promptNode.data.attributes.message.text.body = 'Please Import excel file for onboarding {{lead_import_role}} leads';
     promptNode.data.attributes.resumeOnFpoImport = true;
     importPrompts[language] = importPrompt;

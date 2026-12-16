@@ -26,7 +26,7 @@ flowchart TD
   C --> H
   H --> J[Order / Booking]
   H --> K[AI services]
-  H --> L[FPO lead import]
+  H --> L[Upload for dashboard VLEs and FPOs]
   J --> M[Recheck registration and search product name]
   M --> N[WhatsApp catalog and cart]
   K --> O[Recheck registration for chat or image detection]
@@ -51,7 +51,7 @@ This change requires the updated API, with no flow reimport or database migratio
 
 English, Hindi, and Telugu registration offer nine roles, including **VLE**. FPO verifies GST. VLE asks for name, optional email, location and optional photo, with no GST question or verification. Its account uses the entered name and location along with the WhatsApp sender's phone number. FPO and VLE receive a welcome heading that includes their selected role, followed by the matching upload prompt and Excel attachment. FPO receives **"Please Import excel file for onboarding fpo leads"** and **`fpo_leads_import_sample.xlsx`**; VLE receives **"Please Import excel file for onboarding vle leads"** and **`vle_leads_import_sample.xlsx`**. The workbook tab is named **FPO Leads** or **VLE Leads** respectively. Both retain the six import columns and a VLE example row. A [VLE sample](samples/vle_leads_import_sample.xlsx) is also available locally, and `GET /v1/auth/fpo-leads/import/sample?role=vle` downloads the VLE version. The flow waits for the completed spreadsheet. After a fully successful import, the role summary is followed by the same services menu in the selected language. Failed or partial imports remain at the upload step. Other roles continue directly from their welcome to services. Existing users choose a service language. GST validation still uses the supplied AWS GST verification endpoint; registration, local user lookup, and catalog search use `https://nlnc7g62lm2rvsk7gm3gtjxug40yvclm.lambda-url.ap-south-1.on.aws`.
 
-The three upload questions use `{{lead_import_role}}` to render `vle` or `fpo` from the selected session role. The sender recognizes both prompts and attaches the matching generated sample; row roles are still taken from the spreadsheet rather than the uploader's role. The English path reuses the original upload-question node. The published chatbot's three questions were updated in place, retaining its node IDs, connections, keywords and active sessions. Deploy the updated `utils.ts`, `message.service.ts`, `auth.service.ts` and `auth.controller.ts` together for hosted runtimes to render the role and attach the correct workbook. The local webhook runtime uses the updated source. Order/booking, AI menus, catalog search, and cart processing retain their previous behavior.
+The services menu checks the sender's active dashboard role. VLEs see **VLE farmer upload** and receive a farmer-only workbook. FPOs see **FPO upload** and receive the multi-role workbook. The menu keeps booking and AI available if the sender lacks upload access or the dashboard is unreachable. Reply IDs stay the same in all three languages. Tapping an older menu triggers a fresh role check. The registration welcome uses `{{lead_import_role}}` for its introductory workbook. The upload worker independently checks access before saving rows.
 
 All eight roles other than FPO can skip email and profile photo. Their
 email and photo questions include a localized **Skip** reply button (`Skip`,

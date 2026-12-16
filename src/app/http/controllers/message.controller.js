@@ -268,7 +268,7 @@ class MessageController {
                                             type: 'text',
                                             text: error?.details?.code === 'FPO_IMPORT_FORMAT'
                                                 ? error.message
-                                                : 'We could not process this Excel file. Please use the FPO / VLE upload template and try again.',
+                                                : 'We could not process this Excel file. Please use the upload template sent to you and try again.',
                                         }));
                                         return;
                                     }

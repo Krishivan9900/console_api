@@ -2549,7 +2549,7 @@
       "deletable": false,
       "data": {
         "key": "@whatsapp/ask-question",
-        "title": "FPO / VLE lead upload (en)",
+        "title": "Farmer upload (en)",
         "nextHandle": true,
         "type": "action",
         "dataOut": {},
@@ -3075,7 +3075,7 @@
                     "type": "reply",
                     "reply": {
                       "id": "services/en/import",
-                      "title": "FPO / VLE upload"
+                      "title": "Farmer upload"
                     }
                   }
                 ]
@@ -3814,7 +3814,7 @@
                     "type": "reply",
                     "reply": {
                       "id": "services/hi/import",
-                      "title": "FPO / VLE अपलोड"
+                      "title": "किसान अपलोड"
                     }
                   }
                 ]
@@ -4462,7 +4462,7 @@
       },
       "data": {
         "key": "@whatsapp/ask-question",
-        "title": "FPO / VLE lead upload (hi)",
+        "title": "Farmer upload (hi)",
         "type": "action",
         "nextHandle": true,
         "attributes": {
@@ -4581,7 +4581,7 @@
                     "type": "reply",
                     "reply": {
                       "id": "services/te/import",
-                      "title": "FPO / VLE అప్‌లోడ్"
+                      "title": "రైతు అప్‌లోడ్"
                     }
                   }
                 ]
@@ -5229,7 +5229,7 @@
       },
       "data": {
         "key": "@whatsapp/ask-question",
-        "title": "FPO / VLE lead upload (te)",
+        "title": "Farmer upload (te)",
         "type": "action",
         "nextHandle": true,
         "attributes": {
