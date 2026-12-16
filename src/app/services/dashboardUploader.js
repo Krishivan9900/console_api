@@ -12,13 +12,13 @@ function active(user) {
         (!user.status || String(user.status).trim().toLowerCase() === 'active');
 }
 
-// Super Admin > VLEs stores micro-entrepreneurs. DCs share the database role.
-// A "vle" selection in the registration chatbot is not a dashboard assignment.
+// VLEs need explicit dashboard activation. A self-selected role or an
+// FPO spreadsheet entry alone must never confer upload access.
 function uploaderRole(user) {
     if (!user?.user_id || !active(user)) return null;
     const role = String(user.role).trim().toLowerCase();
     if (role === 'fpo') return 'fpo';
-    if (role !== 'micro-entrepreneur') return null;
+    if (role !== 'vle' || user.isActive !== true) return null;
     if ([user.partnerRole, user.partner_mode].some(value => /^dc$/i.test(String(value).trim()))) return null;
     return 'vle';
 }

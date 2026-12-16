@@ -369,7 +369,7 @@ class AuthService {
         const payload = {
             farming_mode: "Agriculture",
             userType: normalizedRole,
-            created_by: vleId ? "micro-entrepreneur" : "fpo",
+            created_by: vleId ? "vle" : "fpo",
             ...(options.newLeadOnly ? { creationSource: "whatsapp_excel" } : {}),
             createdById,
             role: normalizedRole,

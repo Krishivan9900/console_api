@@ -12,8 +12,9 @@ worker share the Meta phone number ID in `src/whatsappNumber.js`.
    No rows are registered before confirmation. If the button expires, send the file again.
 
 The Farmer Service checks the sender in MongoDB `user_data`. A dashboard VLE has
-the role `micro-entrepreneur`. District coordinators and inactive or deleted
-accounts cannot upload. Selecting a role in the bot does not grant access.
+the role `vle` and an explicit `isActive: true` flag. Micro Entrepreneurs
+retain their separate `micro-entrepreneur` role. Only active dashboard VLEs
+and FPOs can upload. Selecting a role in the bot does not grant access.
 
 ## Required sample format
 
@@ -37,7 +38,7 @@ name, phone, role, village, state, district
 ## Ownership and totals
 
 In Farmer Service, `createdById` holds the uploader's `user_id`.
-`created_by` is `micro-entrepreneur` for VLEs or `fpo` for FPOs.
+`created_by` is `vle` for VLEs or `fpo` for FPOs.
 WhatsApp imports also set `creationSource` to `whatsapp_excel`.
 The VLE directory shows the total number of non-deleted farmers recorded
 under that VLE and the subset with this WhatsApp source. Historical records

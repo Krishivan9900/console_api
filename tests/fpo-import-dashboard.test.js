@@ -83,7 +83,7 @@ function setup(t, role, file) {
 }
 
 test('dashboard VLE sends one file, confirms from the same chat and imports only new farmers', async t => {
-  const rt = setup(t, 'micro-entrepreneur', excelFile(5, { roles: ['farmer', 'trader', 'vle', 'farmer', 'farmer'], missingPhoneRows: [3] }));
+  const rt = setup(t, 'vle', excelFile(5, { roles: ['farmer', 'trader', 'vle', 'farmer', 'farmer'], missingPhoneRows: [3] }));
   assert.deepEqual(await auth.checkExistUser(sender), { role: 'vle', id: 'directory-code', deleted_at: null });
   await rt.upload('second-business');
   assert.equal(rt.sent.length, 0);
@@ -109,7 +109,7 @@ test('dashboard VLE sends one file, confirms from the same chat and imports only
     assert.equal(row.parent_user_id, null);
   }
   for (const row of rt.remote) {
-    assert.equal(row.created_by, 'micro-entrepreneur');
+    assert.equal(row.created_by, 'vle');
     assert.equal(row.createdById, 'dashboard-user');
     assert.equal(row.creationSource, 'whatsapp_excel');
   }
@@ -142,10 +142,11 @@ test('dashboard-only FPO uses the same number and keeps multi-role support acros
 });
 
 test('inactive, deleted, district coordinator and self-selected accounts cannot authorize imports', async t => {
-  const rt = setup(t, 'micro-entrepreneur', excelFile(1));
+  const rt = setup(t, 'vle', excelFile(1));
   const original = { ...rt.account };
   for (const change of [{ isActive: false }, { isDeleted: true }, { partnerRole: 'DC' }, { partner_mode: 'DC' },
-    { status: 'suspended' }, { role: 'farmer' }, { role: 'vle' }, { mobile_number: '9999999999' }]) {
+    { status: 'suspended' }, { role: 'farmer' }, { role: 'micro-entrepreneur' }, { role: 'micro_entrepreneur' },
+    { role: 'vle', isActive: undefined }, { mobile_number: '9999999999' }]) {
     Object.assign(rt.account, change);
     await rt.upload();
     assert.match(rt.sent.at(-1).text, /active FPO or VLE/);
@@ -156,7 +157,7 @@ test('inactive, deleted, district coordinator and self-selected accounts cannot 
 });
 
 test('revocation after file upload prevents any registration', async t => {
-  const rt = setup(t, 'micro-entrepreneur', excelFile(1));
+  const rt = setup(t, 'vle', excelFile(1));
   await rt.upload();
   await confirmUpload(business, sender, rt.button());
   rt.account.isActive = false;
@@ -167,7 +168,7 @@ test('revocation after file upload prevents any registration', async t => {
 
 test('a stale button cannot confirm and the multipart API cannot claim a VLE phone', async t => {
   const file = excelFile(1);
-  const rt = setup(t, 'micro-entrepreneur', file);
+  const rt = setup(t, 'vle', file);
   await rt.upload();
   rt.job().whatsapp.expiresAt = 0;
   await confirmUpload(business, sender, rt.button());
