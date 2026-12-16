@@ -5,7 +5,7 @@ worker share the Meta phone number ID in `src/whatsappNumber.js`.
 
 1. Register the VLE or FPO with their WhatsApp mobile number on the dashboard.
 2. From that number send **Hi** to [+91 83411 02043](https://wa.me/918341102043),
-   choose a language and tap **FPO / VLE upload**.
+   choose a language and tap **VLE farmer upload** for VLEs or **FPO upload** for FPOs.
 3. Replace the example rows in the attached workbook and send it in the same
    chat. An existing sheet can also be sent directly.
 4. Check the filename and row count, then tap **Confirm upload** within 15 minutes.
@@ -14,7 +14,8 @@ worker share the Meta phone number ID in `src/whatsappNumber.js`.
 The Farmer Service checks the sender in MongoDB `user_data`. A dashboard VLE has
 the role `vle` and an explicit `isActive: true` flag. Micro Entrepreneurs
 retain their separate `micro-entrepreneur` role. Only active dashboard VLEs
-and FPOs can upload. Selecting a role in the bot does not grant access.
+and FPOs can upload. The bot checks the role before showing the button and
+again when it is tapped, including replies to previously sent menus. Selecting a role in the bot does not grant access.
 
 ## Required sample format
 

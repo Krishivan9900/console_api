@@ -23,7 +23,7 @@ function loadModule(file, mocks) {
   return exports;
 }
 
-function runtime({ registered = true, override, bot = flow } = {}) {
+function runtime({ registered = true, override, bot = flow, dashboardRole } = {}) {
   bot = { id: 'bot', user_id: 'owner', flow_type: 'menu', ...bot };
   const requests = [];
   const catalogLookups = [];
@@ -67,7 +67,15 @@ function runtime({ registered = true, override, bot = flow } = {}) {
     console: { log() {} },
     catalogService: { getProductVariants: async (...args) => { catalogLookups.push(args); return { success: true, data: ['retailer-1'] }; } },
   });
+  const uploadMenu = loadModule('src/app/services/chatbot/uploadMenu.js', {
+    '../dashboardUploader': { findDashboardUploader: async phone => {
+      assert.equal(phone, '919372597458');
+      const role = typeof dashboardRole === 'function' ? dashboardRole() : dashboardRole;
+      return role ? { user_id: 'owner', role } : null;
+    } },
+  });
   const { executeNode } = loadModule('src/app/services/chatbot/engine/executeNode.js', {
+    '../uploadMenu': uploadMenu,
     axios: async request => {
       requests.push(request);
       const custom = override?.(request);
@@ -629,25 +637,67 @@ test('missing AI routes show unavailable and return to the menu without claiming
   assert.equal(rt.current().data.title, 'Services (en)');
 });
 
-test('one menu serves dashboard FPOs and VLEs in every language, even with stale session roles', async () => {
-  for (const role of ['fpo', 'vle']) {
+test('each dashboard role gets one matching upload button and sample prompt in each language', async () => {
+  const labels = {
+    vle: { en: 'VLE farmer upload', hi: 'VLE किसान अपलोड', te: 'VLE రైతు అప్‌లోడ్' },
+    fpo: { en: 'FPO upload', hi: 'FPO अपलोड', te: 'FPO అప్‌లోడ్' },
+  };
+  for (const role of ['vle', 'fpo']) {
     for (const language of ['en', 'hi', 'te']) {
-      const rt = runtime({ override: request => request.url.endsWith('/check-user') ? {
-        status: 200, data: { success: true, data: { id: 'owner', role, deleted_at: null } },
+      const stale = role === 'vle' ? 'fpo' : 'vle';
+      const rt = runtime({ dashboardRole: role, override: request => request.url.endsWith('/check-user') ? {
+        status: 200, data: { success: true, data: { id: 'old-login', role: stale, deleted_at: null } },
       } : null });
       await rt.start();
-      await rt.click(language);
-      const buttons = rt.current().data.attributes.message.interactive.action.buttons;
-      assert(buttons.some(button => button.reply.title.includes('FPO / VLE') && button.reply.title.length <= 20));
-      rt.session.variables.role = role === 'vle' ? 'fpo' : 'vle';
-      assert.equal((await rt.click('import')).text, 'Please Import excel file for onboarding ' + role + ' leads');
+      rt.session.variables.role = stale;
+      const menu = await rt.click(language);
+      const buttons = menu.interactive.action.buttons;
+      const imports = buttons.filter(b => b.reply.id.endsWith('/import'));
+      assert.equal(imports.length, 1);
+      const button = imports[0].reply;
+      assert.equal(button.id, 'services/' + language + '/import');
+      assert.equal(button.title, labels[role][language]);
+      assert(button.title.length <= 20);
+      assert(!JSON.stringify(menu).includes(stale.toUpperCase()));
+      const prompt = await rt.receive({ type: 'interactive', interactive: { button_reply: button } });
+      assert.equal(prompt.text, 'Please Import excel file for onboarding ' + role + ' leads');
       assert(rt.requests.every(request => request.url.endsWith('/check-user')));
     }
   }
 });
 
+test('previously published upload IDs still route to the current dashboard role', async () => {
+  let role = 'fpo';
+  const bot = structuredClone(flow);
+  const oldButton = bot.nodes.find(n => n.data.title === 'Services (en)').data.attributes.message.interactive.action.buttons[2].reply;
+  oldButton.title = 'FPO lead import';
+  const rt = runtime({ bot, dashboardRole: () => role });
+  await rt.start();
+  const menu = await rt.click('en');
+  assert.equal(menu.interactive.action.buttons[2].reply.title, 'FPO upload');
+  assert.equal(oldButton.title, 'FPO lead import');
+  role = 'vle';
+  const prompt = await rt.receive({ type: 'interactive', interactive: {
+    button_reply: { id: oldButton.id, title: 'FPO / VLE upload' },
+  } });
+  assert.equal(prompt.text, 'Please Import excel file for onboarding vle leads');
+});
+
+test('no upload access or a failed dashboard lookup leaves booking and AI available', async () => {
+  for (const dashboardRole of [null, () => { throw new Error('unavailable'); }]) {
+    const rt = runtime({ dashboardRole });
+    await rt.start();
+    const menu = await rt.click('en');
+    assert.deepEqual(Array.from(menu.interactive.action.buttons, b => b.reply.id),
+      ['services/en/booking', 'services/en/ai']);
+    const stale = await rt.staleClick('services/en/import');
+    assert.match(stale.text, /dashboard account|verify your upload access/);
+    assert.doesNotMatch(stale.text, /FPO|VLE|onboarding/i);
+  }
+});
+
 test('the existing FPO import option waits for Excel and continues to the same services menu', async () => {
-  const rt = runtime();
+  const rt = runtime({ dashboardRole: 'fpo' });
   await rt.start(); await rt.click('en');
   const result = await rt.click('import');
   assert.equal(result.text, 'Please Import excel file for onboarding fpo leads');
@@ -660,7 +710,7 @@ test('the existing FPO import option waits for Excel and continues to the same s
 });
 
 test('ordinary text and failed or partial imports leave the upload question waiting', async () => {
-  const rt = runtime();
+  const rt = runtime({ dashboardRole: 'fpo' });
   await rt.start(); await rt.click('en'); await rt.click('import');
   const waitingId = rt.current().id;
   const reminder = await rt.answer('done');

@@ -305,7 +305,16 @@ const executeNode = async ({ bot, session, currentNode }) => {
     /**
      * NORMAL Message NODES
     */
+    const sender = session.phone_number || session.variables?.phone_number;
+    // Keep registration welcome prompts separate from the services menu.
+    if (key === "@whatsapp/ask-question" && data.attributes?.variable === 'excel_file' &&
+        data.attributes.resumeOnFpoImport && session.variables?.service && session.variables.http_response?.data?.id) {
+        return require('../uploadMenu').uploadPrompt(sender);
+    }
     const response = await (0, utils_1.buildResponse)(currentNode, session, bot);
+    if (key === "@whatsapp/send-button-message" && data.attributes?.variable === 'service') {
+        return require('../uploadMenu').uploadMenu(response, sender);
+    }
     if (response?.stopChatbot) {
         console.log("Session ended:", session.id);
         return response;
