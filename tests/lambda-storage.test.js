@@ -54,3 +54,26 @@ test('keeps local contact imports on shared disk when not running in Lambda', as
     await fs.rm(storedDirectory, { recursive: true, force: true });
   }
 });
+
+test('Lambda URL sends byte-identical FPO and VLE Excel templates and keeps JSON as text', async () => {
+  const express = require('express');
+  const { createHttpProxy } = await import('../index.mjs');
+  const app = express();
+  const invoke = createHttpProxy(app);
+  const get = rawPath => invoke({
+    version: '2.0', rawPath, rawQueryString: '', headers: { host: 'example.test' },
+    requestContext: { http: { method: 'GET', path: rawPath, sourceIp: '127.0.0.1' } },
+  }, { callbackWaitsForEmptyEventLoop: false });
+  for (const role of ['fpo', 'vle']) {
+    const file = await fs.readFile(path.resolve(__dirname, '../docs/samples', role + '_leads_import_sample.xlsx'));
+    app.get('/' + role, (_req, res) => res.type('xlsx').send(file));
+    const response = await get('/' + role);
+    assert.equal(response.statusCode, 200);
+    assert.equal(response.isBase64Encoded, true);
+    assert.deepEqual(Buffer.from(response.body, 'base64'), file);
+  }
+  app.get('/json', (_req, res) => res.json({ success: true }));
+  const json = await get('/json');
+  assert.equal(json.isBase64Encoded, false);
+  assert.deepEqual(JSON.parse(json.body), { success: true });
+});

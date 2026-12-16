@@ -50,6 +50,15 @@ const loadAppConfig = () => {
   return configPromise;
 };
 
+// Lambda function URLs must carry spreadsheet bytes as base64 to avoid
+// decoding ZIP entries as UTF-8. Retain image support and normal JSON output.
+export const createHttpProxy = app => serverlessExpress({
+  app,
+  binarySettings: {
+    contentTypes: ['image/*', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'],
+  },
+});
+
 const initializeProxy = async () => {
   const { default: createBaseApp } = require('./dist/library/surefy/src/server.js');
   const { default: ApiRoute } = require('./dist/src/routes/api.route.js');
@@ -58,7 +67,7 @@ const initializeProxy = async () => {
     { basePath: '/v1', route: ApiRoute },
   ]);
 
-  return serverlessExpress({ app });
+  return createHttpProxy(app);
 };
 
 let proxyPromise;
