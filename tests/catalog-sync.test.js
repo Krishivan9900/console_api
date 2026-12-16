@@ -315,3 +315,19 @@ test('marketplace half-paisa prices round consistently for the order and Meta', 
   assert.deepEqual(rt.calls.saved.map(row => row.price), [1080.98, 1.01, 85.01]);
   assert.deepEqual(rt.calls.batches.flatMap(batch => batch.requests.map(r => r.data.price)), [108098, 101, 8501]);
 });
+
+test('Meta items_batch uses catalog feed fields and decimal rupees for writes', async () => {
+  const {meta, calls} = metaRuntime({handles:['handle']}, [{status:'finished'}]);
+  const result = await meta.createProductVariantsBatch('catalog', [{ ...request('source-id'), data: {
+    name: 'Battery', price: 108098, currency: 'INR', image_url: 'https://example.org/image.jpg',
+    url: 'https://example.org/products', availability: 'in stock', description: 'Extra Battery',
+  }}]);
+  assert.equal(calls[0].url, '/catalog/items_batch');
+  assert.deepEqual(JSON.parse(JSON.stringify(calls[0].body)), {
+    item_type: 'PRODUCT_ITEM', allow_upsert: true, requests: [{method:'UPDATE', data: {
+      id:'source-id', title:'Battery', price:'1080.98 INR', image_link:'https://example.org/image.jpg',
+      link:'https://example.org/products', availability:'in stock', description:'Extra Battery',
+    }}],
+  });
+  assert.equal(result.items[0].status,'synced');
+});

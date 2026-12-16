@@ -445,15 +445,29 @@ class MetaService {
     /** Submit products together and confirm ingestion instead of treating a handle as success. */
     async createProductVariantsBatch(catalogId, variants) {
         try {
-            const response = await this.client.post(`/${catalogId}/batch`, {
-                allow_upsert: true,
-                requests: variants,
+            // The items_batch edge uses feed field names, the retailer ID inside
+            // data, and prices in major currency units (e.g. "249.90 INR").
+            const requests = variants.map(({ method, retailer_id, data }) => {
+                const { name, image_url, url, currency, price, ...fields } = data;
+                return {
+                    method,
+                    data: {
+                        ...fields, id: retailer_id,
+                        ...(name && { title: name }),
+                        ...(image_url && { image_link: image_url }),
+                        ...(url && { link: url }),
+                        ...(price != null && { price: (Number(price) / 100).toFixed(2) + ' ' + currency }),
+                    },
+                };
+            });
+            const response = await this.client.post(`/${catalogId}/items_batch`, {
+                item_type: 'PRODUCT_ITEM', allow_upsert: true, requests,
             });
             const body = response.data;
             if (body.error)
                 throw { response: { data: body } };
             const items = variants.map(variant => {
-                const validation = body.validation_status?.find((row) => row.retailer_id === variant.retailer_id);
+                const validation = body.validation_status?.find((row) => (row.retailer_id ?? row.id) === variant.retailer_id);
                 const errors = validation?.errors || [];
                 return {
                     retailer_id: variant.retailer_id,
