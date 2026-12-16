@@ -180,3 +180,17 @@ test('database search stays within the catalog and passes ranked recommendation 
   assert.equal(result.data.length, result.product_matches.length);
   assert.equal(result.product_matches.at(-1).match_type, 'recommended');
 });
+
+test('variants awaiting photos show prices in chat and cannot be added to the native cart', async () => {
+  const rt = nodeRuntime();
+  const entry = { name: 'Yellow GSM', size: '10x20', price: 1234, retailer_id: 'missing', text_only: true };
+  rt.session.variables.http_response = { success: true, catalog_id: 'configured-catalog', search_term: 'GSM', product_matches: [entry] };
+  const notice = await rt.run();
+  assert.equal(notice.type, 'text');
+  assert.match(notice.text, /Yellow GSM.*10x20.*₹1,234/);
+  rt.session.variables.http_response.product_matches.push({ retailer_id:'live', name:'Black GSM' });
+  const { messages } = await rt.run();
+  assert.equal(messages[0].interactive.action.sections[0].product_items.length, 1);
+  assert.equal(messages[0].interactive.action.sections[0].product_items[0].product_retailer_id, 'live');
+  assert.match(messages[1].text, /unavailable for cart/);
+});

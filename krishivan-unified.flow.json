@@ -356,7 +356,7 @@
           }
         },
         "attributes": {
-          "url": "https://console-api-z4hc.onrender.com/v1/auth/check-user",
+          "url": "https://nlnc7g62lm2rvsk7gm3gtjxug40yvclm.lambda-url.ap-south-1.on.aws/v1/auth/check-user",
           "method": "POST",
           "headers": [
             {
@@ -980,7 +980,7 @@
           }
         },
         "attributes": {
-          "url": "https://console-api-z4hc.onrender.com/v1/auth/stored-chat-session",
+          "url": "https://nlnc7g62lm2rvsk7gm3gtjxug40yvclm.lambda-url.ap-south-1.on.aws/v1/auth/stored-chat-session",
           "method": "POST",
           "headers": [
             {
@@ -1082,7 +1082,7 @@
           }
         },
         "attributes": {
-          "url": "https://console-api-z4hc.onrender.com/v1/auth/stored-chat-session",
+          "url": "https://nlnc7g62lm2rvsk7gm3gtjxug40yvclm.lambda-url.ap-south-1.on.aws/v1/auth/stored-chat-session",
           "method": "POST",
           "headers": [
             {
@@ -1184,7 +1184,7 @@
           }
         },
         "attributes": {
-          "url": "https://console-api-z4hc.onrender.com/v1/auth/check-user",
+          "url": "https://nlnc7g62lm2rvsk7gm3gtjxug40yvclm.lambda-url.ap-south-1.on.aws/v1/auth/check-user",
           "method": "POST",
           "headers": [
             {
@@ -1221,7 +1221,7 @@
           }
         },
         "attributes": {
-          "url": "https://console-api-z4hc.onrender.com/v1/auth/check-user",
+          "url": "https://nlnc7g62lm2rvsk7gm3gtjxug40yvclm.lambda-url.ap-south-1.on.aws/v1/auth/check-user",
           "method": "POST",
           "headers": [
             {
@@ -1649,7 +1649,7 @@
           }
         },
         "attributes": {
-          "url": "https://console-api-z4hc.onrender.com/v1/auth/stored-chat-session",
+          "url": "https://nlnc7g62lm2rvsk7gm3gtjxug40yvclm.lambda-url.ap-south-1.on.aws/v1/auth/stored-chat-session",
           "method": "POST",
           "headers": [
             {
@@ -1976,7 +1976,7 @@
           }
         },
         "attributes": {
-          "url": "https://console-api-z4hc.onrender.com/v1/auth/stored-chat-session",
+          "url": "https://nlnc7g62lm2rvsk7gm3gtjxug40yvclm.lambda-url.ap-south-1.on.aws/v1/auth/stored-chat-session",
           "method": "POST",
           "headers": [
             {
@@ -2089,7 +2089,7 @@
           }
         },
         "attributes": {
-          "url": "https://console-api-z4hc.onrender.com/v1/auth/stored-chat-session",
+          "url": "https://nlnc7g62lm2rvsk7gm3gtjxug40yvclm.lambda-url.ap-south-1.on.aws/v1/auth/stored-chat-session",
           "method": "POST",
           "headers": [
             {
@@ -2384,7 +2384,7 @@
           }
         },
         "attributes": {
-          "url": "https://console-api-z4hc.onrender.com/v1/auth/stored-chat-session",
+          "url": "https://nlnc7g62lm2rvsk7gm3gtjxug40yvclm.lambda-url.ap-south-1.on.aws/v1/auth/stored-chat-session",
           "method": "POST",
           "headers": [
             {
@@ -2756,7 +2756,7 @@
           }
         },
         "attributes": {
-          "url": "https://console-api-z4hc.onrender.com/v1/auth/check-user",
+          "url": "https://nlnc7g62lm2rvsk7gm3gtjxug40yvclm.lambda-url.ap-south-1.on.aws/v1/auth/check-user",
           "method": "POST",
           "headers": [
             {
@@ -3200,7 +3200,7 @@
         "nextHandle": true,
         "attributes": {
           "method": "POST",
-          "url": "https://console-api-z4hc.onrender.com/v1/auth/check-user",
+          "url": "https://nlnc7g62lm2rvsk7gm3gtjxug40yvclm.lambda-url.ap-south-1.on.aws/v1/auth/check-user",
           "headers": [
             {
               "key": "Content-Type",
@@ -3259,7 +3259,7 @@
         "nextHandle": true,
         "attributes": {
           "method": "POST",
-          "url": "https://console-api-z4hc.onrender.com/v1/auth/check-category",
+          "url": "https://nlnc7g62lm2rvsk7gm3gtjxug40yvclm.lambda-url.ap-south-1.on.aws/v1/auth/check-category",
           "headers": [
             {
               "key": "Content-Type",
@@ -3427,7 +3427,7 @@
         "nextHandle": true,
         "attributes": {
           "method": "POST",
-          "url": "https://console-api-z4hc.onrender.com/v1/auth/check-user",
+          "url": "https://nlnc7g62lm2rvsk7gm3gtjxug40yvclm.lambda-url.ap-south-1.on.aws/v1/auth/check-user",
           "headers": [
             {
               "key": "Content-Type",
@@ -3486,7 +3486,7 @@
         "nextHandle": true,
         "attributes": {
           "method": "POST",
-          "url": "https://console-api-z4hc.onrender.com/api/ai/chat",
+          "url": "https://nlnc7g62lm2rvsk7gm3gtjxug40yvclm.lambda-url.ap-south-1.on.aws/api/ai/chat",
           "headers": [
             {
               "key": "Content-Type",
@@ -3591,7 +3591,7 @@
         "nextHandle": true,
         "attributes": {
           "method": "POST",
-          "url": "https://console-api-z4hc.onrender.com/v1/auth/check-user",
+          "url": "https://nlnc7g62lm2rvsk7gm3gtjxug40yvclm.lambda-url.ap-south-1.on.aws/v1/auth/check-user",
           "headers": [
             {
               "key": "Content-Type",
@@ -3650,7 +3650,7 @@
         "nextHandle": true,
         "attributes": {
           "method": "POST",
-          "url": "https://console-api-z4hc.onrender.com/api/ai/image-detection",
+          "url": "https://nlnc7g62lm2rvsk7gm3gtjxug40yvclm.lambda-url.ap-south-1.on.aws/api/ai/image-detection",
           "headers": [
             {
               "key": "Content-Type",
@@ -3728,7 +3728,7 @@
         "nextHandle": true,
         "attributes": {
           "method": "POST",
-          "url": "https://console-api-z4hc.onrender.com/v1/auth/check-user",
+          "url": "https://nlnc7g62lm2rvsk7gm3gtjxug40yvclm.lambda-url.ap-south-1.on.aws/v1/auth/check-user",
           "headers": [
             {
               "key": "Content-Type",
@@ -3939,7 +3939,7 @@
         "nextHandle": true,
         "attributes": {
           "method": "POST",
-          "url": "https://console-api-z4hc.onrender.com/v1/auth/check-user",
+          "url": "https://nlnc7g62lm2rvsk7gm3gtjxug40yvclm.lambda-url.ap-south-1.on.aws/v1/auth/check-user",
           "headers": [
             {
               "key": "Content-Type",
@@ -3998,7 +3998,7 @@
         "nextHandle": true,
         "attributes": {
           "method": "POST",
-          "url": "https://console-api-z4hc.onrender.com/v1/auth/check-category",
+          "url": "https://nlnc7g62lm2rvsk7gm3gtjxug40yvclm.lambda-url.ap-south-1.on.aws/v1/auth/check-category",
           "headers": [
             {
               "key": "Content-Type",
@@ -4166,7 +4166,7 @@
         "nextHandle": true,
         "attributes": {
           "method": "POST",
-          "url": "https://console-api-z4hc.onrender.com/v1/auth/check-user",
+          "url": "https://nlnc7g62lm2rvsk7gm3gtjxug40yvclm.lambda-url.ap-south-1.on.aws/v1/auth/check-user",
           "headers": [
             {
               "key": "Content-Type",
@@ -4225,7 +4225,7 @@
         "nextHandle": true,
         "attributes": {
           "method": "POST",
-          "url": "https://console-api-z4hc.onrender.com/api/ai/chat",
+          "url": "https://nlnc7g62lm2rvsk7gm3gtjxug40yvclm.lambda-url.ap-south-1.on.aws/api/ai/chat",
           "headers": [
             {
               "key": "Content-Type",
@@ -4330,7 +4330,7 @@
         "nextHandle": true,
         "attributes": {
           "method": "POST",
-          "url": "https://console-api-z4hc.onrender.com/v1/auth/check-user",
+          "url": "https://nlnc7g62lm2rvsk7gm3gtjxug40yvclm.lambda-url.ap-south-1.on.aws/v1/auth/check-user",
           "headers": [
             {
               "key": "Content-Type",
@@ -4389,7 +4389,7 @@
         "nextHandle": true,
         "attributes": {
           "method": "POST",
-          "url": "https://console-api-z4hc.onrender.com/api/ai/image-detection",
+          "url": "https://nlnc7g62lm2rvsk7gm3gtjxug40yvclm.lambda-url.ap-south-1.on.aws/api/ai/image-detection",
           "headers": [
             {
               "key": "Content-Type",
@@ -4495,7 +4495,7 @@
         "nextHandle": true,
         "attributes": {
           "method": "POST",
-          "url": "https://console-api-z4hc.onrender.com/v1/auth/check-user",
+          "url": "https://nlnc7g62lm2rvsk7gm3gtjxug40yvclm.lambda-url.ap-south-1.on.aws/v1/auth/check-user",
           "headers": [
             {
               "key": "Content-Type",
@@ -4706,7 +4706,7 @@
         "nextHandle": true,
         "attributes": {
           "method": "POST",
-          "url": "https://console-api-z4hc.onrender.com/v1/auth/check-user",
+          "url": "https://nlnc7g62lm2rvsk7gm3gtjxug40yvclm.lambda-url.ap-south-1.on.aws/v1/auth/check-user",
           "headers": [
             {
               "key": "Content-Type",
@@ -4765,7 +4765,7 @@
         "nextHandle": true,
         "attributes": {
           "method": "POST",
-          "url": "https://console-api-z4hc.onrender.com/v1/auth/check-category",
+          "url": "https://nlnc7g62lm2rvsk7gm3gtjxug40yvclm.lambda-url.ap-south-1.on.aws/v1/auth/check-category",
           "headers": [
             {
               "key": "Content-Type",
@@ -4933,7 +4933,7 @@
         "nextHandle": true,
         "attributes": {
           "method": "POST",
-          "url": "https://console-api-z4hc.onrender.com/v1/auth/check-user",
+          "url": "https://nlnc7g62lm2rvsk7gm3gtjxug40yvclm.lambda-url.ap-south-1.on.aws/v1/auth/check-user",
           "headers": [
             {
               "key": "Content-Type",
@@ -4992,7 +4992,7 @@
         "nextHandle": true,
         "attributes": {
           "method": "POST",
-          "url": "https://console-api-z4hc.onrender.com/api/ai/chat",
+          "url": "https://nlnc7g62lm2rvsk7gm3gtjxug40yvclm.lambda-url.ap-south-1.on.aws/api/ai/chat",
           "headers": [
             {
               "key": "Content-Type",
@@ -5097,7 +5097,7 @@
         "nextHandle": true,
         "attributes": {
           "method": "POST",
-          "url": "https://console-api-z4hc.onrender.com/v1/auth/check-user",
+          "url": "https://nlnc7g62lm2rvsk7gm3gtjxug40yvclm.lambda-url.ap-south-1.on.aws/v1/auth/check-user",
           "headers": [
             {
               "key": "Content-Type",
@@ -5156,7 +5156,7 @@
         "nextHandle": true,
         "attributes": {
           "method": "POST",
-          "url": "https://console-api-z4hc.onrender.com/api/ai/image-detection",
+          "url": "https://nlnc7g62lm2rvsk7gm3gtjxug40yvclm.lambda-url.ap-south-1.on.aws/api/ai/image-detection",
           "headers": [
             {
               "key": "Content-Type",
@@ -5262,7 +5262,7 @@
         "nextHandle": true,
         "attributes": {
           "method": "POST",
-          "url": "https://console-api-z4hc.onrender.com/v1/auth/check-user",
+          "url": "https://nlnc7g62lm2rvsk7gm3gtjxug40yvclm.lambda-url.ap-south-1.on.aws/v1/auth/check-user",
           "headers": [
             {
               "key": "Content-Type",

@@ -555,20 +555,19 @@ class MetaService {
      */
     async getAllCatalogProducts(catalogId) {
         const products = [];
-        let response = await this.client.get(`/${catalogId}/products`, {
-            params: {
-                fields: 'id,name,description,retailer_id,brand,category,price,availability,review_status,image_url',
-                limit: 100,
-            },
-        });
+        const fields = 'id,name,description,retailer_id,brand,category,price,availability,review_status,image_url';
+        let after;
         for (let page = 0; page < 50; page++) {
-            products.push(...(response.data?.data || []));
-            const next = response.data?.paging?.next;
-            if (!next)
-                break;
-            response = await axios_1.default.get(next);
+            const { data } = await this.client.get(`/${catalogId}/products`, {
+                params: { fields, limit: 100, after }, timeout: 8000,
+            });
+            if (!Array.isArray(data?.data)) throw new Error('Invalid Meta catalog response.');
+            products.push(...data.data);
+            if (!data.paging?.next) return products;
+            after = data.paging.cursors?.after;
+            if (!after) break;
         }
-        return products;
+        throw new Error('Incomplete Meta catalog response.');
     }
     /**
      * Sync Catalog Variant Product

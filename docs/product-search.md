@@ -1,7 +1,7 @@
 # Product search and recommendations
 
 The booking search and Meta catalog fallback share the rules in
-`src/app/services/productSearch.logic.ts`.
+`src/app/services/productSearch.logic.js`.
 
 - Search uses all meaningful query words across product name, description,
   brand, category, subcategory, size and color. It no longer checks only the
@@ -33,9 +33,31 @@ response when the catalog and query match, avoiding another catalog download.
 It also reads catalog IDs from the existing nested flow message configuration.
 No flow reimport or database migration is required.
 
-Run:
+## Refresh WhatsApp products
+
+Use **Sync to WhatsApp** in Product Variant Management. The Super Admin
+session authorizes `POST /v1/whatsapp/catalog/sync` on the Console API.
+The server reads the complete Farmer Service marketplace snapshot through
+`GET /api/integrations/whatsapp/product-variants`. The admin page reads
+`GET /api/admin/product-variants`. Both routes use the `marketplace`
+collection. The sync never trusts product data or catalog IDs from the browser.
+
+The sync uses the connected WhatsApp number to scope `product_groups`
+and `product_variants` in MongoDB. Configure `META_PHONE_NUMBER_ID`
+if several numbers are connected. It reconciles Meta retailer IDs, names
+and prices, and only submits new or changed items. Inactive, unapproved,
+deleted and out-of-stock variants leave booking search on the next sync.
+The sync leaves unrelated Meta products alone.
+
+If an item needs a photo, search can display its name and price in chat.
+The product node excludes `text_only` entries from cart messages. Replace
+expired browser-only photos in Product Variant Management and sync again.
+Run the sync again to check items awaiting Meta processing.
+
+## Tests
 
 ```sh
+node --test tests/catalog-sync.test.js tests/order-processing.test.js
 npm run test:product-search
 npm run build
 ```

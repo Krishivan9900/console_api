@@ -239,7 +239,7 @@ test('stored flow is reproducible, uses one number, and has complete branch and 
       }
     }
     const a = n.data.attributes;
-    if (a.url) assert(['console-api-z4hc.onrender.com', 'l07yapr0ub.execute-api.ap-south-1.amazonaws.com'].includes(new URL(a.url).host));
+    if (a.url) assert(['nlnc7g62lm2rvsk7gm3gtjxug40yvclm.lambda-url.ap-south-1.on.aws', 'l07yapr0ub.execute-api.ap-south-1.amazonaws.com'].includes(new URL(a.url).host));
     const interactive = a.message?.interactive;
     const options = interactive?.action?.buttons?.map(b => ({ ...b.reply, limit: 20 })) ||
       interactive?.action?.sections?.flatMap(s => s.rows.map(r => ({ ...r, limit: 24 }))) || [];
@@ -510,7 +510,7 @@ test('FPO GST email reaches the Render request and localized welcome in every la
       assert.equal(rt.current().data.attributes.variable, 'gstin');
       const response = await rt.answer('36AAICK0914G1ZQ');
       const saved = rt.requests.find(request => request.url.endsWith('/stored-chat-session'));
-      assert.equal(saved.url, 'https://console-api-z4hc.onrender.com/v1/auth/stored-chat-session');
+      assert.equal(saved.url, 'https://nlnc7g62lm2rvsk7gm3gtjxug40yvclm.lambda-url.ap-south-1.on.aws/v1/auth/stored-chat-session');
       assert.equal(saved.data.session_data.email, 'gst-contact@example.test');
       assert(messages(response).some(message => message?.text?.includes('gst-contact@example.test')));
       assert.equal(rt.current().data.attributes.variable, 'excel_file');
@@ -549,7 +549,7 @@ test('booking searches the existing catalog and waits for the native WhatsApp ca
     assert.equal(rt.current().data.attributes.variable, 'product_name');
     const response = await rt.answer('Tarpaulin');
     const search = rt.requests.at(-1);
-    assert.equal(search.url, 'https://console-api-z4hc.onrender.com/v1/auth/check-category');
+    assert.equal(search.url, 'https://nlnc7g62lm2rvsk7gm3gtjxug40yvclm.lambda-url.ap-south-1.on.aws/v1/auth/check-category');
     assert.equal(search.data.session_data.category, 'tarpaulin');
     assert.equal(response.interactive.type, 'product_list');
     assert.equal(response.interactive.action.catalog_id, '795853123055079');
@@ -609,7 +609,7 @@ test('AI chat and image requests send the answer or uploaded image without re-re
       await rt.start(); await rt.click(language); await rt.click('ai'); await rt.click(kind);
       const result = kind === 'chat' ? await rt.answer('Please help with my crop') : await rt.image();
       const request = rt.requests.at(-1);
-      assert.equal(request.url, `https://console-api-z4hc.onrender.com/api/ai/${kind === 'chat' ? 'chat' : 'image-detection'}`);
+      assert.equal(request.url, `https://nlnc7g62lm2rvsk7gm3gtjxug40yvclm.lambda-url.ap-south-1.on.aws/api/ai/${kind === 'chat' ? 'chat' : 'image-detection'}`);
       assert.equal(request.data.data[kind === 'chat' ? 'chat' : 'image_url'], kind === 'chat' ? 'please help with my crop' : 'https://example.test/upload.jpg');
       assert(messages(result).some(m => m?.text === 'Example AI answer'));
       assert.equal(rt.current().data.title, `Services (${language})`);

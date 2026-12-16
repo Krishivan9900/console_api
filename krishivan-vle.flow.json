@@ -277,7 +277,7 @@
           }
         },
         "attributes": {
-          "url": "https://console-api-z4hc.onrender.com/v1/auth/check-user",
+          "url": "https://nlnc7g62lm2rvsk7gm3gtjxug40yvclm.lambda-url.ap-south-1.on.aws/v1/auth/check-user",
           "body": "{\n  \"session_data\": \"{{phone_number}}\"\n}",
           "method": "POST",
           "params": [],
@@ -812,7 +812,7 @@
           }
         },
         "attributes": {
-          "url": "https://console-api-z4hc.onrender.com/v1/auth/stored-chat-session",
+          "url": "https://nlnc7g62lm2rvsk7gm3gtjxug40yvclm.lambda-url.ap-south-1.on.aws/v1/auth/stored-chat-session",
           "body": "{\n  \"session_data\": \"{{data}}\"\n}",
           "method": "POST",
           "params": [],
@@ -905,7 +905,7 @@
           }
         },
         "attributes": {
-          "url": "https://console-api-z4hc.onrender.com/v1/auth/stored-chat-session",
+          "url": "https://nlnc7g62lm2rvsk7gm3gtjxug40yvclm.lambda-url.ap-south-1.on.aws/v1/auth/stored-chat-session",
           "body": "{\n  \"session_data\": \"{{data}}\"\n}",
           "method": "POST",
           "params": [],
@@ -998,7 +998,7 @@
           }
         },
         "attributes": {
-          "url": "https://console-api-z4hc.onrender.com/v1/auth/check-user",
+          "url": "https://nlnc7g62lm2rvsk7gm3gtjxug40yvclm.lambda-url.ap-south-1.on.aws/v1/auth/check-user",
           "body": "{\n  \"session_data\": \"{{phone_number}}\"\n}",
           "method": "POST",
           "params": [],
@@ -1032,7 +1032,7 @@
           }
         },
         "attributes": {
-          "url": "https://console-api-z4hc.onrender.com/v1/auth/check-user",
+          "url": "https://nlnc7g62lm2rvsk7gm3gtjxug40yvclm.lambda-url.ap-south-1.on.aws/v1/auth/check-user",
           "body": "{\n  \"session_data\": \"{{phone_number}}\"\n}",
           "method": "POST",
           "params": [],
@@ -1383,7 +1383,7 @@
           }
         },
         "attributes": {
-          "url": "https://console-api-z4hc.onrender.com/v1/auth/stored-chat-session",
+          "url": "https://nlnc7g62lm2rvsk7gm3gtjxug40yvclm.lambda-url.ap-south-1.on.aws/v1/auth/stored-chat-session",
           "body": "{\n  \"session_data\": \"{{data}}\"\n}",
           "method": "POST",
           "params": [],
@@ -1683,7 +1683,7 @@
           }
         },
         "attributes": {
-          "url": "https://console-api-z4hc.onrender.com/v1/auth/stored-chat-session",
+          "url": "https://nlnc7g62lm2rvsk7gm3gtjxug40yvclm.lambda-url.ap-south-1.on.aws/v1/auth/stored-chat-session",
           "body": "{\n  \"session_data\": \"{{data}}\"\n}",
           "method": "POST",
           "params": [],
@@ -1787,7 +1787,7 @@
           }
         },
         "attributes": {
-          "url": "https://console-api-z4hc.onrender.com/v1/auth/stored-chat-session",
+          "url": "https://nlnc7g62lm2rvsk7gm3gtjxug40yvclm.lambda-url.ap-south-1.on.aws/v1/auth/stored-chat-session",
           "body": "{\n  \"session_data\": \"{{data}}\"\n}",
           "method": "POST",
           "params": [],
@@ -2058,7 +2058,7 @@
           }
         },
         "attributes": {
-          "url": "https://console-api-z4hc.onrender.com/v1/auth/stored-chat-session",
+          "url": "https://nlnc7g62lm2rvsk7gm3gtjxug40yvclm.lambda-url.ap-south-1.on.aws/v1/auth/stored-chat-session",
           "body": "{\n  \"session_data\": \"{{data}}\"\n}",
           "method": "POST",
           "params": [],
@@ -2400,7 +2400,7 @@
           }
         },
         "attributes": {
-          "url": "https://console-api-z4hc.onrender.com/v1/auth/check-user",
+          "url": "https://nlnc7g62lm2rvsk7gm3gtjxug40yvclm.lambda-url.ap-south-1.on.aws/v1/auth/check-user",
           "body": "{\n  \"session_data\": \"{{phone_number}}\"\n}",
           "method": "POST",
           "params": [],
@@ -2915,7 +2915,7 @@
         "type": "action",
         "title": "Check registration before service",
         "attributes": {
-          "url": "https://console-api-z4hc.onrender.com/v1/auth/check-user",
+          "url": "https://nlnc7g62lm2rvsk7gm3gtjxug40yvclm.lambda-url.ap-south-1.on.aws/v1/auth/check-user",
           "body": "{\n  \"session_data\": \"{{phone_number}}\"\n}",
           "method": "POST",
           "params": [],
@@ -2975,7 +2975,7 @@
         "type": "action",
         "title": "Find products in catalog",
         "attributes": {
-          "url": "https://console-api-z4hc.onrender.com/v1/auth/check-category",
+          "url": "https://nlnc7g62lm2rvsk7gm3gtjxug40yvclm.lambda-url.ap-south-1.on.aws/v1/auth/check-category",
           "body": "{\n  \"session_data\": {\n    \"category\": \"{{product_name}}\",\n    \"catalog_id\": \"795853123055079\"\n  }\n}",
           "method": "POST",
           "params": [],
@@ -3143,7 +3143,7 @@
         "type": "action",
         "title": "Check registration before service",
         "attributes": {
-          "url": "https://console-api-z4hc.onrender.com/v1/auth/check-user",
+          "url": "https://nlnc7g62lm2rvsk7gm3gtjxug40yvclm.lambda-url.ap-south-1.on.aws/v1/auth/check-user",
           "body": "{\n  \"session_data\": \"{{phone_number}}\"\n}",
           "method": "POST",
           "params": [],
@@ -3203,7 +3203,7 @@
         "type": "action",
         "title": "chat AI request (en)",
         "attributes": {
-          "url": "https://console-api-z4hc.onrender.com/api/ai/chat",
+          "url": "https://nlnc7g62lm2rvsk7gm3gtjxug40yvclm.lambda-url.ap-south-1.on.aws/api/ai/chat",
           "body": "{\n  \"data\": \"{{variable}}\"\n}",
           "method": "POST",
           "params": [],
@@ -3308,7 +3308,7 @@
         "type": "action",
         "title": "Check registration before service",
         "attributes": {
-          "url": "https://console-api-z4hc.onrender.com/v1/auth/check-user",
+          "url": "https://nlnc7g62lm2rvsk7gm3gtjxug40yvclm.lambda-url.ap-south-1.on.aws/v1/auth/check-user",
           "body": "{\n  \"session_data\": \"{{phone_number}}\"\n}",
           "method": "POST",
           "params": [],
@@ -3368,7 +3368,7 @@
         "type": "action",
         "title": "image AI request (en)",
         "attributes": {
-          "url": "https://console-api-z4hc.onrender.com/api/ai/image-detection",
+          "url": "https://nlnc7g62lm2rvsk7gm3gtjxug40yvclm.lambda-url.ap-south-1.on.aws/api/ai/image-detection",
           "body": "{\n  \"data\": \"{{variable}}\"\n}",
           "method": "POST",
           "params": [],
@@ -3490,7 +3490,7 @@
         "type": "action",
         "title": "Check registration before service",
         "attributes": {
-          "url": "https://console-api-z4hc.onrender.com/v1/auth/check-user",
+          "url": "https://nlnc7g62lm2rvsk7gm3gtjxug40yvclm.lambda-url.ap-south-1.on.aws/v1/auth/check-user",
           "body": "{\n  \"session_data\": \"{{phone_number}}\"\n}",
           "method": "POST",
           "params": [],
@@ -3790,7 +3790,7 @@
         "type": "action",
         "title": "Check registration before service",
         "attributes": {
-          "url": "https://console-api-z4hc.onrender.com/v1/auth/check-user",
+          "url": "https://nlnc7g62lm2rvsk7gm3gtjxug40yvclm.lambda-url.ap-south-1.on.aws/v1/auth/check-user",
           "body": "{\n  \"session_data\": \"{{phone_number}}\"\n}",
           "method": "POST",
           "params": [],
@@ -3850,7 +3850,7 @@
         "type": "action",
         "title": "Find products in catalog",
         "attributes": {
-          "url": "https://console-api-z4hc.onrender.com/v1/auth/check-category",
+          "url": "https://nlnc7g62lm2rvsk7gm3gtjxug40yvclm.lambda-url.ap-south-1.on.aws/v1/auth/check-category",
           "body": "{\n  \"session_data\": {\n    \"category\": \"{{product_name}}\",\n    \"catalog_id\": \"795853123055079\"\n  }\n}",
           "method": "POST",
           "params": [],
@@ -4018,7 +4018,7 @@
         "type": "action",
         "title": "Check registration before service",
         "attributes": {
-          "url": "https://console-api-z4hc.onrender.com/v1/auth/check-user",
+          "url": "https://nlnc7g62lm2rvsk7gm3gtjxug40yvclm.lambda-url.ap-south-1.on.aws/v1/auth/check-user",
           "body": "{\n  \"session_data\": \"{{phone_number}}\"\n}",
           "method": "POST",
           "params": [],
@@ -4078,7 +4078,7 @@
         "type": "action",
         "title": "chat AI request (hi)",
         "attributes": {
-          "url": "https://console-api-z4hc.onrender.com/api/ai/chat",
+          "url": "https://nlnc7g62lm2rvsk7gm3gtjxug40yvclm.lambda-url.ap-south-1.on.aws/api/ai/chat",
           "body": "{\n  \"data\": \"{{variable}}\"\n}",
           "method": "POST",
           "params": [],
@@ -4183,7 +4183,7 @@
         "type": "action",
         "title": "Check registration before service",
         "attributes": {
-          "url": "https://console-api-z4hc.onrender.com/v1/auth/check-user",
+          "url": "https://nlnc7g62lm2rvsk7gm3gtjxug40yvclm.lambda-url.ap-south-1.on.aws/v1/auth/check-user",
           "body": "{\n  \"session_data\": \"{{phone_number}}\"\n}",
           "method": "POST",
           "params": [],
@@ -4243,7 +4243,7 @@
         "type": "action",
         "title": "image AI request (hi)",
         "attributes": {
-          "url": "https://console-api-z4hc.onrender.com/api/ai/image-detection",
+          "url": "https://nlnc7g62lm2rvsk7gm3gtjxug40yvclm.lambda-url.ap-south-1.on.aws/api/ai/image-detection",
           "body": "{\n  \"data\": \"{{variable}}\"\n}",
           "method": "POST",
           "params": [],
@@ -4393,7 +4393,7 @@
         "type": "action",
         "title": "Check registration before service",
         "attributes": {
-          "url": "https://console-api-z4hc.onrender.com/v1/auth/check-user",
+          "url": "https://nlnc7g62lm2rvsk7gm3gtjxug40yvclm.lambda-url.ap-south-1.on.aws/v1/auth/check-user",
           "body": "{\n  \"session_data\": \"{{phone_number}}\"\n}",
           "method": "POST",
           "params": [],
@@ -4693,7 +4693,7 @@
         "type": "action",
         "title": "Check registration before service",
         "attributes": {
-          "url": "https://console-api-z4hc.onrender.com/v1/auth/check-user",
+          "url": "https://nlnc7g62lm2rvsk7gm3gtjxug40yvclm.lambda-url.ap-south-1.on.aws/v1/auth/check-user",
           "body": "{\n  \"session_data\": \"{{phone_number}}\"\n}",
           "method": "POST",
           "params": [],
@@ -4753,7 +4753,7 @@
         "type": "action",
         "title": "Find products in catalog",
         "attributes": {
-          "url": "https://console-api-z4hc.onrender.com/v1/auth/check-category",
+          "url": "https://nlnc7g62lm2rvsk7gm3gtjxug40yvclm.lambda-url.ap-south-1.on.aws/v1/auth/check-category",
           "body": "{\n  \"session_data\": {\n    \"category\": \"{{product_name}}\",\n    \"catalog_id\": \"795853123055079\"\n  }\n}",
           "method": "POST",
           "params": [],
@@ -4921,7 +4921,7 @@
         "type": "action",
         "title": "Check registration before service",
         "attributes": {
-          "url": "https://console-api-z4hc.onrender.com/v1/auth/check-user",
+          "url": "https://nlnc7g62lm2rvsk7gm3gtjxug40yvclm.lambda-url.ap-south-1.on.aws/v1/auth/check-user",
           "body": "{\n  \"session_data\": \"{{phone_number}}\"\n}",
           "method": "POST",
           "params": [],
@@ -4981,7 +4981,7 @@
         "type": "action",
         "title": "chat AI request (te)",
         "attributes": {
-          "url": "https://console-api-z4hc.onrender.com/api/ai/chat",
+          "url": "https://nlnc7g62lm2rvsk7gm3gtjxug40yvclm.lambda-url.ap-south-1.on.aws/api/ai/chat",
           "body": "{\n  \"data\": \"{{variable}}\"\n}",
           "method": "POST",
           "params": [],
@@ -5086,7 +5086,7 @@
         "type": "action",
         "title": "Check registration before service",
         "attributes": {
-          "url": "https://console-api-z4hc.onrender.com/v1/auth/check-user",
+          "url": "https://nlnc7g62lm2rvsk7gm3gtjxug40yvclm.lambda-url.ap-south-1.on.aws/v1/auth/check-user",
           "body": "{\n  \"session_data\": \"{{phone_number}}\"\n}",
           "method": "POST",
           "params": [],
@@ -5146,7 +5146,7 @@
         "type": "action",
         "title": "image AI request (te)",
         "attributes": {
-          "url": "https://console-api-z4hc.onrender.com/api/ai/image-detection",
+          "url": "https://nlnc7g62lm2rvsk7gm3gtjxug40yvclm.lambda-url.ap-south-1.on.aws/api/ai/image-detection",
           "body": "{\n  \"data\": \"{{variable}}\"\n}",
           "method": "POST",
           "params": [],
@@ -5296,7 +5296,7 @@
         "type": "action",
         "title": "Check registration before service",
         "attributes": {
-          "url": "https://console-api-z4hc.onrender.com/v1/auth/check-user",
+          "url": "https://nlnc7g62lm2rvsk7gm3gtjxug40yvclm.lambda-url.ap-south-1.on.aws/v1/auth/check-user",
           "body": "{\n  \"session_data\": \"{{phone_number}}\"\n}",
           "method": "POST",
           "params": [],

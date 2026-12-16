@@ -734,8 +734,7 @@ class MessageService {
             quantityMap[item.product_retailer_id] = Number(item.quantity);
         });
         // 2. Fetch product details from DB
-        const productDetails = await Promise.all(msg.order.product_items.map((item) => productVariant_model_1.default.findByRetailerId(item.product_retailer_id)));
-        console.log("Product details", productDetails);
+        const productDetails = await Promise.all(msg.order.product_items.map((item) => productVariant_model_1.default.findByRetailerId(item.product_retailer_id, catalogId)));
         if (productDetails.some(product => !product)) {
             return this.rejectIncomingOrder({ from, phoneNumberId, orderId }, 'PRODUCT_NOT_FOUND', 'One or more products are no longer available. Please refresh the catalog and place your order again.');
         }
@@ -743,7 +742,9 @@ class MessageService {
         const orderDetails = productDetails
             .filter(product => product)
             .map((product) => ({
-            productId: product.id,
+            productId: product.product_id || product.id,
+            variantId: product.variant_id,
+            sizeColor: product.size,
             productName: product.name,
             salePrice: product.price,
             quantity: quantityMap[product.retailer_id],
@@ -873,7 +874,8 @@ class MessageService {
                 product_name: item.productName,
                 qty: item.quantity,
                 unit: item.unit || 0,
-                sizeColor: null,
+                sizeColor: item.sizeColor || null,
+                ...(item.variantId && { variant_id: item.variantId }),
                 product_id: item.productId,
                 image: item.image,
                 category: item.category ? [item.category] : [],

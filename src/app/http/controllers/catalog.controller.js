@@ -132,37 +132,29 @@ class catalogController {
             }
         });
         /**
-         * POST /org-variants/sync
+         * POST /v1/whatsapp/catalog/sync
          */
-        this.syncOrganizationVarinats = (0, Controller_1.tryCatchAsync)(async (req, res) => {
+        this.syncOrganizationVariants = (0, Controller_1.tryCatchAsync)(async (_req, res) => {
             try {
-                const user_id = "d051edc7-52ae-45bd-abad-e021f94cf557";
-                const company_id = "e964154b-7ed9-423d-bee3-c6e190dc0ab2";
-                const syncAllCatalog = await catalog_service_1.default.syncOrganizationCatalog(user_id, company_id, req.body?.catalog_id);
-                console.log("Catalog", syncAllCatalog);
-                const status = syncAllCatalog.failed > 0
-                    ? (syncAllCatalog.success > 0 || syncAllCatalog.pending > 0 ? 207 : 502)
-                    : syncAllCatalog.pending > 0 ? 202 : 200;
+                const data = await catalog_service_1.default.syncOrganizationCatalog();
+                const status = data.failed > 0
+                    ? (data.success || data.pending || data.imageRequired ? 207 : 502)
+                    : data.pending ? 202 : 200;
                 return res.status(status).json({
-                    success: syncAllCatalog.failed === 0,
-                    message: syncAllCatalog.message,
-                    data: syncAllCatalog,
+                    success: !data.failed, data,
+                    message: data.failed ? "Some products could not sync to WhatsApp." :
+                        data.pending ? "Waiting for Meta to process products." : "Catalog refreshed.",
                 });
-            }
-            catch (error) {
-                return res.status(error.statusCode || 500).json({
+            } catch (error) {
+                const busy = error.statusCode === 409;
+                console.error("Catalog sync failed", { code: error.code || error.response?.status });
+                return res.status(busy ? 409 : 502).json({
                     success: false,
-                    message: error.message || "Something went wrong",
-                    ...(error.details ? { details: error.details } : {}),
+                    message: busy ? "A catalog sync is already running." : "Could not refresh the WhatsApp catalog. Please retry.",
+                    ...(typeof error.details?.code === 'number' && { details: { code: error.details.code } }),
                 });
             }
         });
     }
 }
 exports.default = new catalogController();
-// id?:string,
-// company_id:string,
-// user_id:string,
-// group_name:string,
-// group_status:string
-// group_item_counts?:string,

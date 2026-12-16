@@ -1819,45 +1819,22 @@
         }
       }
     },
-    "/v1/auth/org-variants/sync": {
+    "/v1/whatsapp/catalog/sync": {
       "post": {
-        "tags": [
-          "Authentication"
-        ],
-        "summary": "Synchronize organization variants",
-        "operationId": "postV1AuthOrgVariantsSyncPost",
-        "description": "Handler: `catalogController.syncOrganizationVarinats`. Request fields are documented from the route/controller implementation where available.",
-        "security": [],
-        "requestBody": {
-          "required": false,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/GenericObject"
-              }
-            }
-          }
-        },
+        "tags": ["Catalog"],
+        "summary": "Refresh WhatsApp products from the Farmer Service marketplace",
+        "operationId": "syncOrganizationVariants",
+        "description": "Requires a verified Farmer Service Super Admin bearer token. The server selects the linked catalog.",
+        "security": [{ "BearerAuth": [] }],
         "responses": {
-          "200": {
-            "description": "Request completed successfully.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid request or validation error."
-          },
-          "401": {
-            "description": "Authentication credentials are missing or invalid."
-          },
-          "500": {
-            "description": "Unexpected server error."
-          }
+          "200": { "description": "Catalog refreshed. Check imageRequired for products only available in chat." },
+          "202": { "description": "Meta processing is pending." },
+          "207": { "description": "Some products failed to sync." },
+          "401": { "description": "Sign in to Super Admin." },
+          "403": { "description": "Super Admin permission required." },
+          "409": { "description": "Catalog sync already running." },
+          "502": { "description": "Catalog refresh failed." },
+          "503": { "description": "Session verification unavailable." }
         }
       }
     },

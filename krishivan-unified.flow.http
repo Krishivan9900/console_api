@@ -1,4 +1,4 @@
-@apiBaseUrl = https://console-api-z4hc.onrender.com
+@apiBaseUrl = https://nlnc7g62lm2rvsk7gm3gtjxug40yvclm.lambda-url.ap-south-1.on.aws
 @chatBotId = 407fe203-a3a8-49bf-85d7-ea5e675b76d9
 @adminToken = REPLACE_WITH_YOUR_ADMIN_JWT
 

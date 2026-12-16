@@ -228,6 +228,8 @@ class MessageController {
                                     content: message,
                                     context: message?.context?.id,
                                 }));
+                                // The order handler has already sent the confirmation or rejection.
+                                if (message.type === 'order') return;
                                 const document = message.document;
                                 const filename = String(document?.filename || '').toLowerCase();
                                 const isSpreadsheet = message.type === 'document' &&

@@ -94,10 +94,10 @@ test('catalog errors retain the actual OAuth error code and trace ID', async () 
 });
 
 function catalogRuntime(variants, options = {}) {
-  const calls = { saved: [], updated: [], batches: [], lookups: [], uploads: [] };
-  const catalogId = 'catalog';
+  const calls = { saved: [], batches: [], uploads: [] };
+  const catalogId = '795853123055079';
   const catalog = service('src/app/services/catalog.service.js', [
-    'catalogImageUrl', 'getAllOrgVariants', 'syncVariant', 'syncOrganizationCatalog',
+    'catalogImageUrl', 'getAllOrgVariants', 'syncOrganizationCatalog',
   ], {
     createHash: require('node:crypto').createHash,
     crypto_1: { createHash: require('node:crypto').createHash },
@@ -114,17 +114,18 @@ function catalogRuntime(variants, options = {}) {
     axios: { get: async () => ({ data: { success: true, data: variants } }) },
     axios_1: { default: { get: async () => ({ data: { success: true, data: variants } }) } },
     HTTP400Error_1: { default: BadRequest },
-    productGroup_model_1: { default: { getCatalogGroups: async (companyId, userId) => {
-      assert.equal(companyId, 'company'); assert.equal(userId, 'user');
-      return [{ id: 'group', catalog_id: catalogId, categories: ['Irrigation'] }];
-    } } },
-    productVariant_model_1: { default: {
-      findByVariantId: async (id, catalog) => { calls.lookups.push({ id, catalog }); return options.existing?.[id]; },
-      create: async data => { calls.saved.push(data); return { ...data, id: data.variant_id }; },
-      update: async (id, data) => { calls.updated.push({ id, ...data }); return { id, ...data }; },
+    syncMarketplace: require('../src/app/services/marketplaceSync').syncMarketplace,
+    catalog_repository_1: { default: {
+      withMarketplaceCatalog: async (id, run) => {
+        assert.equal(id, catalogId);
+        return run({
+          local: Object.entries(options.existing || {}).map(([variant_id, row]) => ({ ...row, variant_id })),
+          save: async rows => calls.saved.push(...rows),
+        });
+      },
     } },
     meta_service_1: { default: {
-      getCatalogDetails: async () => { if (options.preflightError) throw options.preflightError; return { id: catalogId }; },
+      getAllCatalogProducts: async () => { if (options.preflightError) throw options.preflightError; return options.remote || []; },
       createProductVariantsBatch: async (catalogId, requests) => {
         calls.batches.push({ catalogId, requests });
         if (options.metaError) throw options.metaError;
@@ -132,7 +133,7 @@ function catalogRuntime(variants, options = {}) {
       },
     } },
   });
-  return { catalog, calls, run: () => catalog.syncOrganizationCatalog('user', 'company', catalogId) };
+  return { catalog, calls, run: () => catalog.syncOrganizationCatalog() };
 }
 
 const variant = id => ({ _id: id, product_id: 'shared-product', productName: 'Sprinkler', categoryName: 'Irrigation',
@@ -151,8 +152,7 @@ test('242 source variants keep distinct _id identities and are submitted in thre
   assert.equal(rt.calls.batches[0].requests[0].method, 'UPDATE');
   assert.equal(rt.calls.batches[0].requests[0].data.price, 1500000);
   assert.equal(rt.calls.batches[0].requests[0].data.currency, 'INR');
-  assert(rt.calls.lookups.every(lookup => lookup.catalog === 'catalog'));
-  assert.equal(new Set(rt.calls.lookups.map(lookup => lookup.id)).size, 242);
+  assert.equal(new Set(rt.calls.saved.map(row => row.variant_id)).size, 242);
 });
 
 test('old sibling retailer IDs are repaired so every source variant has its own Meta identity', async () => {
@@ -189,7 +189,7 @@ test('variants sharing a base64 image share one upload, preventing Firebase meta
   assert.equal(one.data.image_url, two.data.image_url);
 });
 
-test('browser blob images produce actionable failures and GST percentage strings are stored as JSON numbers', async () => {
+test('browser blob images are identified for re-upload and GST percentage strings are stored as JSON numbers', async () => {
   const rt = catalogRuntime([
     { ...variant('blob'), productImage: 'blob:https://admin.example.test/local-image' },
     { ...variant('gst'), gstRate: '5%' },
@@ -197,9 +197,10 @@ test('browser blob images produce actionable failures and GST percentage strings
   ]);
   const result = await rt.run();
   assert.equal(result.success, 2);
-  assert.equal(result.failed, 1);
-  assert.match(result.errors[0].error, /browser-only blob URL/);
-  assert.match(result.errors[0].error, /product admin/);
+  assert.equal(result.failed, 0);
+  assert.equal(result.imageRequired, 1);
+  assert.deepEqual(result.imageProducts, ['Sprinkler']);
+  assert.equal(rt.calls.saved.find(row => row.variant_id === 'blob').meta_status, 'image_required');
   assert.equal(rt.calls.saved.find(row => row.variant_id === 'gst').gst, 5);
   assert.equal(rt.calls.saved.find(row => row.variant_id === 'blank-gst').gst, null);
 });
@@ -211,9 +212,9 @@ test('catalog preflight errors stop all writes and unknown categories cannot fal
   assert.equal(failed.calls.saved.length, 0);
   const unrelated = catalogRuntime([{ ...variant('item'), categoryName: 'Unknown' }]);
   const result = await unrelated.run();
-  assert.equal(result.failed, 1);
-  assert.match(result.errors[0].error, /Category 'Unknown'/);
-  assert.equal(unrelated.calls.batches.length, 0);
+  assert.equal(result.success, 1);
+  assert.equal(unrelated.calls.saved[0].category, 'Unknown');
+  assert.equal(unrelated.calls.batches.length, 1);
 });
 
 test('failed and pending batches persist truthful local states and result counters', async () => {
@@ -222,7 +223,7 @@ test('failed and pending batches persist truthful local states and result counte
     const result = await rt.run();
     assert.equal(result.success, 0);
     assert.equal(result[status], 1);
-    assert.equal(rt.calls.updated.at(-1).meta_status, status);
+    assert.equal(rt.calls.saved.at(-1).meta_status, status);
   }
 });
 
@@ -250,12 +251,48 @@ test('sync API returns honest HTTP status and preserves actionable diagnostics',
   ]) {
     const controller = controllerRuntime({ syncOrganizationCatalog: async () => ({ ...result, message: 'Sync result' }) });
     const response = { status(code) { this.code = code; return this; }, json(body) { this.body = body; return this; } };
-    await controller.syncOrganizationVarinats({ body: {} }, response);
+    await controller.syncOrganizationVariants({ body: {} }, response);
     assert.equal(response.code, status);
     assert.equal(response.body.success, success);
   }
   const controller = controllerRuntime({ syncOrganizationCatalog: async () => { throw new BadRequest({ message: 'Expired token', details: { code: 190 } }); } });
   const response = { status() { return this; }, json(body) { this.body = body; } };
-  await controller.syncOrganizationVarinats({ body: {} }, response);
+  await controller.syncOrganizationVariants({ body: {} }, response);
   assert.equal(response.body.details.code, 190);
+});
+
+test('sync reconciles exact items, corrects prices and ignores inactive or unapproved records', async () => {
+  const remote = ['first', 'second'].map(id => ({ retailer_id: 'Sprinkler_' + id, name: 'Sprinkler',
+    price: '₹15,000.00', availability: 'in stock' }));
+  const rt = catalogRuntime([variant('first'), { ...variant('second'), salePrice: 190 },
+    { ...variant('off'), activeStatus: 'Inactive' }, { ...variant('review'), approvalStatus: 'Pending' },
+    { ...variant('out'), stock: 0 }], { remote });
+  const result = await rt.run();
+  assert.equal(result.success, 2);
+  assert.equal(result.excluded, 3);
+  assert.equal(rt.calls.batches.length, 1);
+  assert.equal(rt.calls.batches[0].requests.length, 1);
+  assert.equal(rt.calls.batches[0].requests[0].data.price, 19000);
+  assert.equal(rt.calls.saved[0].retailer_id, 'Sprinkler_first');
+  const repeat = catalogRuntime([variant('first')], { remote, existing: { first: rt.calls.saved[0] } });
+  assert.equal((await repeat.run()).success, 1);
+  assert.equal(repeat.calls.batches.length, 0);
+});
+
+test('invalid snapshots cannot erase the previous catalog', async () => {
+  for (const source of [[], [variant('a'), variant('a')], [variant('')], [{ ...variant('a'), salePrice: 0 }]]) {
+    const rt = catalogRuntime(source);
+    await assert.rejects(rt.run(), /preserved/);
+    assert.equal(rt.calls.saved.length + rt.calls.batches.length, 0);
+  }
+});
+
+test('only verified Super Admin identities can sync the connected catalog', async () => {
+  const { isSuperAdmin, requireMarketplaceAdmin } = require('../src/app/http/requireMarketplaceAdmin');
+  for (const type of ['branch', 'organization', 'employee', 'hr']) assert.equal(isSuperAdmin({type, role:'super_admin'}), false);
+  assert.equal(isSuperAdmin({ type: 'admin', role: 'admin' }), true);
+  assert.equal(isSuperAdmin({ role: 'Super Admin' }), true);
+  const res = { status(code) { this.code = code; return this; }, json() {} };
+  await requireMarketplaceAdmin({ get: () => undefined }, res, () => assert.fail('anonymous request'));
+  assert.equal(res.code, 401);
 });

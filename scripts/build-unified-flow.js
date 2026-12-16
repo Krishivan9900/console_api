@@ -2,7 +2,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { v5: uuid } = require('uuid');
 
-const DEFAULT_API = 'https://console-api-z4hc.onrender.com';
+const DEFAULT_API = 'https://nlnc7g62lm2rvsk7gm3gtjxug40yvclm.lambda-url.ap-south-1.on.aws';
 const DEFAULT_PHONE = '760184003848443';
 const DEFAULT_CATALOG = '795853123055079';
 const id = name => uuid(`https://krishivan.com/flows/unified/v1/${name}`, uuid.URL);

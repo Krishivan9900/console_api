@@ -39,8 +39,9 @@ class productVariantModel extends MongooseBaseModel {
       .sort({ created_at: -1 }).lean().exec();
   }
 
-  async findByRetailerId(retailer_id) {
-    return this.model.findOne({ retailer_id, deleted_at: null }).lean().exec();
+  async findByRetailerId(retailer_id, catalog_id) {
+    const scope = catalog_id ? { catalog_id, source: 'marketplace', meta_status: 'synced' } : {};
+    return this.model.findOne({ retailer_id, deleted_at: null, ...scope }).lean().exec();
   }
 
   async findByCategory(category, catalog_id) {
@@ -59,8 +60,10 @@ class productVariantModel extends MongooseBaseModel {
 
   async findByProductName(productName, catalog_id) {
     if (!productName?.trim() || !catalog_id) return [];
-    const candidates = await this.model.find({ catalog_id, deleted_at: null })
-      .select('retailer_id name description brand category sub_category size color product_id meta_status')
+    const candidates = await this.model.find({
+      catalog_id, deleted_at: null, source: 'marketplace', meta_status: { $in: ['synced', 'image_required'] },
+    })
+      .select('retailer_id price name description brand category sub_category size color product_id meta_status')
       .lean().exec();
     return rankProductMatches(candidates, productName).map(({ product, matchType }) => ({
       ...product, search_match_type: matchType,

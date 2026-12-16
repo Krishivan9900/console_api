@@ -156,3 +156,17 @@ test('malformed order messages fail validation before product or user queries', 
     assert.equal(calls.users.length, 0);
   }
 });
+
+test('WhatsApp orders carry the original marketplace product, variant, size and sale price', async () => {
+  const { service, calls } = runtime({ customer, fpo, products: { current: {
+    id: 'internal', product_id: 'parent', retailer_id: 'current', variant_id: 'source', name: 'Tarp',
+    size: '10 x 20', price: 299.50,
+  } } });
+  await service.processIncomingOrderMessage({ from: 'customer', id: 'message', type: 'order', phone_number_id: 'receiver',
+    order: { catalog_id: 'catalog', product_items: [{ product_retailer_id: 'current', quantity: 2 }] } });
+  const cart = calls.orders[0].payload.cart;
+  assert.equal(cart[0].product_id, 'parent');
+  assert.equal(cart[0].variant_id, 'source');
+  assert.equal(cart[0].sizeColor, '10 x 20');
+  assert.equal(calls.orders[0].payload.total_price, 599);
+});
