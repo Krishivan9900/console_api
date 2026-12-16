@@ -53,6 +53,9 @@ function runtime({ registered = true, override, bot = flow } = {}) {
   const { executeProductMessageNode } = loadModule('src/app/services/chatbot/engine/productSearch.js', {
     '@surefy/console/app/models/chatSession.model': model,
     '@surefy/console/models/productGroup.model': { getCatalogGroups: async () => [] },
+    '../../../models/productVariant.model': {
+      getDidYouMeanSuggestions: async () => [],
+    },
     '@surefy/console/services/meta.service': { PRODUCT_LIST_MAX_ITEMS: 28,
       getAllCatalogProducts: async () => { throw new Error('Booking should reuse the ranked API response'); } },
     '../../productSearch.logic': productSearchLogic,

@@ -8,6 +8,7 @@ const upload_middleware_1 = require("../../library/surefy/src/middleware/upload.
 const catalog_controller_1 = __importDefault(require("../app/http/controllers/catalog.controller"));
 const catalogRoute = (0, express_1.Router)();
 catalogRoute.get('/groups', catalog_controller_1.default.getCatalogGroups);
+catalogRoute.get('/search/suggestions', catalog_controller_1.default.getSearchSuggestions);
 catalogRoute.post('/groups', catalog_controller_1.default.createProductGroup);
 // catalogRoute.get('/groups/:groupId',catalogController.createProductGroup)
 // catalogRoute.put('/groups/:groupId',catalogController.updateProductGr)

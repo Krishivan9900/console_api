@@ -221,13 +221,24 @@ class catalogService {
     //         data: retailerIds,
     //     };
     // }
-    async getProductVariants(name, catalog_id) {
-        console.log("Product Name:", name, "Catalog ID:", catalog_id);
-        const existingProductVariants = await productVariant_model_1.default.findByProductName(name, catalog_id);
+    async getProductVariants(name, catalog_id, filters = {}) {
+        console.log("Product Name:", name, "Catalog ID:", catalog_id, "Filters:", filters);
+        const existingProductVariants = await productVariant_model_1.default.findByProductName(name, catalog_id, filters);
+
+        // Get "Did you mean" suggestions if no exact matches found
+        let didYouMean = [];
+        const hasExactMatches = existingProductVariants.some(p => p.search_match_type === 'matching');
+        if (!hasExactMatches && existingProductVariants.length > 0) {
+            didYouMean = await productVariant_model_1.default.getDidYouMeanSuggestions(name, catalog_id, 3);
+        }
+
         if (!existingProductVariants || existingProductVariants.length === 0) {
             return {
                 success: false,
                 message: "No matching product variants found",
+                search_term: name,
+                catalog_id,
+                did_you_mean: didYouMean,
             };
         }
         const retailerIds = existingProductVariants.map((product) => product.retailer_id);
@@ -241,6 +252,7 @@ class catalogService {
                 name: product.name,
                 match_type: product.search_match_type,
             })),
+            did_you_mean: didYouMean.length > 0 ? didYouMean : undefined,
         };
     }
     /**
@@ -248,6 +260,12 @@ class catalogService {
      */
     async getAllCatalogGroups(company_id, user_id) {
         return await productGroup_model_1.default.getCatalogGroups(company_id, user_id);
+    }
+    /**
+     * Get Search Suggestions
+     */
+    async getSearchSuggestions(prefix, catalog_id, maxSuggestions = 5) {
+        return await productVariant_model_1.default.getSearchSuggestions(prefix, catalog_id, maxSuggestions);
     }
     /**
      * Get Group Variants

@@ -42,6 +42,7 @@ const chatSession_model_1 = __importDefault(require("../../../models/chatSession
 const productGroup_model_1 = __importDefault(require("../../../models/productGroup.model.js"));
 const meta_service_1 = __importStar(require("../../meta.service.js"));
 const productSearch_logic_1 = require("../../productSearch.logic");
+const productVariant_model_1 = __importDefault(require("../../../models/productVariant.model.js"));
 // Meta product_list limits
 const MAX_PRODUCTS = meta_service_1.PRODUCT_LIST_MAX_ITEMS;
 const HEADER_MAX = 60;
@@ -102,6 +103,14 @@ const executeProductMessageNode = async ({ bot, session, currentNode }) => {
         console.error("❌ Catalog search failed:", error?.response?.data || error.message);
     }
     console.log(`🔎 Catalog search "${searchTerm}" → ${matches.length} recommendation(s)`);
+
+    // Check for "Did you mean" suggestions if no exact matches but we have related products
+    const hasExactMatches = matches.some(m => m.matchType === 'matching');
+    let didYouMean = [];
+    if (!hasExactMatches && matches.length > 0) {
+        didYouMean = await productVariant_model_1.default.getDidYouMeanSuggestions(searchTerm, catalogId, 3);
+    }
+
     // No match: stay on the question so the next reply is searched again
     if (matches.length === 0) {
         if (questionNode) {
@@ -112,6 +121,20 @@ const executeProductMessageNode = async ({ bot, session, currentNode }) => {
             text: `Sorry, we couldn't find any product matching "${searchTerm}". Please type another product name, or type menu to return.`,
         };
     }
+
+    // If we have "Did you mean" suggestions but no exact matches, show them first
+    if (!hasExactMatches && didYouMean.length > 0) {
+        if (questionNode) {
+            await chatSession_model_1.default.update(session.id, { current_node_id: questionNode.id });
+        }
+        const suggestionText = didYouMean.length === 1
+            ? `Did you mean "${didYouMean[0]}"?`
+            : `Did you mean one of these: ${didYouMean.map(s => `"${s}"`).join(', ')}?`;
+        return {
+            type: "text",
+            text: `I couldn't find an exact match for "${searchTerm}".\n\n${suggestionText}\n\nType the correct product name to search, or type menu to return.`,
+        };
+    }
     // Continue the flow if the builder connected a next node, otherwise allow another search
     const nextEdge = bot.edges.find((e) => e.source === currentNode.id);
     const nextNodeId = nextEdge?.target || questionNode?.id;
@@ -119,8 +142,17 @@ const executeProductMessageNode = async ({ bot, session, currentNode }) => {
         await chatSession_model_1.default.update(session.id, { current_node_id: nextNodeId });
     }
     const shown = matches.slice(0, MAX_PRODUCTS);
-    const body = (attrs.body || `Showing ${shown.length} matching and related product(s) for "{{search}}". Tap View items to choose.`)
-        .replace(/\{\{\s*search\s*\}\}/g, searchTerm);
+    let bodyText = attrs.body;
+    if (!bodyText) {
+        if (hasExactMatches) {
+            bodyText = `Showing ${shown.length} matching and related product(s) for "{{search}}". Tap View items to choose.`;
+        } else if (didYouMean.length > 0) {
+            bodyText = `Showing ${shown.length} related product(s) for "{{search}}". Did you mean "${didYouMean[0]}"? Tap View items to choose.`;
+        } else {
+            bodyText = `Showing ${shown.length} related product(s) for "{{search}}". Tap View items to choose.`;
+        }
+    }
+    const body = bodyText.replace(/\{\{\s*search\s*\}\}/g, searchTerm);
     return {
         type: "interactive",
         interactive: {

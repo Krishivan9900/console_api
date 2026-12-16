@@ -286,8 +286,11 @@ class AuthController {
     }
     async getVariantByCategory(req, res) {
         const { session_data } = req.body;
-        const { category, catalog_id } = session_data;
-        const data = await catalog_service_1.default.getProductVariants(category, catalog_id);
+        const { category, catalog_id, sub_category, brand, min_price, max_price } = session_data;
+        const filters = { sub_category, brand, min_price, max_price };
+        // Remove undefined filters
+        Object.keys(filters).forEach(key => filters[key] === undefined && delete filters[key]);
+        const data = await catalog_service_1.default.getProductVariants(category, catalog_id, filters);
         return res.status(200).json(data);
     }
     async userRegister(req, res) {

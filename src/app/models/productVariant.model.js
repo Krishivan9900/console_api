@@ -1,7 +1,7 @@
 const mongoose = require('mongoose');
 const { randomUUID } = require('node:crypto');
 const MongooseBaseModel = require('./mongooseBase.model');
-const { rankProductMatches } = require('../services/productSearch.logic');
+const { rankProductMatches, getDidYouMeanSuggestions, generateSearchSuggestions } = require('../services/productSearch.logic');
 
 const productVariantSchema = new mongoose.Schema({
   id: { type: String, default: randomUUID, required: true, immutable: true },
@@ -26,6 +26,12 @@ const productVariantSchema = new mongoose.Schema({
   versionKey: false,
   strict: false,
 });
+
+// Compound indexes for common search patterns
+productVariantSchema.index({ catalog_id: 1, deleted_at: 1, meta_status: 1, source: 1 });
+productVariantSchema.index({ catalog_id: 1, category: 1, deleted_at: 1 });
+productVariantSchema.index({ catalog_id: 1, brand: 1, deleted_at: 1 });
+productVariantSchema.index({ product_id: 1, deleted_at: 1 });
 
 const ProductVariant = mongoose.model('ProductVariant', productVariantSchema, 'product_variants');
 
@@ -58,16 +64,42 @@ class productVariantModel extends MongooseBaseModel {
     return this.model.findOne(filter).lean().exec();
   }
 
-  async findByProductName(productName, catalog_id) {
+  async findByProductName(productName, catalog_id, filters = {}) {
     if (!productName?.trim() || !catalog_id) return [];
+    const query = {
+      catalog_id, deleted_at: null, source: 'marketplace', meta_status: 'synced',
+    };
+    // Add optional filters
+    if (filters.category) query.category = filters.category;
+    if (filters.sub_category) query.sub_category = filters.sub_category;
+    if (filters.brand) query.brand = filters.brand;
+
+    const candidates = await this.model.find(query)
+      .select('retailer_id name description brand category sub_category size color product_id meta_status variant_id price')
+      .lean().exec();
+    return rankProductMatches(candidates, productName, undefined, filters).map(({ product, matchType }) => ({
+      ...product, search_match_type: matchType,
+    }));
+  }
+
+  async getSearchSuggestions(prefix, catalog_id, maxSuggestions = 5) {
+    if (!prefix?.trim() || !catalog_id) return [];
     const candidates = await this.model.find({
       catalog_id, deleted_at: null, source: 'marketplace', meta_status: 'synced',
     })
-      .select('retailer_id name description brand category sub_category size color product_id meta_status')
+      .select('name brand category')
       .lean().exec();
-    return rankProductMatches(candidates, productName).map(({ product, matchType }) => ({
-      ...product, search_match_type: matchType,
-    }));
+    return generateSearchSuggestions(candidates, prefix, maxSuggestions);
+  }
+
+  async getDidYouMeanSuggestions(searchTerm, catalog_id, maxSuggestions = 3) {
+    if (!searchTerm?.trim() || !catalog_id) return [];
+    const candidates = await this.model.find({
+      catalog_id, deleted_at: null, source: 'marketplace', meta_status: 'synced',
+    })
+      .select('name')
+      .lean().exec();
+    return getDidYouMeanSuggestions(candidates, searchTerm, maxSuggestions);
   }
 }
 

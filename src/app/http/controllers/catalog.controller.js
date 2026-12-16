@@ -69,6 +69,27 @@ class catalogController {
             }
         });
         /**
+         * GET /v1/catalog/search/suggestions
+         * Get search suggestions for autocomplete
+         */
+        this.getSearchSuggestions = (0, Controller_1.tryCatchAsync)(async (req, res) => {
+            try {
+                const { prefix, catalog_id } = req.query;
+                if (!prefix || !catalog_id) {
+                    throw new Error("prefix and catalog_id are required");
+                }
+                const maxSuggestions = parseInt(req.query.max || '5', 10);
+                const suggestions = await catalog_service_1.default.getSearchSuggestions(prefix, catalog_id, maxSuggestions);
+                (0, Controller_1.successResponse)(req, res, "Search suggestions retrieved successfully", suggestions, HttpStatusCode_1.HttpStatusCode.OK);
+            }
+            catch (error) {
+                return res.status(error.statusCode || 500).json({
+                    success: false,
+                    message: error.message || "Something went wrong"
+                });
+            }
+        });
+        /**
          * PUT /v1/groups/:groupId
          */
         this.updateGroupCatalog = (0, Controller_1.tryCatchAsync)(async (req, res) => {
