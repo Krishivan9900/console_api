@@ -77,7 +77,15 @@ class productVariantModel extends MongooseBaseModel {
     const candidates = await this.model.find(query)
       .select('retailer_id name description brand category sub_category size color product_id meta_status variant_id price')
       .lean().exec();
-    return rankProductMatches(candidates, productName, undefined, filters).map(({ product, matchType }) => ({
+    console.log(`📦 Product search: "${productName}" in catalog "${catalog_id}" → ${candidates.length} candidates fetched`);
+    if (candidates.length > 0 && candidates.length <= 10) {
+      console.log(`📦 Sample product names: ${candidates.map(p => p.name).join(', ')}`);
+    } else if (candidates.length > 10) {
+      console.log(`📦 Sample product names (first 5): ${candidates.slice(0, 5).map(p => p.name).join(', ')}`);
+    }
+    const ranked = rankProductMatches(candidates, productName, undefined, filters);
+    console.log(`📦 Ranked results: ${ranked.length} products (matching: ${ranked.filter(r => r.matchType === 'matching').length}, recommended: ${ranked.filter(r => r.matchType === 'recommended').length})`);
+    return ranked.map(({ product, matchType }) => ({
       ...product, search_match_type: matchType,
     }));
   }

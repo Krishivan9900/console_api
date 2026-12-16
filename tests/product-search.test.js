@@ -82,13 +82,13 @@ test('results are unique, available and capped below 30 across direct and relate
   assert(!results.some(r => r.product.retailer_id.startsWith('bad')));
 });
 
-function nodeRuntime(catalog = products) {
+function nodeRuntime(catalog = products, suggestions = []) {
   const calls = { fetched: [], updates: [] };
   const { executeProductMessageNode } = load('src/app/services/chatbot/engine/productSearch.js', {
     '@surefy/console/app/models/chatSession.model': { update: async (_id, data) => calls.updates.push(data) },
     '@surefy/console/models/productGroup.model': { getCatalogGroups: async () => [{ catalog_id: 'fallback-catalog' }] },
     '../../../models/productVariant.model': {
-      getDidYouMeanSuggestions: async () => [],
+      getDidYouMeanSuggestions: async () => suggestions,
     },
     '@surefy/console/services/meta.service': { PRODUCT_LIST_MAX_ITEMS: 28,
       getAllCatalogProducts: async id => { calls.fetched.push(id); return catalog; } },
@@ -144,6 +144,25 @@ test('no matches return to the product question through HTTP/condition nodes, ev
   assert.equal(response.type, 'text');
   assert.match(response.text, /another product name/);
   assert.equal(rt.calls.updates[0].current_node_id, 'question');
+});
+
+test('related products and spelling suggestions explain that results may be related', async () => {
+  const related = nodeRuntime();
+  related.session.variables.http_response = {
+    success: true, catalog_id: 'configured-catalog', search_term: 'GSM',
+    product_matches: [{ retailer_id: 'related', name: 'Heavy Duty Tarp', match_type: 'recommended' }],
+  };
+  const relatedResponse = await related.run();
+  assert.match(relatedResponse.interactive.body.text, /related products may be what you're looking for/i);
+
+  const spelling = nodeRuntime(products, ['tarpaulin']);
+  spelling.session.variables.http_response = {
+    success: true, catalog_id: 'configured-catalog', search_term: 'GSM',
+    product_matches: [{ retailer_id: 'related', name: 'Heavy Duty Tarp', match_type: 'recommended' }],
+  };
+  const spellingResponse = await spelling.run();
+  assert.match(spellingResponse.text, /products related to what you're looking for/i);
+  assert.match(spellingResponse.text, /reply with the suggested product name/i);
 });
 
 test('database search stays within the catalog and passes ranked recommendation metadata through the API', async () => {

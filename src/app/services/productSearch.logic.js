@@ -180,8 +180,10 @@ function generateSearchSuggestions(products, prefix, maxSuggestions = 5) {
 /** Rank literal matches first, then synonyms, spelling corrections and related variants. */
 function rankProductMatches(products, searchTerm, limit = exports.PRODUCT_SEARCH_MAX_ITEMS, filters = {}) {
     const { category, sub_category, brand, min_price, max_price } = filters;
+    console.log(`🔍 rankProductMatches: searchTerm="${searchTerm}", products=${products.length}, filters=`, JSON.stringify(filters));
     const query = [...new Set(words(String(searchTerm ?? '').slice(0, 256))
             .filter(word => !STOP_WORDS.has(word) && (word.length >= 2 || /^\d+$/.test(word))))].slice(0, 20);
+    console.log(`🔍 Query tokens: [${query.join(', ')}]`);
     if (!query.length)
         return [];
     const queryConcepts = concepts(query, true);
@@ -237,6 +239,10 @@ function rankProductMatches(products, searchTerm, limit = exports.PRODUCT_SEARCH
             other.some(word => literalMatch(word, term)) ? 5 : 0), 0) +
             fuzzy.length * 3 + (hasConcept ? 4 : 0) + (specificationsMatch ? numeric.length * 8 : 0);
 
+        if (eligible || matching) {
+            console.log(`  ✓ Product "${product.name}": matching=${matching}, eligible=${eligible}, score=${score}, literal=[${literal.join(',')}], fuzzy=[${fuzzy.join(',')}], hasConcept=${hasConcept}`);
+        }
+
         return { product, index, families, matching, eligible, score, skuMatch };
     });
     // One-hop expansion from actual matched catalog products. For example a GSM
@@ -250,7 +256,7 @@ function rankProductMatches(products, searchTerm, limit = exports.PRODUCT_SEARCH
     }
     const seen = new Set();
     const seenProductIds = new Set(); // Track parent product IDs for variant deduplication
-    return candidates.filter(candidate => candidate.eligible ||
+    const finalResults = candidates.filter(candidate => candidate.eligible ||
         (text.length > 0 && ([...candidate.families].some(family => relatedFamilies.has(family)) ||
             (candidate.product.product_id && relatedProductIds.has(candidate.product.product_id)))))
         .sort((a, b) => Number(b.skuMatch) - Number(a.skuMatch) ||
@@ -270,4 +276,7 @@ function rankProductMatches(products, searchTerm, limit = exports.PRODUCT_SEARCH
     })
         .slice(0, Math.max(0, Math.min(limit, exports.PRODUCT_SEARCH_MAX_ITEMS)))
         .map(({ product, matching, score }) => ({ product, matchType: matching ? 'matching' : 'recommended', score }));
+
+    console.log(`🔍 Final results: ${finalResults.length} products (matching: ${finalResults.filter(r => r.matchType === 'matching').length}, recommended: ${finalResults.filter(r => r.matchType === 'recommended').length})`);
+    return finalResults;
 }

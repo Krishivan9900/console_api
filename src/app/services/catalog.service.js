@@ -222,7 +222,7 @@ class catalogService {
     //     };
     // }
     async getProductVariants(name, catalog_id, filters = {}) {
-        console.log("Product Name:", name, "Catalog ID:", catalog_id, "Filters:", filters);
+        console.log("🛒 Catalog Service: name=", name, "catalog_id=", catalog_id, "filters=", filters);
         const existingProductVariants = await productVariant_model_1.default.findByProductName(name, catalog_id, filters);
 
         // Get "Did you mean" suggestions if no exact matches found
@@ -230,18 +230,21 @@ class catalogService {
         const hasExactMatches = existingProductVariants.some(p => p.search_match_type === 'matching');
         if (!hasExactMatches && existingProductVariants.length > 0) {
             didYouMean = await productVariant_model_1.default.getDidYouMeanSuggestions(name, catalog_id, 3);
+            console.log("💡 Did you mean suggestions:", didYouMean);
         }
 
         if (!existingProductVariants || existingProductVariants.length === 0) {
+            console.log("❌ No products found for search:", name);
             return {
                 success: false,
-                message: "No matching product variants found",
+                message: "No matching products found",
                 search_term: name,
                 catalog_id,
                 did_you_mean: didYouMean,
             };
         }
         const retailerIds = existingProductVariants.map((product) => product.retailer_id);
+        console.log("✅ Found", retailerIds.length, "products for search:", name);
         return {
             success: true,
             data: retailerIds,

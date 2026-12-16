@@ -102,7 +102,7 @@ const executeProductMessageNode = async ({ bot, session, currentNode }) => {
     catch (error) {
         console.error("❌ Catalog search failed:", error?.response?.data || error.message);
     }
-    console.log(`🔎 Catalog search "${searchTerm}" → ${matches.length} recommendation(s)`);
+    console.log(`🔎 Catalog search "${searchTerm}" → ${matches.length} recommendation(s) (catalog_id: ${catalogId})`);
 
     // Check for "Did you mean" suggestions if no exact matches but we have related products
     const hasExactMatches = matches.some(m => m.matchType === 'matching');
@@ -118,7 +118,7 @@ const executeProductMessageNode = async ({ bot, session, currentNode }) => {
         }
         return {
             type: "text",
-            text: `Sorry, we couldn't find any product matching "${searchTerm}". Please type another product name, or type menu to return.`,
+            text: `🔍 I couldn't find any products related to "${searchTerm}".\n\n💡 Try:\n• Typing a different product name\n• Checking the spelling\n• Using a simpler term like "tarpaulin" or "fertilizer"\n• Type "menu" to see all categories`,
         };
     }
 
@@ -132,7 +132,7 @@ const executeProductMessageNode = async ({ bot, session, currentNode }) => {
             : `Did you mean one of these: ${didYouMean.map(s => `"${s}"`).join(', ')}?`;
         return {
             type: "text",
-            text: `I couldn't find an exact match for "${searchTerm}".\n\n${suggestionText}\n\nType the correct product name to search, or type menu to return.`,
+            text: `🔍 I couldn't find an exact match for "${searchTerm}", but I may have found products related to what you're looking for.\n\n💡 ${suggestionText}\n\nReply with the suggested product name to search again, or type "menu" to see all categories.`,
         };
     }
     // Continue the flow if the builder connected a next node, otherwise allow another search
@@ -145,11 +145,11 @@ const executeProductMessageNode = async ({ bot, session, currentNode }) => {
     let bodyText = attrs.body;
     if (!bodyText) {
         if (hasExactMatches) {
-            bodyText = `Showing ${shown.length} matching and related product(s) for "{{search}}". Tap View items to choose.`;
+            bodyText = `✅ Found ${shown.length} product(s) for "{{search}}"\n\nTap "View items" to see details and add to cart.`;
         } else if (didYouMean.length > 0) {
-            bodyText = `Showing ${shown.length} related product(s) for "{{search}}". Did you mean "${didYouMean[0]}"? Tap View items to choose.`;
+            bodyText = `📋 I couldn't find an exact match for "{{search}}", but these related products may be what you're looking for.\n\n💡 Did you mean "${didYouMean[0]}"?\n\nTap "View items" to see details.`;
         } else {
-            bodyText = `Showing ${shown.length} related product(s) for "{{search}}". Tap View items to choose.`;
+            bodyText = `📋 I couldn't find an exact match for "{{search}}", but these related products may be what you're looking for.\n\nTap "View items" to see details and add to cart.`;
         }
     }
     const body = bodyText.replace(/\{\{\s*search\s*\}\}/g, searchTerm);

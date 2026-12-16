@@ -290,7 +290,17 @@ class AuthController {
         const filters = { sub_category, brand, min_price, max_price };
         // Remove undefined filters
         Object.keys(filters).forEach(key => filters[key] === undefined && delete filters[key]);
+        console.log(`🔍 API check-category: category="${category}", catalog_id="${catalog_id}", filters=`, JSON.stringify(filters));
         const data = await catalog_service_1.default.getProductVariants(category, catalog_id, filters);
+        console.log(`🔍 API response: success=${data.success}, data_count=${data.data?.length || 0}, did_you_mean=${data.did_you_mean?.length || 0}`);
+
+        // Add user-friendly message if no products found
+        if (!data.success && !data.did_you_mean?.length) {
+            data.message = `No products found for "${category}". Try a different product name or browse categories.`;
+        } else if (!data.success && data.did_you_mean?.length) {
+            data.message = `No exact match. Did you mean "${data.did_youMean[0]}"?`;
+        }
+
         return res.status(200).json(data);
     }
     async userRegister(req, res) {
