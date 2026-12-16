@@ -22,6 +22,9 @@ const ApiRoute = (0, express_1.Router)();
  * 3. Company user logs in via POST /v1/auth/login (gets JWT token)
  * 4. Company user connects WhatsApp Business account via POST /v1/admin/waba (JWT required)
  */
+const { uploadVariantImage } = require('../app/http/variantImage');
+ApiRoute.post('/internal/variant-images/:variantId', uploadVariantImage);
+
 const { requireMarketplaceAdmin } = require('../app/http/requireMarketplaceAdmin');
 const catalog = require('../app/http/controllers/catalog.controller').default;
 ApiRoute.post('/whatsapp/catalog/sync', requireMarketplaceAdmin, catalog.syncOrganizationVariants);
