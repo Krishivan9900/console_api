@@ -307,3 +307,11 @@ test('missing photos override remote matches until an admin uploads an image and
   assert.equal((await repaired.run()).success, 1);
   assert.equal(repaired.calls.saved[0].meta_status, 'synced');
 });
+
+test('marketplace half-paisa prices round consistently for the order and Meta', async () => {
+  const rt = catalogRuntime([{ ...variant('first'), salePrice: '1080.975' },
+    { ...variant('second'), salePrice: 1.005 }, { ...variant('third'), salePrice: '85.0149' }]);
+  await rt.run();
+  assert.deepEqual(rt.calls.saved.map(row => row.price), [1080.98, 1.01, 85.01]);
+  assert.deepEqual(rt.calls.batches.flatMap(batch => batch.requests.map(r => r.data.price)), [108098, 101, 8501]);
+});

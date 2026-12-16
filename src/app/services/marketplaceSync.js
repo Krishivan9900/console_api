@@ -27,8 +27,15 @@ function retailerId(item, previous, remote) {
     return expected;
 }
 
+// Source prices may contain half a paisa. Round the decimal representation
+// before converting to minor units so e.g. 1080.975 becomes 108098.
+const rupees = new Intl.NumberFormat('en-US', {
+    useGrouping: false, minimumFractionDigits: 2, maximumFractionDigits: 2, roundingMode: 'halfExpand',
+});
 function paise(value) {
-    return Math.round(Number(value) * 100);
+    const price = text(value);
+    if (!/^\d+(?:\.\d+)?$/.test(price)) return NaN;
+    return Number(rupees.format(price).replace('.', ''));
 }
 
 function matchesRemote(product, row, old) {
