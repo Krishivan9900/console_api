@@ -54,11 +54,24 @@ async function enqueueMetaWebhook(payload) {
     }
     return messages.length;
 }
+// Only the worker can enqueue a top-level import command. Public webhooks
+// are always rebuilt as {object, entry} by buildMetaWebhookQueueMessages.
+exports.enqueueLeadImport = async function enqueueLeadImport(jobId, offset) {
+    const response = await sqsClient.send(new client_sqs_1.SendMessageBatchCommand({
+        QueueUrl: process.env.META_WEBHOOK_QUEUE_URL,
+        Entries: [{
+            Id: 'import', MessageGroupId: 'import-' + jobId,
+            MessageDeduplicationId: hash('import:' + jobId + ':' + offset),
+            MessageBody: JSON.stringify({ kind: 'whatsapp-lead-import', jobId }),
+        }],
+    }));
+    if (response.Failed?.length) throw new Error('Unable to queue WhatsApp import');
+};
 async function processMetaWebhookRecords(records, processPayload) {
     const batchItemFailures = [];
     for (const record of records) {
         try {
-            await processPayload(JSON.parse(record.body));
+            await processPayload(JSON.parse(record.body), Number(record.attributes?.ApproximateReceiveCount || 1));
         }
         catch (error) {
             console.error('SQS webhook record failed:', error instanceof Error ? error.name : 'Unknown error');

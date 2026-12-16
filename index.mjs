@@ -81,7 +81,10 @@ export const handler = async (event, context) => {
     );
     return processMetaWebhookRecords(
       event.Records,
-      payload => messageController.processWebhookPayload(payload)
+      (payload, attempt) => payload?.kind === 'whatsapp-lead-import'
+        ? require('./dist/src/app/services/whatsappLeadImport.service.js')
+            .processUpload(payload.jobId, attempt, () => context.getRemainingTimeInMillis())
+        : messageController.processWebhookPayload(payload)
     );
   }
 

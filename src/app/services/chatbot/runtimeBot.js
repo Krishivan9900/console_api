@@ -10,6 +10,21 @@ const chatBotEdge_model_1 = __importDefault(require("../../models/chatBotEdge.mo
 function parseData(value) {
     return typeof value === 'string' ? JSON.parse(value) : value || {};
 }
+// Published menus predate dashboard VLE uploads. Preserve their existing edge IDs.
+const titles = new Map([
+    ['FPO lead import', 'FPO / VLE upload'],
+    ['FPO लीड आयात', 'FPO / VLE अपलोड'],
+    ['FPO లీడ్ దిగుమతి', 'FPO / VLE అప్‌లోడ్'],
+]);
+function menuData(value) {
+    const data = parseData(value);
+    const buttons = data.attributes?.message?.interactive?.action?.buttons;
+    if (Array.isArray(buttons)) {
+        for (const { reply } of buttons)
+            if (titles.has(reply?.title)) reply.title = titles.get(reply.title);
+    }
+    return data;
+}
 async function getRuntimeBot(phoneNumberId, chatbotId, text) {
     const bot = chatbotId
         ? await chatbot_model_1.default.getPublishedBotByPhoneNumber(phoneNumberId, chatbotId)
@@ -23,7 +38,7 @@ async function getRuntimeBot(phoneNumberId, chatbotId, text) {
     ]);
     return {
         ...bot,
-        nodes: nodes.map((node) => ({ ...node, data: parseData(node.data) })),
+        nodes: nodes.map((node) => ({ ...node, data: menuData(node.data) })),
         edges: edges.map((edge) => ({ ...edge, data: parseData(edge.data) })),
     };
 }

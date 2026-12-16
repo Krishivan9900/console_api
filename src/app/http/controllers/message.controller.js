@@ -10,7 +10,7 @@ const HTTP400Error_1 = __importDefault(require("../../../../library/surefy/src/e
 const uuid_1 = require("uuid");
 const chatbot_service_1 = require("../../services/chatbot/chatbot.service.js");
 const meta_service_1 = __importDefault(require("../../services/meta.service.js"));
-const fpoLeadImport_service_1 = require("../../services/fpoLeadImport.service");
+const whatsappImport = require("../../services/whatsappLeadImport.service");
 const metaWebhookQueue_service_1 = require("../../services/metaWebhookQueue.service");
 class MessageController {
     constructor() {
@@ -219,17 +219,25 @@ class MessageController {
                                         phone_number_id: phoneNumberId,
                                     }));
                                 }
+                                const buttonId = message.interactive?.button_reply?.id;
+                                const confirmation = message.type === 'interactive' && typeof buttonId === 'string' && buttonId.startsWith('lead-upload:');
                                 await runStage('incoming message persistence', () => message_service_1.default.saveIncomingMessage({
                                     phone_number_id: phoneNumberId,
                                     profile_name: value.contacts?.[0]?.profile?.name || '',
                                     message_id: message.id,
                                     from: message.from,
                                     type: message.type,
-                                    content: message,
+                                    content: confirmation ? {
+                                        ...message, interactive: { type: 'button_reply', button_reply: { id: 'lead-upload', title: 'Confirm upload' } },
+                                    } : message,
                                     context: message?.context?.id,
                                 }));
                                 // The order handler has already sent the confirmation or rejection.
                                 if (message.type === 'order') return;
+                                if (confirmation) {
+                                    await runStage('upload confirmation', () => whatsappImport.confirmUpload(phoneNumberId, message.from, buttonId));
+                                    return;
+                                }
                                 const document = message.document;
                                 const filename = String(document?.filename || '').toLowerCase();
                                 const isSpreadsheet = message.type === 'document' &&
@@ -244,7 +252,7 @@ class MessageController {
                                 if (isSpreadsheet) {
                                     try {
                                         const media = await runStage('spreadsheet download', () => meta_service_1.default.downloadMediaBuffer(document.id));
-                                        await runStage('FPO spreadsheet import submission', () => (0, fpoLeadImport_service_1.submitFpoLeadImport)({
+                                        await runStage('spreadsheet upload confirmation request', () => whatsappImport.requestUpload({
                                             file: media.buffer,
                                             phoneNumberId,
                                             uploadingFpoPhone: message.from,
@@ -253,9 +261,6 @@ class MessageController {
                                         }));
                                     }
                                     catch (error) {
-                                        if (error?.code === 'FPO_IMPORT_QUEUE_UNAVAILABLE') {
-                                            throw error;
-                                        }
                                         console.error(error?.details?.code === 'FPO_IMPORT_FORMAT'
                                             ? 'FPO spreadsheet rejected by format validation'
                                             : 'FPO spreadsheet processing failed');
@@ -263,7 +268,7 @@ class MessageController {
                                             type: 'text',
                                             text: error?.details?.code === 'FPO_IMPORT_FORMAT'
                                                 ? error.message
-                                                : 'We could not process this Excel file. Please use the FPO lead template and try again.',
+                                                : 'We could not process this Excel file. Please use the FPO / VLE upload template and try again.',
                                         }));
                                         return;
                                     }

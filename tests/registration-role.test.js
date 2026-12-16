@@ -62,7 +62,7 @@ function runtime(existingUser, options = {}) {
   const users = {
     findByPhone: async phone => {
       calls.phoneLookups.push(phone);
-      return phone === options.mappedFpo?.phone ? options.mappedFpo : existingUser;
+      return phone === options.mappedFpo?.phone ? { role: 'fpo', ...options.mappedFpo } : existingUser;
     },
     findByEmail: async () => null,
     findById: async id => { calls.parentLookups.push(id); return options.mappedFpo; },
@@ -94,6 +94,7 @@ function runtime(existingUser, options = {}) {
   const { service, replaceVariables } = vm.runInNewContext(ts.transpileModule(sourceText, { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText, {
     console: { log() {}, error() {} },
     process: { env: { KRISHIVAN_INTERNAL_API_KEY: internalApiKey } },
+    crypto_1: { default: require('node:crypto') },
     axios: axiosMock,
     axios_1: { default: axiosMock },
     HTTP400Error: BadRequest,

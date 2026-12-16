@@ -90,7 +90,8 @@ async function processFpoLeadImport(data, onProgress) {
     let result = record.result;
     if (record.status !== 'completed') {
         await importJob_model_1.default.updateStatus(data.jobId, 'processing');
-        result = await auth_service_1.default.importFpoLeads(Buffer.from(data.fileBase64, 'base64'), data.phoneNumberId, data.uploadingFpoPhone, {
+        result = await auth_service_1.default.importFpoLeads(data.file || Buffer.from(data.fileBase64, 'base64'), data.phoneNumberId, data.uploadingFpoPhone, {
+            uploader: data.uploader, shouldPause: data.shouldPause,
             imported: result?.imported || [], failed: result?.failed || [],
             onProgress: async (checkpoint) => {
                 const processed = checkpoint.imported_count + checkpoint.failed_count;
@@ -106,6 +107,8 @@ async function processFpoLeadImport(data, onProgress) {
                 await notifyFpoImportProgress(data, checkpoint, progressNotified);
             },
         });
+        if (data.shouldPause && result.imported_count + result.failed_count < result.total_rows)
+            return result;
         await importJob_model_1.default.markAsCompleted(data.jobId, result);
     }
     if (data.document) {
@@ -173,8 +176,8 @@ async function notifyFpoImportComplete(data, result) {
                 roles || 'No leads were imported.',
                 result.failed_count ? `${result.failed_count} row(s) could not be imported. ${registrationFailures.length
                     ? 'The registration service rejected some rows. Check the import job details before uploading again.'
-                    : 'Please correct the file and upload it again.'}` : '',
-                ...registrationFailures.slice(0, 4).map((entry) => `Row ${entry.row}${entry.phone_missing ? ' (no phone)' : ''}: ${String(entry.error).replace(/\s+/g, ' ').slice(0, 160)}`),
+                    : 'Please correct only the failed rows and try again.'}` : '',
+                ...(data.uploader ? result.failed || [] : registrationFailures).slice(0, 4).map((entry) => `Row ${entry.row}${entry.phone_missing ? ' (no phone)' : ''}: ${String(entry.error).replace(/\s+/g, ' ').slice(0, 160)}`),
             ].filter(Boolean).join('\n'),
         });
         if (!sent) {
@@ -204,7 +207,7 @@ async function failFpoLeadImport(data, error) {
     await importJob_model_1.default.markAsFailed(data.jobId, error);
     if (data.document && await importJob_model_1.default.claimFpoNotification(data.jobId, 'failure')) {
         await message_service_1.default.sendChatBotMessage(data.phoneNumberId, data.uploadingFpoPhone, {
-            type: 'text', text: error.details?.code === 'FPO_IMPORT_FORMAT' ? error.message
+            type: 'text', text: error.code === 'UPLOAD_DENIED' || error.details?.code === 'FPO_IMPORT_FORMAT' ? error.message
                 : 'We could not finish this Excel import. Please check the import job results before uploading it again.',
         });
     }

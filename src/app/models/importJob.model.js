@@ -50,6 +50,13 @@ class ImportJobModel extends MongooseBaseModel {
     }
   }
 
+  async confirmWhatsAppUpload(id) {
+    return this.model.updateOne(
+      { id, status: 'awaiting_confirmation', 'whatsapp.expiresAt': { $gt: Date.now() } },
+      { $set: { status: 'queued' } },
+    ).exec();
+  }
+
   _parseImportOptions(value) {
     if (!value) return {};
     if (typeof value === 'object') return value;

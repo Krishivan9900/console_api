@@ -644,8 +644,8 @@ function replaceBodyVariables(text, variables) {
         if (path.trim() === 'registration_welcome')
             return buildWelcomeMessage(variables);
         if (path.trim() === 'lead_import_role') {
-            const role = variables?.role || variables?.details?.role || variables?.http_response?.user?.role ||
-                variables?.http_response?.data?.data?.role || variables?.http_response?.data?.role;
+            const role = variables?.http_response?.user?.role || variables?.http_response?.data?.data?.role ||
+                variables?.http_response?.data?.role || variables?.role || variables?.details?.role;
             return normalizeRole(String(role || '')) === 'vle' ? 'vle' : 'fpo';
         }
         const value = getNestedValue(variables, path.trim());

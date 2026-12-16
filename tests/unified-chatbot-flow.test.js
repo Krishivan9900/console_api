@@ -629,6 +629,23 @@ test('missing AI routes show unavailable and return to the menu without claiming
   assert.equal(rt.current().data.title, 'Services (en)');
 });
 
+test('one menu serves dashboard FPOs and VLEs in every language, even with stale session roles', async () => {
+  for (const role of ['fpo', 'vle']) {
+    for (const language of ['en', 'hi', 'te']) {
+      const rt = runtime({ override: request => request.url.endsWith('/check-user') ? {
+        status: 200, data: { success: true, data: { id: 'owner', role, deleted_at: null } },
+      } : null });
+      await rt.start();
+      await rt.click(language);
+      const buttons = rt.current().data.attributes.message.interactive.action.buttons;
+      assert(buttons.some(button => button.reply.title.includes('FPO / VLE') && button.reply.title.length <= 20));
+      rt.session.variables.role = role === 'vle' ? 'fpo' : 'vle';
+      assert.equal((await rt.click('import')).text, 'Please Import excel file for onboarding ' + role + ' leads');
+      assert(rt.requests.every(request => request.url.endsWith('/check-user')));
+    }
+  }
+});
+
 test('the existing FPO import option waits for Excel and continues to the same services menu', async () => {
   const rt = runtime();
   await rt.start(); await rt.click('en');

@@ -97,8 +97,8 @@ function runtime(options = {}) {
     fpoLeadImportFormat_1: fpoFormat,
     phoneNumber_model_1: { default: { findByPhoneNumberId: async () => ({ user_id: 'owner', company_id: 'company' }) } },
     phoneNumberModel: { findByPhoneNumberId: async () => ({ user_id: 'owner', company_id: 'company' }) },
-    userModel: { findByPhone: async () => ({ id: 'fpo', user_id: 'external-fpo', phone }), update: async () => {} },
-    user_model_2: { default: { findByPhone: async () => ({ id: 'fpo', user_id: 'external-fpo', phone }), update: async () => {} } },
+    userModel: { findByPhone: async () => ({ role: 'fpo', id: 'fpo', user_id: 'external-fpo', phone }), update: async () => {} },
+    user_model_2: { default: { findByPhone: async () => ({ role: 'fpo', id: 'fpo', user_id: 'external-fpo', phone }), update: async () => {} } },
     utils_2: { normalizeRegistrationPhoneNumber: value => value.replace(/\D/g, '').slice(-10), normalizeRole: role => role.toLowerCase(), normalizeRegistrationData: data => data },
     storesSession_model_1: { default: { create: async data => { calls.rows.push(data); return { id: `stored-${calls.rows.length}` }; } } },
     storesSessionModel: { create: async data => { calls.rows.push(data); return { id: `stored-${calls.rows.length}` }; } },
@@ -148,7 +148,8 @@ function runtime(options = {}) {
     uuid_1: require('uuid'),
     chatbot_service_1: { handleIncomingMessageChatBot: async (...args) => calls.normal.push(args) },
     meta_service_1: { default: { downloadMediaBuffer: async () => ({ buffer: options.file || excelFile(options.count || 3) }) } },
-    fpoLeadImport_service_1: { submitFpoLeadImport: service.submitFpoLeadImport },
+    // Stub the confirmation boundary for the legacy import/continuation suite.
+    whatsappImport: { requestUpload: service.submitFpoLeadImport },
     metaWebhookQueue_service_1: { enqueueMetaWebhook: async payload => {
       await controller.processWebhookPayload(payload);
       return 1;

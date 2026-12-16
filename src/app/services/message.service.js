@@ -531,9 +531,23 @@ class MessageService {
                 else if (response.type === "audio" && response.audio) {
                     metaPayload.audio = response.audio;
                 }
+                const body = response.type === 'text' ? metaPayload.text.body : '';
+                const importPrompt = body.trim().replace(/\s+/g, ' ').toLowerCase().replace(/[.!]+$/, '')
+                    .match(/^please import excel file for onboarding (fpo|vle) leads$/);
+                if (importPrompt) {
+                    const guidance = importPrompt[1] === 'vle'
+                        ? 'VLE farmer upload. Use one row per farmer and keep the role as farmer.'
+                        : 'FPO upload. Use one row per person and fill in their role.';
+                    metaPayload.text = { body: guidance + ' Replace the examples in the sample below. Keep all six headings, fill in name and state, and send the file here. Tap Confirm upload to save it.' };
+                }
                 const metaResponse = await meta_service_1.default.sendMessage(phoneNumberId, metaPayload);
                 console.log('WhatsApp chatbot message sent');
-                // Save bot response to database as outbound message
+                // The upload button carries a one-time secret. Retain only its label in chat history.
+                const storedContent = response.privateButton
+                    ? { ...metaPayload, interactive: { ...metaPayload.interactive, action: { buttons: [
+                        { type: 'reply', reply: { title: 'Confirm upload', id: 'lead-upload' } },
+                    ] } } }
+                    : metaPayload;
                 if (phoneNumber && metaResponse && metaResponse.messages && metaResponse.messages[0]) {
                     await message_model_1.default.create({
                         id: (0, uuid_1.v4)(),
@@ -546,13 +560,10 @@ class MessageService {
                         from_phone: phoneNumber.display_phone_number,
                         to_phone: to,
                         status: 'sent',
-                        content: metaPayload,
+                        content: storedContent,
                         sent_at: new Date(),
                     });
                 }
-                const body = response.type === 'text' ? metaPayload.text.body : '';
-                const importPrompt = body.trim().replace(/\s+/g, ' ').toLowerCase().replace(/[.!]+$/, '')
-                    .match(/^please import excel file for onboarding (fpo|vle) leads$/);
                 if (importPrompt && metaResponse?.messages?.[0]?.id) {
                     const role = importPrompt[1];
                     const mimetype = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';

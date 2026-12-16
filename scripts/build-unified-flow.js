@@ -3,7 +3,7 @@ const path = require('node:path');
 const { v5: uuid } = require('uuid');
 
 const DEFAULT_API = 'https://nlnc7g62lm2rvsk7gm3gtjxug40yvclm.lambda-url.ap-south-1.on.aws';
-const DEFAULT_PHONE = '760184003848443';
+const DEFAULT_PHONE = require('../src/whatsappNumber');
 const DEFAULT_CATALOG = '795853123055079';
 const id = name => uuid(`https://krishivan.com/flows/unified/v1/${name}`, uuid.URL);
 
@@ -155,7 +155,7 @@ function buildUnifiedFlow({
 
   const translations = {
     en: {
-      service: 'Please choose a Krishivan service.', order: 'Order / Booking', ai: 'AI services', leads: 'FPO lead import',
+      service: 'Please choose a Krishivan service.', order: 'Order / Booking', ai: 'AI services', leads: 'FPO / VLE upload',
       aiMenu: 'Choose an AI service.', chat: 'Chat support', image: 'Image detection', back: 'Main menu',
       product: 'Which product or service would you like to book? Enter its name. Type menu to return.',
       noProducts: 'No matching products were found. Please enter another product name, or type menu to return.',
@@ -163,7 +163,7 @@ function buildUnifiedFlow({
       unavailable: 'This service is currently unavailable. Please try again later or choose another service.',
     },
     hi: {
-      service: 'कृपया अपनी सेवा चुनें।', order: 'ऑर्डर / बुकिंग', ai: 'एआई सेवाएँ', leads: 'FPO लीड आयात',
+      service: 'कृपया अपनी सेवा चुनें।', order: 'ऑर्डर / बुकिंग', ai: 'एआई सेवाएँ', leads: 'FPO / VLE अपलोड',
       aiMenu: 'कृपया एआई सेवा चुनें।', chat: 'चैट सहायता', image: 'छवि पहचान', back: 'मुख्य मेनू',
       product: 'किस उत्पाद या सेवा की बुकिंग करनी है? उसका नाम लिखें। वापस जाने के लिए menu लिखें।',
       noProducts: 'कोई उत्पाद नहीं मिला। दूसरा नाम लिखें या वापस जाने के लिए menu लिखें।',
@@ -171,7 +171,7 @@ function buildUnifiedFlow({
       unavailable: 'यह सेवा अभी उपलब्ध नहीं है। कृपया बाद में प्रयास करें या दूसरी सेवा चुनें।',
     },
     te: {
-      service: 'దయచేసి మీ సేవను ఎంచుకోండి.', order: 'ఆర్డర్ / బుకింగ్', ai: 'AI సేవలు', leads: 'FPO లీడ్ దిగుమతి',
+      service: 'దయచేసి మీ సేవను ఎంచుకోండి.', order: 'ఆర్డర్ / బుకింగ్', ai: 'AI సేవలు', leads: 'FPO / VLE అప్‌లోడ్',
       aiMenu: 'AI సేవను ఎంచుకోండి.', chat: 'చాట్ సహాయం', image: 'చిత్ర గుర్తింపు', back: 'ప్రధాన మెనూ',
       product: 'ఏ ఉత్పత్తి లేదా సేవ కావాలి? దాని పేరు పంపండి. తిరిగి రావడానికి menu పంపండి.',
       noProducts: 'ఉత్పత్తులు కనుగొనబడలేదు. మరో పేరు పంపండి లేదా menu పంపండి.',

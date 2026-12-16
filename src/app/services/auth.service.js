@@ -56,6 +56,7 @@ const contact_model_1 = __importDefault(require("../models/contact.model"));
 const utils_2 = require("../../utils");
 const XLSX = __importStar(require("xlsx"));
 const fpoLeadImportFormat_1 = require("./fpoLeadImportFormat");
+const { findDashboardUploader } = require('./dashboardUploader');
 class AuthService {
     constructor() {
         this.JWT_SECRET = process.env.JWT_SECRET || '1234';
@@ -341,7 +342,11 @@ class AuthService {
         const location = (0, utils_2.getRegistrationLocation)(data);
         // const fpo_info = await userModel.findByPhone(data.phone_number)
         const mappedFpoId = data.parent_user_id || data.details?.parent_user_id;
-        let createdById = data.fpo_id || null;
+        const vleId = options.vleUploaderId;
+        if (vleId && (normalizedRole !== 'farmer' || mappedFpoId || data.fpo_id)) {
+            throw new Error('VLE uploads can only create farmers.');
+        }
+        let createdById = vleId || data.fpo_id || null;
         // Older payloads may omit fpo_id or use the local FPO ID instead.
         if (mappedFpoId && (!createdById || createdById === mappedFpoId)) {
             const mappedFpo = await user_model_2.default.findById(mappedFpoId);
@@ -353,14 +358,19 @@ class AuthService {
         const registrationPhone = (0, utils_2.normalizeRegistrationPhoneNumber)(data.phone_number) || null;
         // Mapped Excel imports may create any supported role without a phone or email.
         const allowMissingContact = options.allowMissingPhone === true &&
-            fpoLeadImportFormat_1.FPO_LEAD_IMPORT_ROLES.includes(normalizedRole) && !!mappedFpoId && !!createdById;
+            fpoLeadImportFormat_1.FPO_LEAD_IMPORT_ROLES.includes(normalizedRole) && !!(mappedFpoId || vleId) && !!createdById;
         if (!registrationPhone && !data.email && !allowMissingContact) {
             throw new HTTP400Error_1.default({ message: 'Either email or phone is required' });
         }
+        if (options.newLeadOnly && registrationPhone && await user_model_2.default.findByPhone(registrationPhone)) {
+            throw new Error('This phone is already registered.');
+        }
+        const initialPassword = options.newLeadOnly ? crypto_1.default.randomBytes(24).toString('hex') : "123456";
         const payload = {
             farming_mode: "Agriculture",
             userType: normalizedRole,
-            created_by: "fpo",
+            created_by: vleId ? "micro-entrepreneur" : "fpo",
+            ...(options.newLeadOnly ? { creationSource: "whatsapp_excel" } : {}),
             createdById,
             role: normalizedRole,
             full_address: location.full_address,
@@ -404,9 +414,11 @@ class AuthService {
                 company.legal_name,
             mobile_number: registrationPhone,
             user_id: parent_user_id || null,
-            password: "123456",
+            password: initialPassword,
         };
         const krishivanResponse = await this.registerkrishivanUser(payload);
+        if (options.newLeadOnly && krishivanResponse?.alreadyRegistered)
+            throw new Error('This phone is already registered.');
         const krishivanUserId = krishivanResponse?.user_id ||
             krishivanResponse?.data?.user_id ||
             null;
@@ -422,7 +434,7 @@ class AuthService {
                 company.legal_name,
             email: data.email || null,
             phone: registrationPhone,
-            password: "123456",
+            password: initialPassword,
             role: normalizedRole,
             role_id: roleCode,
             native_language: data.native_language || null,
@@ -431,11 +443,13 @@ class AuthService {
             state: location.state,
             state_info: company.state_info || null,
             parent_user_id: data.parent_user_id,
+            ...(vleId ? { vle_user_id: vleId } : {}),
             // company_details: company,
             role_type: normalizedRole,
             user_id: krishivanUserId
         };
         if (user) {
+            if (options.newLeadOnly) throw new Error('This phone is already registered.');
             // Registration retries must preserve the existing password hash.
             const { password: _, ...updatePayload } = userPayload;
             const updatedUser = await user_model_2.default.update(user.id, updatePayload);
@@ -578,6 +592,7 @@ class AuthService {
             state: state || null,
             state_info: state_info || null,
             parent_user_id: parent_user_id || null,
+            ...(data.vle_user_id ? { vle_user_id: data.vle_user_id } : {}),
             user_id: user_id || null,
             status: "active",
         });
@@ -783,20 +798,19 @@ class AuthService {
         const normalisePhone = (value) => {
             return value.replace(/\D/g, '');
         };
-        // The WhatsApp webhook supplies message.from. Never take the parent FPO
-        // from a spreadsheet cell; all rows belong to the FPO who uploaded the file.
-        let uploadingFpo = null;
-        if (uploadingFpoPhone) {
-            uploadingFpo = await user_model_2.default.findByPhone(normalisePhone(uploadingFpoPhone));
+        // Only the WhatsApp worker supplies an authenticated dashboard owner.
+        // The legacy HTTP endpoint is restricted to local FPOs.
+        const uploader = checkpoint?.uploader || (uploadingFpoPhone &&
+            await user_model_2.default.findByPhone(normalisePhone(uploadingFpoPhone)));
+        const isVle = checkpoint?.uploader?.role === 'vle';
+        if (!uploader || (!isVle && uploader.role !== 'fpo') || uploader.deleted_at ||
+            (!checkpoint?.uploader && uploader.dashboard_linked) ||
+            (uploader.status && uploader.status !== 'active') ||
+            (uploader.company_id && uploader.company_id !== phoneNumber.company_id)) {
+            throw new HTTP400Error_1.default({ message: 'An active registered uploader is required.' });
         }
-        if (!uploadingFpo) {
-            throw new HTTP400Error_1.default({
-                message: 'Uploading FPO not found',
-            });
-        }
-        if (!uploadingFpo.user_id) {
+        if (!uploader.user_id)
             throw new HTTP400Error_1.default({ message: 'Uploading FPO is missing its Krishivan user_id' });
-        }
         const imported = [...(checkpoint?.imported || [])];
         const failed = [...(checkpoint?.failed || [])];
         const role_counts = {};
@@ -807,6 +821,8 @@ class AuthService {
             const rowNumber = index + 2;
             if (processedRows.has(rowNumber))
                 continue;
+            if (checkpoint?.shouldPause?.(processedRows.size, imported.length + failed.length))
+                break;
             try {
                 const phoneValue = getValue(row, 'Phone');
                 const leadPhone = phoneValue ? (0, utils_2.normalizeRegistrationPhoneNumber)(phoneValue) : null;
@@ -817,10 +833,14 @@ class AuthService {
                 if (!name) {
                     throw new Error('Name is required');
                 }
-                const roleValue = getValue(row, 'Role');
+                const roleValue = getValue(row, 'Role') || (isVle ? 'farmer' : '');
                 if (!roleValue)
                     throw new Error('Role is required');
                 const role = (0, utils_2.normalizeRole)(roleValue);
+                if (isVle && role !== 'farmer')
+                    throw new Error('VLE uploads can only create farmers. Set role to farmer.');
+                if (checkpoint?.uploader && leadPhone && leadPhone === (0, utils_2.normalizeRegistrationPhoneNumber)(uploadingFpoPhone))
+                    throw new Error('The uploader cannot add their own phone.');
                 if (!fpoLeadImportFormat_1.FPO_LEAD_IMPORT_ROLES.includes(role)) {
                     throw new Error(`Unsupported role: ${roleValue}. Use one of: ${fpoLeadImportFormat_1.FPO_LEAD_IMPORT_ROLES.join(', ')}`);
                 }
@@ -844,16 +864,20 @@ class AuthService {
                         district: location.district,
                         state: location.state,
                     },
-                    // Parent FPO Mapping
-                    fpo_id: uploadingFpo.user_id,
-                    parent_user_id: uploadingFpo.id,
-                    fpo_phone_number: uploadingFpo.phone,
-                    created_by: 'fpo_excel_import',
+                    ...(isVle ? {
+                        vle_user_id: uploader.user_id,
+                        created_by: 'vle_excel_import',
+                    } : {
+                        fpo_id: uploader.user_id,
+                        parent_user_id: uploader.id,
+                        fpo_phone_number: uploader.phone,
+                        created_by: 'fpo_excel_import',
+                    }),
                 });
-                const registeredUser = await this.registerUser(phoneNumber, sessionData, undefined, { allowMissingPhone: true });
-                // Ensure imported user has parent FPO
-                await user_model_2.default.update(registeredUser.id, {
-                    parent_user_id: uploadingFpo.id,
+                const registeredUser = await this.registerUser(phoneNumber, sessionData, undefined, {
+                    allowMissingPhone: true,
+                    newLeadOnly: !!checkpoint?.uploader,
+                    vleUploaderId: isVle ? uploader.user_id : undefined,
                 });
                 const storedSession = await storesSession_model_1.default.create({
                     user_id: phoneNumber.user_id,
@@ -939,7 +963,8 @@ class AuthService {
                 district: '',
             },
         ];
-        const worksheet = XLSX.utils.json_to_sheet(rows, { header: [...fpoLeadImportFormat_1.FPO_LEAD_IMPORT_COLUMNS] });
+        const examples = role === 'vle' ? rows.slice(0, 2).map(row => ({ ...row, role: 'farmer' })) : rows;
+        const worksheet = XLSX.utils.json_to_sheet(examples, { header: [...fpoLeadImportFormat_1.FPO_LEAD_IMPORT_COLUMNS] });
         worksheet['!cols'] = Object.keys(rows[0]).map((key) => ({ wch: Math.max(key.length + 2, 18) }));
         const workbook = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(workbook, worksheet, `${role.toUpperCase()} Leads`);
@@ -947,7 +972,10 @@ class AuthService {
     }
     async checkExistUser(phone_number) {
         const existUser = await user_model_2.default.findByPhone(phone_number);
-        return existUser;
+        if (existUser && !existUser.dashboard_linked) return existUser;
+        const uploader = await findDashboardUploader(phone_number);
+        // Registration gates only need an ID and role. Keep the dashboard profile private.
+        return uploader ? { id: uploader.id, role: uploader.role, deleted_at: null } : null;
     }
     async getProductVariants(category, catalog_id) {
         console.log("Category", category, catalog_id);

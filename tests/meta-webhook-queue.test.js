@@ -168,3 +168,15 @@ test('HTTP webhook responds with a retryable error when durable enqueue fails', 
   await controller.handleWebhook({ body: webhookPayload() }, response);
   assert.equal(responseStatus, 503);
 });
+
+test('WhatsApp uploads use a separate FIFO group per job and keep documents and senders off SQS', async () => {
+  const { exports: queue, commands } = queueRuntime();
+  for (const offset of [0, 0, 10]) await queue.enqueueLeadImport('job', offset);
+  const [a, b, c] = commands.map(command => command.Entries[0]);
+  assert.deepEqual(JSON.parse(a.MessageBody), { kind: 'whatsapp-lead-import', jobId: 'job' });
+  assert.equal(a.MessageGroupId, 'import-job');
+  assert.equal(a.MessageDeduplicationId, b.MessageDeduplicationId);
+  assert.notEqual(a.MessageDeduplicationId, c.MessageDeduplicationId);
+  await queue.enqueueMetaWebhook({ ...webhookPayload(), kind: 'whatsapp-lead-import', jobId: 'spoof' });
+  assert.equal(JSON.parse(commands.at(-1).Entries[0].MessageBody).kind, undefined);
+});

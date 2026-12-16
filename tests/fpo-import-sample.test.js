@@ -89,7 +89,7 @@ test('every FPO and VLE registration path sends welcome, upload prompt and Excel
     const { sender, events } = runtime();
     const role = ['19b0b848-0763-40b8-94f4-5e1360f40434',
       '20804977-a74d-4e8c-bd50-64d3b1064ee2', 'dd6c1d42-01f1-43fd-a630-4a9e3b89ec36'].includes(welcomeId) ? 'fpo' : 'vle';
-    const expectedPrompt = `Please Import excel file for onboarding ${role} leads`;
+    const expectedPrompt = role === 'vle' ? /^VLE farmer upload/ : /^FPO upload/;
     assert.equal(upload.data.attributes.message.text.body, 'Please Import excel file for onboarding {{lead_import_role}} leads');
     await sender.sendChatBotMessage('760184003848443', 'recipient', { messages: [
       { type: 'text', text: 'Your account has been created successfully.' },
@@ -97,7 +97,8 @@ test('every FPO and VLE registration path sends welcome, upload prompt and Excel
     ] });
     const sent = events.filter(e => e.kind === 'send');
     assert.deepEqual(sent.map(e => e.payload.type), ['text', 'text', 'document']);
-    assert.equal(sent[1].payload.text.body, expectedPrompt);
+    assert.match(sent[1].payload.text.body, expectedPrompt);
+    assert.match(sent[1].payload.text.body, /Confirm upload/);
     assert.equal(sent[2].payload.document.filename, `${role}_leads_import_sample.xlsx`);
     const workbook = XLSX.read(events.find(event => event.kind === 'upload').file.buffer, { type: 'buffer' });
     assert.equal(workbook.SheetNames[0], `${role.toUpperCase()} Leads`);
@@ -105,7 +106,7 @@ test('every FPO and VLE registration path sends welcome, upload prompt and Excel
   }
 });
 
-test('VLE prompts attach a VLE workbook with a VLE example and the shared import columns', async () => {
+test('VLE prompts attach a VLE workbook with only farmer examples and the shared import columns', async () => {
   for (const text of ['Please Import excel file for onboarding vle leads',
     { body: '  PLEASE IMPORT EXCEL\n FILE FOR ONBOARDING VLE LEADS.  ' }]) {
     const { sender, events } = runtime();
@@ -117,7 +118,8 @@ test('VLE prompts attach a VLE workbook with a VLE example and the shared import
     assert.deepEqual(workbook.SheetNames, ['VLE Leads']);
     const sheet = workbook.Sheets['VLE Leads'];
     assert.deepEqual(XLSX.utils.sheet_to_json(sheet, { header: 1 })[0], Array.from(fpoFormat.FPO_LEAD_IMPORT_COLUMNS));
-    assert(XLSX.utils.sheet_to_json(sheet).some(row => row.role === 'vle'));
+    const rows = XLSX.utils.sheet_to_json(sheet);
+    assert(rows.length > 0 && rows.every(row => row.role === 'farmer'));
     assert.equal(events.at(-1).data.content.document.filename, 'vle_leads_import_sample.xlsx');
   }
 });
