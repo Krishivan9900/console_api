@@ -28,6 +28,7 @@ ApiRoute.post('/internal/variant-images/:variantId', uploadVariantImage);
 const { requireMarketplaceAdmin } = require('../app/http/requireMarketplaceAdmin');
 const catalog = require('../app/http/controllers/catalog.controller').default;
 ApiRoute.post('/whatsapp/catalog/sync', requireMarketplaceAdmin, catalog.syncOrganizationVariants);
+ApiRoute.use('/whatsapp/chatflows', require('./chatflow.route'));
 
 // Public routes - no authentication
 ApiRoute.use('/auth', auth_route_1.default); // Login, register

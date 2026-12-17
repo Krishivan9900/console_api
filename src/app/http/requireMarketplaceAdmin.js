@@ -16,7 +16,7 @@ function isSuperAdmin(user) {
 
 async function requireMarketplaceAdmin(req, res, next) {
     const authorization = req.get('authorization');
-    const deny = () => res.status(401).json({ success: false, message: 'Sign in to Super Admin to sync products.' });
+    const deny = () => res.status(401).json({ success: false, message: 'Sign in to Super Admin to continue.' });
     if (!/^Bearer \S+$/i.test(authorization || '')) return deny();
     let data;
     try {
@@ -31,6 +31,7 @@ async function requireMarketplaceAdmin(req, res, next) {
     if (!isSuperAdmin(data.user)) {
         return res.status(403).json({ success: false, message: 'Super Admin access is required.' });
     }
+    req.marketplaceAdmin = data.user;
     return next();
 }
 

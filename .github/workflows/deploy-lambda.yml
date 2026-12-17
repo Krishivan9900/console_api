@@ -43,6 +43,7 @@ jobs:
           npm run test:fpo-import
           npm run test:product-search
           node --test tests/communications.test.js
+          node --test tests/chatflow-*.test.js
 
       # 5. Build application
       - name: Build application

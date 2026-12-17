@@ -284,3 +284,14 @@ test('conditions preserve the selected role and never fill a missing role with F
     assert.equal(response.variables.details.role, variables.role);
   }
 });
+
+
+test('media messages advance to the following step without waiting for an extra reply', async () => {
+    const { executeNode, updates } = runtime();
+    const media = { id: 'media', data: { key: '@whatsapp/send-media-message', attributes: {} } };
+    const text = { id: 'text', data: { key: '@whatsapp/send-text-message', attributes: {} } };
+    const result = await executeNode({ currentNode: media, session: { id: 's', variables: {} }, bot: { nodes: [media,text], edges: [{ source: 'media',target:'text' }] } });
+    assert.deepEqual(Array.from(result.messages, message => message.text), ['media','text']);
+    assert.equal(updates[0].current_node_id,'text');
+    assert.equal(updates.at(-1).active,false);
+});

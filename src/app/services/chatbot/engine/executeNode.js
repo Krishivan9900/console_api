@@ -453,7 +453,7 @@ const executeNode = async ({ bot, session, currentNode }) => {
     }
     // Text nodes, such as the welcome message, do not wait for user input.
     // Follow their outgoing edge immediately and persist the next node.
-    if (key !== "@whatsapp/send-text-message")
+    if (!["@whatsapp/send-text-message", "@whatsapp/send-media-message"].includes(key))
         return response;
     const edge = bot.edges.find((e) => e.source === currentNode.id);
     if (!edge) {
