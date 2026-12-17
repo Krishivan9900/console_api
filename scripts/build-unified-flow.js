@@ -1,6 +1,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { v5: uuid } = require('uuid');
+const { addKannadaRegistration, kannadaId, makeLanguageList, choices } = require('./add-kannada-language');
 
 const DEFAULT_API = 'https://nlnc7g62lm2rvsk7gm3gtjxug40yvclm.lambda-url.ap-south-1.on.aws';
 const DEFAULT_PHONE = require('../src/whatsappNumber');
@@ -13,7 +14,7 @@ function buildUnifiedFlow({
   catalogId = DEFAULT_CATALOG,
   registrationFlow = require('../customer-registration.fixed.json'),
 } = {}) {
-  const flow = JSON.parse(JSON.stringify(registrationFlow));
+  const flow = addKannadaRegistration(registrationFlow);
   const api = apiBaseUrl.replace(/\/+$/, '');
   flow.name = 'Krishivan registration and services';
   flow.phoneNumberIds = [phoneNumberId];
@@ -22,7 +23,7 @@ function buildUnifiedFlow({
     const nodeId = id(name);
     flow.nodes.push({
       id: nodeId, type: 'action', position: { x: 6400 + (flow.nodes.length % 5) * 500, y: Math.floor(flow.nodes.length / 5) * 300 },
-      data: { key, title, type: 'action', nextHandle: !key.startsWith('@condition/'), attributes },
+      data: { key, title, type: 'action', ...(name.includes('/kn/') || name.endsWith('/kn') ? { locale: 'kn' } : {}), nextHandle: !key.startsWith('@condition/'), attributes },
     });
     return nodeId;
   };
@@ -72,7 +73,7 @@ function buildUnifiedFlow({
   ];
   const registrationLanguage = node('3f7e0e2e-1ff7-4f43-8508-54747fbecb5d');
   registrationLanguage.data.attributes.variable = 'native_language';
-  registrationLanguage.data.attributes.message.interactive.action.buttons[2].reply.title = 'తెలుగు';
+  choices(registrationLanguage).find(row => row.title === 'తెలుగు' || row.title === 'తెలుగులో').title = 'తెలుగు';
 
   // FPO verifies GST; VLE collects name, optional email, location and optional photo.
   for (const menu of flow.nodes.filter(n => n.data.attributes?.variable === 'role')) {
@@ -105,7 +106,7 @@ function buildUnifiedFlow({
     const attrs = question.data.attributes;
     const prompt = attrs.message.text.body;
     const title = /[\u0900-\u097f]/.test(prompt) ? 'छोड़ें'
-      : /[\u0c00-\u0c7f]/.test(prompt) ? 'దాటవేయి' : 'Skip';
+      : /[\u0c00-\u0c7f]/.test(prompt) ? 'దాటవేయి' : /[\u0c80-\u0cff]/.test(prompt) ? 'ಬಿಟ್ಟುಬಿಡಿ' : 'Skip';
     attrs.skipButton = { id: `registration/${question.id}/skip`, title };
     const next = flow.edges.find(e => e.source === question.id && e.sourceHandle === 'default');
     const skip = edge(question.id, next.target, attrs.skipButton.id);
@@ -131,7 +132,8 @@ function buildUnifiedFlow({
 
   const languageMenu = buttons('service-language', 'Choose service language',
     'Welcome to Krishivan. Please select your preferred language.',
-    [['en', 'English'], ['hi', 'हिंदी'], ['te', 'తెలుగు']], 'native_language');
+    [['en', 'English'], ['hi', 'हिंदी'], ['te', 'తెలుగు'], ['kn', 'ಕನ್ನಡ']], 'native_language');
+  makeLanguageList(node(languageMenu.nodeId), choices(node(languageMenu.nodeId)));
   const registrationStart = registrationLanguage.id;
   const lookupFailure = '1a7e3ca8-74e0-408a-9164-4e490ea3cb50';
   const registeredConditions = () => [
@@ -144,12 +146,15 @@ function buildUnifiedFlow({
   ]);
   edge(missing, registrationStart, undefined, true);
   edge(missing, lookupFailure, undefined, false);
+  const missingKn = condition('service-user-missing/kn', 'Service user confirmed missing (kn)', [equals('http_status', 200), equals('http_response.success', false), equals('http_response.message', 'User not found')]);
+  edge(missingKn, kannadaId('c1e2d5fc-97c6-4589-a477-03642c3e7c32'), undefined, true);
+  edge(missingKn, kannadaId(lookupFailure), undefined, false);
   const gate = (name, destination) => {
     const lookup = http(`${name}/lookup`, 'Check registration before service', '/v1/auth/check-user', { session_data: '{{phone_number}}' });
     const exists = condition(`${name}/exists`, 'Registered for this service?', registeredConditions());
     edge(lookup, exists);
     edge(exists, destination, undefined, true);
-    edge(exists, missing, undefined, false);
+    edge(exists, name.includes('/kn') ? missingKn : missing, undefined, false);
     return lookup;
   };
 
@@ -178,6 +183,14 @@ function buildUnifiedFlow({
       problem: 'దయచేసి మీ సమస్యను వివరంగా పంపండి.', photo: 'చిత్ర గుర్తింపు కోసం ఫోటోను అప్లోడ్ చేయండి.',
       unavailable: 'ఈ సేవ ప్రస్తుతం అందుబాటులో లేదు. తరువాత ప్రయత్నించండి లేదా మరొక సేవను ఎంచుకోండి.',
     },
+  };
+  translations.kn = {
+    service: 'ದಯವಿಟ್ಟು ಕೃಷಿವನ್ ಸೇವೆಯನ್ನು ಆಯ್ಕೆಮಾಡಿ.', order: 'ಆರ್ಡರ್ / ಬುಕಿಂಗ್', ai: 'AI ಸೇವೆಗಳು', leads: 'FPO ಸಂಪರ್ಕ ಆಮದು',
+    aiMenu: 'ದಯವಿಟ್ಟು AI ಸೇವೆಯನ್ನು ಆಯ್ಕೆಮಾಡಿ.', chat: 'ಚಾಟ್ ಸಹಾಯ', image: 'ಚಿತ್ರ ಗುರುತಿಸುವಿಕೆ', back: 'ಮುಖ್ಯ ಮೆನು',
+    product: 'ನೀವು ಯಾವ ಉತ್ಪನ್ನ ಅಥವಾ ಸೇವೆಯನ್ನು ಬುಕ್ ಮಾಡಲು ಬಯಸುತ್ತೀರಿ? ಅದರ ಹೆಸರನ್ನು ನಮೂದಿಸಿ. ಹಿಂದಿರುಗಲು menu ಎಂದು ಕಳುಹಿಸಿ.',
+    noProducts: 'ಹೊಂದುವ ಉತ್ಪನ್ನಗಳು ಸಿಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಬೇರೊಂದು ಉತ್ಪನ್ನದ ಹೆಸರನ್ನು ನಮೂದಿಸಿ ಅಥವಾ ಹಿಂದಿರುಗಲು menu ಎಂದು ಕಳುಹಿಸಿ.',
+    problem: 'ನಿಮಗೆ ಸಹಾಯ ಮಾಡಲು ದಯವಿಟ್ಟು ನಿಮ್ಮ ಸಮಸ್ಯೆಯನ್ನು ವಿವರವಾಗಿ ತಿಳಿಸಿ.', photo: 'ಚಿತ್ರ ಗುರುತಿಸುವಿಕೆಗಾಗಿ ದಯವಿಟ್ಟು ಫೋಟೋವನ್ನು ಅಪ್‌ಲೋಡ್ ಮಾಡಿ.',
+    unavailable: 'ಈ ಸೇವೆ ಸದ್ಯಕ್ಕೆ ಲಭ್ಯವಿಲ್ಲ. ದಯವಿಟ್ಟು ಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ ಅಥವಾ ಬೇರೆ ಸೇವೆಯನ್ನು ಆಯ್ಕೆಮಾಡಿ.',
   };
   const serviceMenus = {};
   const importPrompts = {};
@@ -240,7 +253,8 @@ function buildUnifiedFlow({
         'Please Import excel file for onboarding {{lead_import_role}} leads', 'excel_file', 'document');
     const promptNode = node(importPrompt);
     promptNode.data.title = `Farmer upload (${language})`;
-    promptNode.data.attributes.message.text.body = 'Please Import excel file for onboarding {{lead_import_role}} leads';
+    promptNode.data.attributes.message.text.body = language === 'kn' ? '{{lead_import_role}} ಸಂಪರ್ಕಗಳನ್ನು ಸೇರಿಸಲು ದಯವಿಟ್ಟು ಪೂರ್ಣಗೊಳಿಸಿದ Excel ಕಡತವನ್ನು ಅಪ್‌ಲೋಡ್ ಮಾಡಿ.' : 'Please Import excel file for onboarding {{lead_import_role}} leads';
+    if (language === 'kn') promptNode.data.attributes.leadImportTemplate = true;
     promptNode.data.attributes.resumeOnFpoImport = true;
     importPrompts[language] = importPrompt;
     menu.connect('import', gate(`import/${language}`, importPrompt));
@@ -260,11 +274,13 @@ function buildUnifiedFlow({
   edge(telugu, serviceMenus.en, undefined, false);
   const fpoWelcomeLanguages = {
     '19b0b848-0763-40b8-94f4-5e1360f40434': 'en',
+    [kannadaId('19b0b848-0763-40b8-94f4-5e1360f40434')]: 'kn',
     '20804977-a74d-4e8c-bd50-64d3b1064ee2': 'hi',
     'dd6c1d42-01f1-43fd-a630-4a9e3b89ec36': 'te',
   };
   const regularWelcomeLanguages = {
     'fee66286-c634-40af-8625-b88d3a7dc5b3': 'en',
+    [kannadaId('fee66286-c634-40af-8625-b88d3a7dc5b3')]: 'kn',
     'c49d7141-f97c-4926-bdb6-5c6c0ecc294f': 'hi',
     '8f9e27b2-83d3-42ff-9f05-c84921ec42de': 'te',
   };
@@ -280,7 +296,7 @@ function buildUnifiedFlow({
         ], 'or');
         redirect(n.id, vle);
         edge(vle, importPrompts[language], undefined, true);
-        edge(vle, hindi, undefined, false);
+        edge(vle, language === 'kn' ? serviceMenus.kn : hindi, undefined, false);
       }
     }
   }
@@ -294,6 +310,9 @@ function buildUnifiedFlow({
     '256f6b68-07bd-49cb-9b59-32bbbf27b184', '407175f3-0765-44e4-b039-9c29367ec369']) {
     node(nodeId).data.attributes.conditions = registeredConditions();
   }
+
+  redirect(kannadaId('5a0f6f4c-3d00-4f3b-977e-e2557926fa52'), serviceMenus.kn);
+  node(kannadaId('407175f3-0765-44e4-b039-9c29367ec369')).data.attributes.conditions = registeredConditions();
 
   // Remove obsolete, unreachable nodes.
   const reachable = new Set([trigger.id]);

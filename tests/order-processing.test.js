@@ -23,7 +23,7 @@ function runtime(options = {}) {
     return { data: options.apiResponse ?? { success: true, orderId: 'registered-order' } };
   } };
   const chatSessionModel = {
-    findActiveByPhoneNumberId: async (...args) => { calls.sessions.push(args); return { id: 'current-session' }; },
+    findActiveByPhoneNumberId: async (...args) => { calls.sessions.push(args); return { id: 'current-session', variables: options.variables }; },
     update: async (...args) => { calls.updates.push(args); },
   };
   const service = vm.runInNewContext(ts.transpileModule(sourceText, { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText, {
@@ -33,6 +33,7 @@ function runtime(options = {}) {
     productVariant_model_1: { default: productVariantModel },
     axios_1: { default: axios },
     chatSession_model_1: { default: chatSessionModel },
+    i18n_1: require('../src/app/services/chatbot/i18n'),
   });
   service.sendChatBotMessage = async (...args) => { calls.replies.push(args); return {}; };
   service.sendMessage = async data => { calls.confirmations.push(data); return {}; };
@@ -169,4 +170,20 @@ test('WhatsApp orders carry the original marketplace product, variant, size and 
   assert.equal(cart[0].variant_id, 'source');
   assert.equal(cart[0].sizeColor, '10 x 20');
   assert.equal(calls.orders[0].payload.total_price, 599);
+});
+
+test('Kannada order confirmations translate labels and retain product, quantity, price and order ID', async () => {
+  const { service, calls } = runtime({ customer, fpo, variables: { native_language: 'ಕನ್ನಡ' } });
+  await service.productOrderProcessor(orderData());
+  const text = calls.confirmations[0].text.body;
+  for (const expected of ['ಆರ್ಡರ್ ವಿವರಗಳು', '*ಒಟ್ಟು:* ₹8000', 'ಆರ್ಡರ್ ಸಂಖ್ಯೆ: registered-order', 'Tarpaulin x2 - ₹4000']) assert(text.includes(expected));
+  assert(!text.includes('Order Summary'));
+});
+
+test('Kannada customers get localized order rejection instructions', async () => {
+  const { service, calls } = runtime({ customer: { ...customer, parent_user_id: null }, variables: { native_language: 'kn' } });
+  const result = await service.productOrderProcessor(orderData());
+  assert.equal(result.reason, 'FPO_NOT_MAPPED');
+  assert.match(calls.replies[0][2].text, /FPO ಸಂಖ್ಯೆಗೆ ಜೋಡಿಸಲಾಗಿಲ್ಲ/);
+  assert.equal(calls.orders.length, 0);
 });

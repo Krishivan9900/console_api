@@ -59,6 +59,7 @@ function runtime({ registered = true, override, bot = flow, dashboardRole } = {}
     '@surefy/console/services/meta.service': { PRODUCT_LIST_MAX_ITEMS: 28,
       getAllCatalogProducts: async () => { throw new Error('Booking should reuse the ranked API response'); } },
     '../../productSearch.logic': productSearchLogic,
+    '../i18n': require('../src/app/services/chatbot/i18n'),
   });
   const source = ts.createSourceFile('utils.js', fs.readFileSync(path.join(__dirname, '../src/utils.js'), 'utf8'), ts.ScriptTarget.Latest, true);
   const names = ['safeJSON', 'normalizeRole', 'normalizeLanguage', 'getRegistrationLocation', 'getRegistrationEmail', 'normalizeRegistrationData', 'replaceVariables', 'getNestedValue', 'replaceBodyVariables', 'buildWelcomeMessage', 'buildResponse'];
@@ -71,6 +72,7 @@ function runtime({ registered = true, override, bot = flow, dashboardRole } = {}
     catalogService: { getProductVariants: async (...args) => { catalogLookups.push(args); return { success: true, data: ['retailer-1'] }; } },
   });
   const uploadMenu = loadModule('src/app/services/chatbot/uploadMenu.js', {
+    './i18n': require('../src/app/services/chatbot/i18n'),
     '../dashboardUploader': { findDashboardUploader: async phone => {
       assert.equal(phone, '919372597458');
       const role = typeof dashboardRole === 'function' ? dashboardRole() : dashboardRole;
@@ -109,6 +111,7 @@ function runtime({ registered = true, override, bot = flow, dashboardRole } = {}
     '@surefy/console/app/models/contactTag.model': {}, '@surefy/console/app/models/contact.model': {},
     '@surefy/console/app/models/contactTagRelation.model': {}, '@surefy/console/app/models/column.model': {},
     './condition.logic': logic,
+    '../i18n': require('../src/app/services/chatbot/i18n'),
     './productSearch': { executeProductMessageNode },
   });
   const { menuFlow } = loadModule('src/app/services/chatbot/flows/menu.flow.js', {
@@ -116,6 +119,7 @@ function runtime({ registered = true, override, bot = flow, dashboardRole } = {}
     '@surefy/console/services/chatbot/engine/executeNode': { executeNode },
     '@surefy/console/utils': { downloadImage: async id => { downloads.push(id); return { firebaseUrl: 'https://example.test/upload.jpg' }; } },
     '../trigger.logic': require('../src/app/services/chatbot/trigger.logic'),
+    '../i18n': require('../src/app/services/chatbot/i18n'),
   });
   const { resumeAfterFpoLeadImport } = loadModule('src/app/services/chatbot/fpoImport.flow.js', {
     '../../models/chatSession.model': model,
@@ -151,7 +155,7 @@ function runtime({ registered = true, override, bot = flow, dashboardRole } = {}
   const reply = (value, button, media) => menuFlow({
     bot, session, incomingId: button?.id, incomingText: value.trim().toLowerCase(),
     message: media || (button
-      ? { from: session.variables.phone_number, type: 'interactive', interactive: { button_reply: button } }
+      ? { from: session.variables.phone_number, type: 'interactive', interactive: { [current()?.data.key === '@whatsapp/send-list-message' ? 'list_reply' : 'button_reply']: button } }
       : { from: session.variables.phone_number, type: 'text', text: { body: value } }),
   });
   return {
@@ -190,10 +194,12 @@ function runtime({ registered = true, override, bot = flow, dashboardRole } = {}
   };
 }
 
+const importPrompt = (language, role) => language === 'kn' ? `${role} ಸಂಪರ್ಕಗಳನ್ನು ಸೇರಿಸಲು ದಯವಿಟ್ಟು ಪೂರ್ಣಗೊಳಿಸಿದ Excel ಕಡತವನ್ನು ಅಪ್‌ಲೋಡ್ ಮಾಡಿ.` : `Please Import excel file for onboarding ${role} leads`;
+
 const messages = response => response?.messages ? response.messages.flatMap(messages) : [response];
 
 test('actual incoming Order / Booking and AI services button messages advance without greeting or language restart', async () => {
-  for (const language of ['en', 'hi', 'te']) {
+  for (const language of ['en', 'hi', 'te', 'kn']) {
     for (const option of ['booking', 'ai']) {
       const rt = runtime();
       await rt.start(); await rt.click(language);
@@ -263,7 +269,7 @@ test('stored flow is reproducible, uses one number, and has complete branch and 
 });
 
 test('registered users skip registration and reach every language service menu', async () => {
-  for (const language of ['en', 'hi', 'te']) {
+  for (const language of ['en', 'hi', 'te', 'kn']) {
     const rt = runtime();
     await rt.start();
     assert.equal(rt.current().data.title, 'Choose service language');
@@ -276,7 +282,7 @@ test('registered users skip registration and reach every language service menu',
 });
 
 test('all nine roles register once in each language; FPO and VLE complete Excel onboarding before services', async () => {
-  for (const [languageIndex, language] of [[0, 'hi'], [1, 'en'], [2, 'te']]) {
+  for (const [languageIndex, language] of [[0, 'hi'], [1, 'en'], [2, 'te'], [3, 'kn']]) {
     for (let roleIndex = 0; roleIndex < 9; roleIndex++) {
       const gstRole = roleIndex === 4;
       const onboardingRole = roleIndex === 4 || roleIndex === 5;
@@ -301,7 +307,8 @@ test('all nine roles register once in each language; FPO and VLE complete Excel 
       }
       if (onboardingRole) {
         assert.equal(rt.current().data.attributes.variable, 'excel_file');
-        assert.equal(messages(response).at(-1).text, `Please Import excel file for onboarding ${gstRole ? 'fpo' : 'vle'} leads`);
+        assert.equal(messages(response).at(-1).text, importPrompt(language, gstRole ? 'fpo' : 'vle'));
+        if (language === 'kn') assert.equal(messages(response).at(-1).leadImportTemplateRole, gstRole ? 'fpo' : 'vle');
         assert(!messages(response).some(m => m?.type === 'interactive'));
         if (gstRole) assert.equal(rt.session.variables.email, undefined);
         await rt.completeImport();
@@ -310,7 +317,7 @@ test('all nine roles register once in each language; FPO and VLE complete Excel 
       const saves = rt.requests.filter(r => r.url.endsWith('/stored-chat-session'));
       assert.equal(saves.length, 1);
       assert.equal(saves[0].data.session_data.email, gstRole ? undefined : 'customer@example.test');
-      assert.equal(saves[0].data.session_data.native_language, { hi: 'hindi', en: 'english', te: 'telugu' }[language]);
+      assert.equal(saves[0].data.session_data.native_language, { hi: 'hindi', en: 'english', te: 'telugu', kn: 'kannada' }[language]);
       assert.equal(saves[0].data.session_data.role, ['farmer', 'trader', 'agricultural_transport_service', 'micro_entrepreneur',
         'fpo', 'vle', 'agricultural_machinery_service_provider', 'agricultural_input_supplier', 'livestock_farmer'][roleIndex]);
       if (roleIndex === 5) {
@@ -318,7 +325,7 @@ test('all nine roles register once in each language; FPO and VLE complete Excel 
         assert.equal(rt.requests.filter(request => request.url.endsWith('/verify-gstin')).length, 0);
         assert.equal(saves[0].data.session_data.gstin, undefined);
       }
-      const confirmation = { en: 'created successfully', hi: 'आपका खाता सफलतापूर्वक बन गया है', te: 'మీ ఖాతా విజయవంతంగా సృష్టించబడింది' }[language];
+      const confirmation = { en: 'created successfully', hi: 'आपका खाता सफलतापूर्वक बन गया है', te: 'మీ ఖాతా విజయవంతంగా సృష్టించబడింది', kn: 'ನಿಮ್ಮ ಖಾತೆಯನ್ನು ಯಶಸ್ವಿಯಾಗಿ ರಚಿಸಲಾಗಿದೆ' }[language];
       assert(messages(response).some(m => m?.text?.includes(confirmation)));
       assert.equal(rt.session.active, true);
     }
@@ -326,14 +333,14 @@ test('all nine roles register once in each language; FPO and VLE complete Excel 
 });
 
 test('all other roles can skip email and photo in every language and register before receiving the welcome', async () => {
-  for (const [languageIndex, language] of [[0, 'hi'], [1, 'en'], [2, 'te']]) {
+  for (const [languageIndex, language] of [[0, 'hi'], [1, 'en'], [2, 'te'], [3, 'kn']]) {
     for (const roleIndex of [0, 1, 2, 3, 6, 7, 8]) {
       const rt = runtime({ registered: false });
       await rt.start(); await rt.click(languageIndex); await rt.click(roleIndex);
       const emailQuestion = await rt.answer('Test Customer');
       assert.equal(rt.current().data.attributes.variable, 'email');
       assert.equal(emailQuestion.interactive.type, 'button');
-      assert.equal(emailQuestion.interactive.action.buttons[0].reply.title, { en: 'Skip', hi: 'छोड़ें', te: 'దాటవేయి' }[language]);
+      assert.equal(emailQuestion.interactive.action.buttons[0].reply.title, { en: 'Skip', hi: 'छोड़ें', te: 'దాటవేయి', kn: 'ಬಿಟ್ಟುಬಿಡಿ' }[language]);
       await rt.skip();
       assert.equal(rt.current().data.attributes.variable, 'location');
       const photoQuestion = await rt.location();
@@ -361,7 +368,7 @@ test('all other roles can skip email and photo in every language and register be
 });
 
 test('email and photo can each be supplied or skipped independently', async () => {
-  for (const [languageIndex, language] of [[0, 'hi'], [1, 'en'], [2, 'te']]) {
+  for (const [languageIndex, language] of [[0, 'hi'], [1, 'en'], [2, 'te'], [3, 'kn']]) {
     for (const skipEmail of [true, false]) {
       const rt = runtime({ registered: false });
       await rt.start(); await rt.click(languageIndex); await rt.click(0); await rt.answer('Test Customer');
@@ -415,7 +422,7 @@ test('skipping the photo never sends a welcome when registration fails', async (
 });
 
 test('VLE collects name and location with optional email and photo, then sends the upload prompt in every language', async () => {
-  for (const [languageIndex, language] of [[0, 'hi'], [1, 'en'], [2, 'te']]) {
+  for (const [languageIndex, language] of [[0, 'hi'], [1, 'en'], [2, 'te'], [3, 'kn']]) {
     for (const skipEmail of [true, false]) {
       for (const skipPhoto of [true, false]) {
         const rt = runtime({ registered: false });
@@ -426,7 +433,7 @@ test('VLE collects name and location with optional email and photo, then sends t
         assert.equal(rt.current().data.attributes.variable, 'name');
         const email = await rt.answer('VLE Member');
         assert.equal(rt.current().data.attributes.variable, 'email');
-        assert.equal(email.interactive.action.buttons[0].reply.title, { en: 'Skip', hi: 'छोड़ें', te: 'దాటవేయి' }[language]);
+        assert.equal(email.interactive.action.buttons[0].reply.title, { en: 'Skip', hi: 'छोड़ें', te: 'దాటవేయి', kn: 'ಬಿಟ್ಟುಬಿಡಿ' }[language]);
         if (skipEmail) await rt.skip();
         else await rt.answer('vle@example.test');
         assert.equal(rt.current().data.attributes.variable, 'location');
@@ -447,7 +454,7 @@ test('VLE collects name and location with optional email and photo, then sends t
         assert.equal(saves[0].data.session_data.gstin, undefined);
         assert.equal(rt.requests.filter(request => request.url.endsWith('/verify-gstin')).length, 0);
         assert.equal(rt.current().data.attributes.variable, 'excel_file');
-        assert.equal(messages(result).at(-1).text, 'Please Import excel file for onboarding vle leads');
+        assert.equal(messages(result).at(-1).text, importPrompt(language, 'vle'));
         assert(messages(result)[0].text.includes('VLE'));
         assert(messages(result)[0].text.includes(', VLE!*'));
         assert(messages(result)[0].text.includes('vle member'));
@@ -472,7 +479,7 @@ test('VLE photo Skip shows a registration error without a welcome or sample prom
 });
 
 test('FPO retries invalid GST in every language and registers once with corrected GST', async () => {
-  for (const [languageIndex, language] of [[0, 'hi'], [1, 'en'], [2, 'te']]) {
+  for (const [languageIndex, language] of [[0, 'hi'], [1, 'en'], [2, 'te'], [3, 'kn']]) {
     for (const roleIndex of [4]) {
       let gstChecks = 0;
       const rt = runtime({ registered: false, override: r => {
@@ -482,7 +489,7 @@ test('FPO retries invalid GST in every language and registers once with correcte
       } });
       await rt.start(); await rt.click(languageIndex); await rt.click(roleIndex);
       const invalid = await rt.answer('INVALID');
-      assert.match(invalid.text, /GSTIN is invalid/);
+      assert.match(invalid.text, language === 'kn' ? /GST ಸಂಖ್ಯೆಯನ್ನು/ : /GSTIN is invalid/);
       assert.equal(rt.current().data.attributes.variable, 'gstin');
       assert(!rt.requests.some(r => r.url.endsWith('/stored-chat-session')));
       await rt.answer('36AAICK0914G1ZQ');
@@ -508,7 +515,7 @@ test('failed registration in the combined flow never sends a welcome or opens se
 });
 
 test('FPO GST email reaches the Render request and localized welcome in every language', async () => {
-  for (const languageIndex of [0, 1, 2]) {
+  for (const languageIndex of [0, 1, 2, 3]) {
     for (const topLevelEmail of [false, true]) {
       const rt = runtime({ registered: false, override: request => request.url.endsWith('/verify-gstin') ? {
         status: 201, data: { success: true, data: {
@@ -554,7 +561,7 @@ test('a stale booking button rechecks the database before allowing service acces
 });
 
 test('booking searches the existing catalog and waits for the native WhatsApp cart in each language', async () => {
-  for (const language of ['en', 'hi', 'te']) {
+  for (const language of ['en', 'hi', 'te', 'kn']) {
     const rt = runtime();
     await rt.start(); await rt.click(language); await rt.click('booking');
     assert.equal(rt.current().data.attributes.variable, 'product_name');
@@ -571,12 +578,12 @@ test('booking searches the existing catalog and waits for the native WhatsApp ca
 });
 
 test('GSM booking offers matching names and related tarps in all languages without unrelated products', async () => {
-  for (const language of ['en', 'hi', 'te']) {
+  for (const language of ['en', 'hi', 'te', 'kn']) {
     const rt = runtime();
     await rt.start(); await rt.click(language); await rt.click('booking');
     const response = await rt.answer('GSM');
     const sections = response.interactive.action.sections;
-    assert.deepEqual(Array.from(sections, section => section.title), ['Matching products', 'Related recommendations']);
+    assert.deepEqual(Array.from(sections, section => section.title), language === 'kn' ? ['ಹೊಂದುವ ಉತ್ಪನ್ನಗಳು', 'ಸಂಬಂಧಿತ ಸಲಹೆಗಳು'] : ['Matching products', 'Related recommendations']);
     const ids = Array.from(sections.flatMap(section => section.product_items), item => item.product_retailer_id);
     assert.deepEqual(ids, ['retailer-1', 'related-tarp']);
     assert(ids.length < 30);
@@ -599,11 +606,11 @@ test('booking treats common tarpaulin misspellings as related product searches',
 });
 
 test('an arbitrary first message opens the real flow and subsequent product answers do not restart it', async () => {
-  for (const text of ['Good morning', 'నమస్కారం', 'नमस्ते']) {
+  for (const text of ['Good morning', 'నమస్కారం', 'नमस्ते', 'ನಮಸ್ಕಾರ']) {
     const rt = runtime();
     rt.session.active = false;
     const response = await rt.receive({ type: 'text', text: { body: text } });
-    assert.equal(messages(response).filter(message => message?.interactive?.type === 'button').length, 1);
+    assert.equal(messages(response).filter(message => message?.interactive?.type === 'list').length, 1);
     assert.equal(rt.restarts(), 1);
     await rt.click('en');
     await rt.click('booking');
@@ -630,13 +637,14 @@ test('no product matches wait for another name; catalog outages return to servic
 });
 
 test('AI chat and image requests send the answer or uploaded image without re-registering customers', async () => {
-  for (const language of ['en', 'hi', 'te']) {
+  for (const language of ['en', 'hi', 'te', 'kn']) {
     for (const kind of ['chat', 'image']) {
       const rt = runtime();
       await rt.start(); await rt.click(language); await rt.click('ai'); await rt.click(kind);
       const result = kind === 'chat' ? await rt.answer('Please help with my crop') : await rt.image();
       const request = rt.requests.at(-1);
       assert.equal(request.url, `https://nlnc7g62lm2rvsk7gm3gtjxug40yvclm.lambda-url.ap-south-1.on.aws/api/ai/${kind === 'chat' ? 'chat' : 'image-detection'}`);
+      if (language === 'kn') assert.equal(request.data.data.native_language, 'kannada');
       assert.equal(request.data.data[kind === 'chat' ? 'chat' : 'image_url'], kind === 'chat' ? 'please help with my crop' : 'https://example.test/upload.jpg');
       assert(messages(result).some(m => m?.text === 'Example AI answer'));
       assert.equal(rt.current().data.title, `Services (${language})`);
@@ -658,11 +666,11 @@ test('missing AI routes show unavailable and return to the menu without claiming
 
 test('each dashboard role gets one matching upload button and sample prompt in each language', async () => {
   const labels = {
-    vle: { en: 'VLE farmer upload', hi: 'VLE किसान अपलोड', te: 'VLE రైతు అప్‌లోడ్' },
-    fpo: { en: 'FPO upload', hi: 'FPO अपलोड', te: 'FPO అప్‌లోడ్' },
+    vle: { en: 'VLE farmer upload', hi: 'VLE किसान अपलोड', te: 'VLE రైతు అప్‌లోడ్', kn: 'VLE ರೈತರ ಅಪ್‌ಲೋಡ್' },
+    fpo: { en: 'FPO upload', hi: 'FPO अपलोड', te: 'FPO అప్‌లోడ్', kn: 'FPO ಅಪ್‌ಲೋಡ್' },
   };
   for (const role of ['vle', 'fpo']) {
-    for (const language of ['en', 'hi', 'te']) {
+    for (const language of ['en', 'hi', 'te', 'kn']) {
       const stale = role === 'vle' ? 'fpo' : 'vle';
       const rt = runtime({ dashboardRole: role, override: request => request.url.endsWith('/check-user') ? {
         status: 200, data: { success: true, data: { id: 'old-login', role: stale, deleted_at: null } },
@@ -679,7 +687,8 @@ test('each dashboard role gets one matching upload button and sample prompt in e
       assert(button.title.length <= 20);
       assert(!JSON.stringify(menu).includes(stale.toUpperCase()));
       const prompt = await rt.receive({ type: 'interactive', interactive: { button_reply: button } });
-      assert.equal(prompt.text, 'Please Import excel file for onboarding ' + role + ' leads');
+      assert.equal(prompt.text, language === 'kn' ? importPrompt('kn', role.toUpperCase()) : 'Please Import excel file for onboarding ' + role + ' leads');
+      if (language === 'kn') assert.equal(prompt.leadImportTemplateRole, role);
       assert(rt.requests.every(request => request.url.endsWith('/check-user')));
     }
   }
@@ -782,4 +791,76 @@ test('Skip buttons still register successfully after saved node IDs are remapped
   assert.equal(save.data.session_data.photo, null);
   assert.equal(rt.current().data.title, 'Services (en)');
   assert.equal(rt.restarts(), 0);
+});
+
+test('Kannada extension preserves every saved node, edge and trigger outside the two language menus', () => {
+  const saved = require('../krishivan-vle.flow.json');
+  const { addKannadaToSavedFlow } = require('../scripts/add-kannada-to-saved-flow');
+  const updated = addKannadaToSavedFlow(saved);
+  assert.deepEqual(addKannadaToSavedFlow(updated), updated);
+  assert.equal(updated.nodes.length, saved.nodes.length + 50);
+  for (const node of saved.nodes) {
+    const next = updated.nodes.find(candidate => candidate.id === node.id);
+    if (node.data.attributes?.variable !== 'native_language') assert.deepEqual(next, node);
+    else {
+      assert.equal(next.data.key, '@whatsapp/send-list-message');
+      const previousOptions = node.data.attributes.message.interactive.action.buttons.map(button => button.reply);
+      const rows = next.data.attributes.message.interactive.action.sections[0].rows;
+      assert.deepEqual(rows.slice(0, 3).map(({id, title}) => ({id, title})), previousOptions);
+      assert.equal(rows[3].title, 'ಕನ್ನಡ');
+    }
+  }
+  for (const edge of saved.edges) assert.deepEqual(updated.edges.find(candidate => candidate.id === edge.id), edge);
+  assert.deepEqual(updated.phoneNumberIds, saved.phoneNumberIds);
+});
+
+test('Kannada saved-flow extension uses the exported API and leaves the source export unchanged', () => {
+  const saved = structuredClone(require('../krishivan-vle.flow.json'));
+  for (const node of saved.nodes) if (node.data.attributes?.url) {
+    node.data.attributes.url = node.data.attributes.url.replace('https://nlnc7g62lm2rvsk7gm3gtjxug40yvclm.lambda-url.ap-south-1.on.aws', 'https://api.example.test');
+  }
+  const before = structuredClone(saved);
+  const { addKannadaToSavedFlow } = require('../scripts/add-kannada-to-saved-flow');
+  const updated = addKannadaToSavedFlow(saved);
+  const urls = updated.nodes.filter(node => node.data.locale === 'kn').map(node => node.data.attributes.url).filter(Boolean);
+  assert(urls.some(url => url === 'https://api.example.test/v1/auth/stored-chat-session'));
+  assert(!urls.some(url => url.includes('onrender.com')));
+  assert.deepEqual(saved, before);
+});
+
+test('Kannada works in the saved bot for returning users and newly registered FPO and VLE users', async () => {
+  const { addKannadaToSavedFlow } = require('../scripts/add-kannada-to-saved-flow');
+  const bot = addKannadaToSavedFlow(require('../krishivan-vle.flow.json'));
+  const existing = runtime({ bot });
+  await existing.start(); await existing.click('kn'); await existing.click('booking');
+  assert.equal((await existing.answer('GSM')).interactive.action.sections[0].title, 'ಹೊಂದುವ ಉತ್ಪನ್ನಗಳು');
+  for (const role of [4, 5]) {
+    const rt = runtime({ bot, registered: false });
+    await rt.start(); await rt.click(3); await rt.click(role);
+    if (role === 4) await rt.answer('36AAICK0914G1ZQ');
+    else { await rt.answer('ಗ್ರಾಮ ಸೇವಾ ಕೇಂದ್ರ'); await rt.skip(); await rt.location(); await rt.skip(); }
+    assert.equal(rt.current().data.attributes.variable, 'excel_file');
+    assert.equal(rt.requests.find(request => request.url.endsWith('/stored-chat-session')).data.session_data.native_language, 'kannada');
+    const reminder = await rt.answer('done');
+    assert.match(reminder.text, /ಕಡತವನ್ನು ಅಪ್‌ಲೋಡ್ ಮಾಡಿ/);
+    await rt.completeImport();
+    assert.equal(rt.current().data.title, 'Services (kn)');
+  }
+});
+
+test('Kannada failures stay localized through registration, catalog and AI errors', async () => {
+  const rt = runtime({ override: request => request.url.includes('/api/ai/') ? { status: 503, data: {} } : undefined });
+  await rt.start(); await rt.click('kn'); await rt.click('ai'); await rt.click('chat');
+  assert.match((await rt.answer('ಬೆಳೆಗೆ ಸಲಹೆ ಬೇಕು')).text, /ಸೇವೆ ಸದ್ಯಕ್ಕೆ ಲಭ್ಯವಿಲ್ಲ/);
+  for (const endpoint of ['/stored-chat-session', '/check-category']) {
+    const register = endpoint === '/stored-chat-session';
+    const rt = runtime({ registered: !register, override: request => request.url.endsWith(endpoint)
+      ? { status: register ? 200 : 503, data: { success: false, message: 'Service unavailable' } } : undefined });
+    await rt.start(); await rt.click(register ? 3 : 'kn');
+    let result;
+    if (register) { await rt.click(0); await rt.answer('ರೈತ'); await rt.skip(); await rt.location(); result = await rt.skip(); }
+    else { await rt.click('booking'); result = await rt.answer('GSM'); }
+    assert(messages(result).some(message => /ನೋಂದಣಿಯನ್ನು ಪೂರ್ಣಗೊಳಿಸಲಾಗಲಿಲ್ಲ|ಸೇವೆ ಸದ್ಯಕ್ಕೆ ಲಭ್ಯವಿಲ್ಲ/.test(message?.text)));
+    assert(!messages(result).some(message => /successfully|Service unavailable/.test(message?.text)));
+  }
 });

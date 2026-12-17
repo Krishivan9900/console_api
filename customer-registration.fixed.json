@@ -148,7 +148,7 @@
       },
       "deletable": false,
       "data": {
-        "key": "@whatsapp/send-button-message",
+        "key": "@whatsapp/send-list-message",
         "title": "Send Button Message",
         "nextHandle": true,
         "type": "action",
@@ -163,43 +163,43 @@
           "message": {
             "type": "interactive",
             "interactive": {
-              "type": "button",
-              "header": {
-                "type": "none"
-              },
+              "type": "list",
               "body": {
-                "text": "Welcome to Krishivan Tech\n\nPlease select your prefered language"
-              },
-              "footer": {
-                "text": ""
+                "text": "Welcome to Krishivan. Please select your preferred language.\nನಿಮ್ಮ ಭಾಷೆಯನ್ನು ಆಯ್ಕೆಮಾಡಿ."
               },
               "action": {
-                "buttons": [
+                "button": "Choose language",
+                "sections": [
                   {
-                    "type": "reply",
-                    "reply": {
-                      "id": "btn_1778387708834_jht34d",
-                      "title": "हिंदी"
-                    }
-                  },
-                  {
-                    "type": "reply",
-                    "reply": {
-                      "id": "btn_1778387752823_edeeki",
-                      "title": "English"
-                    }
-                  },
-                  {
-                    "type": "reply",
-                    "reply": {
-                      "id": "btn_1781085462863_e3jwj1",
-                      "title": "తెలుగులో"
-                    }
+                    "title": "Languages / ಭಾಷೆಗಳು",
+                    "rows": [
+                      {
+                        "id": "btn_1778387708834_jht34d",
+                        "title": "हिंदी",
+                        "description": ""
+                      },
+                      {
+                        "id": "btn_1778387752823_edeeki",
+                        "title": "English",
+                        "description": ""
+                      },
+                      {
+                        "id": "btn_1781085462863_e3jwj1",
+                        "title": "తెలుగు",
+                        "description": ""
+                      },
+                      {
+                        "id": "registration-language/kn",
+                        "title": "ಕನ್ನಡ",
+                        "description": ""
+                      }
+                    ]
                   }
                 ]
               }
             }
-          }
+          },
+          "variable": "native_language"
         }
       },
       "selected": false,
@@ -3078,6 +3078,834 @@
       },
       "selected": false,
       "dragging": false
+    },
+    {
+      "id": "69eefd4d-43ae-5a12-99a8-a026f6b78cb4",
+      "type": "action",
+      "position": {
+        "x": 17707.32832689467,
+        "y": 1811.448264282354
+      },
+      "deletable": false,
+      "data": {
+        "key": "@whatsapp/ask-question",
+        "title": "Ask Question (kn)",
+        "nextHandle": true,
+        "type": "action",
+        "attributes": {
+          "message": {
+            "text": {
+              "body": "ದಯವಿಟ್ಟು ನಿಮ್ಮ ಹೆಸರನ್ನು ನಮೂದಿಸಿ.",
+              "preview_url": false
+            },
+            "type": "text"
+          },
+          "format": {
+            "type": "text",
+            "validationRules": {
+              "message": "Please enter correct text",
+              "retryCount": 1
+            }
+          },
+          "timeout": {
+            "unit": "seconds",
+            "value": 60,
+            "continueOnTimeout": false
+          },
+          "variable": "name"
+        },
+        "locale": "kn"
+      },
+      "selected": false,
+      "dragging": false
+    },
+    {
+      "id": "bcf262b5-e4fa-55c3-9c07-abb60514f6eb",
+      "type": "action",
+      "position": {
+        "x": 18553.43097605023,
+        "y": 1658.4193968263978
+      },
+      "deletable": false,
+      "data": {
+        "key": "@whatsapp/ask-question",
+        "title": "Ask Question (kn)",
+        "nextHandle": true,
+        "type": "action",
+        "attributes": {
+          "message": {
+            "text": {
+              "body": "ದಯವಿಟ್ಟು ನಿಮ್ಮ ಇಮೇಲ್ ವಿಳಾಸವನ್ನು ನಮೂದಿಸಿ.",
+              "preview_url": false
+            },
+            "type": "text"
+          },
+          "format": {
+            "type": "email",
+            "validationRules": {
+              "message": "Please enter correct email",
+              "retryCount": 1
+            }
+          },
+          "timeout": {
+            "unit": "seconds",
+            "value": 60,
+            "continueOnTimeout": false
+          },
+          "variable": "email"
+        },
+        "locale": "kn"
+      },
+      "selected": false,
+      "dragging": false
+    },
+    {
+      "id": "6efde6db-8a32-5f3d-be18-878eff0a6f53",
+      "type": "action",
+      "position": {
+        "x": 18943.253673637126,
+        "y": 1831.7270893782033
+      },
+      "deletable": false,
+      "data": {
+        "key": "@whatsapp/ask-location",
+        "title": "Ask Location (kn)",
+        "nextHandle": true,
+        "type": "action",
+        "attributes": {
+          "message": {
+            "type": "location_request_message",
+            "text": {
+              "body": "ದಯವಿಟ್ಟು ನಿಮ್ಮ ಸ್ಥಳವನ್ನು ಹಂಚಿಕೊಳ್ಳಿ."
+            }
+          },
+          "variable": "location"
+        },
+        "locale": "kn"
+      },
+      "selected": false,
+      "dragging": false
+    },
+    {
+      "id": "1092349e-96ea-554b-9d04-d7190ffd6afc",
+      "type": "action",
+      "position": {
+        "x": 19354.741151452123,
+        "y": 1691.629398100214
+      },
+      "deletable": false,
+      "data": {
+        "key": "@whatsapp/ask-question",
+        "title": "Ask Question (kn)",
+        "nextHandle": true,
+        "type": "action",
+        "attributes": {
+          "message": {
+            "text": {
+              "body": "ದಯವಿಟ್ಟು ನಿಮ್ಮ ಪ್ರೊಫೈಲ್ ಫೋಟೋವನ್ನು ಅಪ್‌ಲೋಡ್ ಮಾಡಿ.",
+              "preview_url": false
+            },
+            "type": "text"
+          },
+          "format": {
+            "type": "media",
+            "validationRules": {
+              "message": "Please upload media content",
+              "retryCount": 1
+            }
+          },
+          "timeout": {
+            "unit": "seconds",
+            "value": 60,
+            "continueOnTimeout": false
+          },
+          "variable": "photo"
+        },
+        "locale": "kn"
+      },
+      "selected": false,
+      "dragging": false
+    },
+    {
+      "id": "adcade2a-ae76-5ee7-88e5-128d4704c4a2",
+      "type": "action",
+      "position": {
+        "x": 21000.448417630625,
+        "y": 1636.827730430079
+      },
+      "deletable": false,
+      "data": {
+        "key": "@whatsapp/send-text-message",
+        "title": "Send Text Message (kn)",
+        "nextHandle": true,
+        "type": "action",
+        "attributes": {
+          "message": {
+            "type": "text",
+            "text": {
+              "body": "{{registration_welcome}}",
+              "preview_url": false
+            }
+          }
+        },
+        "locale": "kn"
+      },
+      "selected": false,
+      "dragging": false
+    },
+    {
+      "id": "90db9859-5734-5d8a-88ba-2bca78ec6cdd",
+      "type": "action",
+      "position": {
+        "x": 17120.52179160542,
+        "y": 505.7097475364883
+      },
+      "deletable": false,
+      "data": {
+        "key": "@whatsapp/send-text-message",
+        "title": "Send Text Message (kn)",
+        "nextHandle": true,
+        "type": "action",
+        "attributes": {
+          "message": {
+            "type": "text",
+            "text": {
+              "body": "ನೀವು ಈಗಾಗಲೇ ನೋಂದಾಯಿಸಿಕೊಂಡಿದ್ದೀರಿ. ಕೃಷಿವನ್‌ಗೆ ಮತ್ತೆ ಸ್ವಾಗತ!",
+              "preview_url": false
+            }
+          }
+        },
+        "locale": "kn"
+      },
+      "selected": false,
+      "dragging": false
+    },
+    {
+      "id": "3bac1f55-3931-5ef6-a1a6-2ef72286c381",
+      "type": "action",
+      "position": {
+        "x": 17128.77258109708,
+        "y": 1331.8574073480502
+      },
+      "deletable": false,
+      "data": {
+        "key": "@whatsapp/send-list-message",
+        "title": "Send List Message (kn)",
+        "nextHandle": true,
+        "type": "action",
+        "attributes": {
+          "message": {
+            "type": "interactive",
+            "interactive": {
+              "type": "list",
+              "header": {
+                "type": "text",
+                "text": "ದಯವಿಟ್ಟು ನಿಮ್ಮ ಪಾತ್ರವನ್ನು ಆಯ್ಕೆಮಾಡಿ."
+              },
+              "body": {
+                "text": "."
+              },
+              "footer": {
+                "text": ""
+              },
+              "action": {
+                "button": "ಪಾತ್ರ ಆಯ್ಕೆಮಾಡಿ",
+                "sections": [
+                  {
+                    "title": "ಪಾತ್ರ ಆಯ್ಕೆಮಾಡಿ",
+                    "rows": [
+                      {
+                        "id": "registration/kn/row_1781057781559_z6zdty",
+                        "title": "ರೈತ",
+                        "description": ""
+                      },
+                      {
+                        "id": "registration/kn/row_1781057808417_syppf5",
+                        "title": "ವ್ಯಾಪಾರಿ",
+                        "description": ""
+                      },
+                      {
+                        "id": "registration/kn/row_1781057816289_5s4l7r",
+                        "title": "ಕೃಷಿ ಸಾರಿಗೆ ಸೇವೆ",
+                        "description": ""
+                      },
+                      {
+                        "id": "registration/kn/row_1781057822889_tu8i3m",
+                        "title": "ಕಿರು ಉದ್ಯಮಿ",
+                        "description": ""
+                      },
+                      {
+                        "id": "registration/kn/row_1781057830689_zsz226",
+                        "title": "ರೈತ ಉತ್ಪಾದಕ ಸಂಘ (FPO)",
+                        "description": ""
+                      },
+                      {
+                        "id": "registration/3bac1f55-3931-5ef6-a1a6-2ef72286c381/vle",
+                        "title": "VLE",
+                        "description": ""
+                      },
+                      {
+                        "id": "registration/kn/row_1781057843393_r8kw0e",
+                        "title": "ಕೃಷಿ ಯಂತ್ರ ಸೇವೆ",
+                        "description": ""
+                      },
+                      {
+                        "id": "registration/kn/row_1781057850057_gw9r4b",
+                        "title": "ಕೃಷಿ ಪರಿಕರ ಪೂರೈಕೆದಾರ",
+                        "description": ""
+                      },
+                      {
+                        "id": "registration/kn/row_1781057859601_o83ht8",
+                        "title": "ಪಶುಪಾಲಕ",
+                        "description": ""
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          "variable": "role"
+        },
+        "locale": "kn"
+      },
+      "selected": false,
+      "dragging": false
+    },
+    {
+      "id": "e5b735fd-f2c3-508f-985b-cf1d9e8b64be",
+      "type": "action",
+      "position": {
+        "x": 19969.877795980872,
+        "y": 1687.9779573367007
+      },
+      "deletable": false,
+      "data": {
+        "key": "@http/http-request",
+        "title": "HTTP (kn)",
+        "nextHandle": true,
+        "type": "action",
+        "attributes": {
+          "url": "https://waving-waving-albatross.ngrok-free.dev/v1/auth/stored-chat-session",
+          "method": "POST",
+          "headers": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "params": [],
+          "body": "{\n  \"session_data\": \"{{data}}\"\n}"
+        },
+        "locale": "kn"
+      },
+      "selected": false,
+      "dragging": false
+    },
+    {
+      "id": "e5722c9c-03da-504f-8e41-1affc004af8c",
+      "type": "action",
+      "position": {
+        "x": 20479.502628325587,
+        "y": 1691.719058463294
+      },
+      "deletable": false,
+      "data": {
+        "key": "@condition/condition-action",
+        "title": "Condition (kn)",
+        "nextHandle": false,
+        "type": "action",
+        "attributes": {
+          "operator": "and",
+          "conditions": [
+            {
+              "field": "{{http_response.success}}",
+              "comparator": "equals",
+              "value": "true",
+              "threshold": 0.8
+            }
+          ]
+        },
+        "locale": "kn"
+      },
+      "selected": false,
+      "dragging": false
+    },
+    {
+      "id": "51c835b9-2822-5db1-a5f9-a48998460bd3",
+      "type": "action",
+      "position": {
+        "x": 21007.315168556444,
+        "y": 2240.165913339852
+      },
+      "deletable": false,
+      "data": {
+        "key": "@whatsapp/send-text-message",
+        "title": "Send Text Message (kn)",
+        "nextHandle": true,
+        "type": "action",
+        "attributes": {
+          "message": {
+            "type": "text",
+            "text": {
+              "body": "ನೋಂದಣಿಯನ್ನು ಪೂರ್ಣಗೊಳಿಸಲಾಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+              "preview_url": false
+            }
+          }
+        },
+        "locale": "kn"
+      },
+      "selected": false,
+      "dragging": false
+    },
+    {
+      "id": "632dfa61-2d3d-5738-a215-7cead25b9371",
+      "type": "action",
+      "position": {
+        "x": 15701.74965278455,
+        "y": -68.91192481288078
+      },
+      "deletable": false,
+      "data": {
+        "key": "@http/http-request",
+        "title": "HTTP (kn)",
+        "nextHandle": true,
+        "type": "action",
+        "attributes": {
+          "url": "https://l07yapr0ub.execute-api.ap-south-1.amazonaws.com/prod/farmer-function/check-user",
+          "method": "POST",
+          "headers": [
+            {
+              "key": "X-Internal-Api-Key",
+              "value": "krishiwhatsappskjf4543k"
+            }
+          ],
+          "params": [],
+          "body": "{\n  \"mobile_number\": \"{{phone_number}}\"\n}"
+        },
+        "locale": "kn"
+      },
+      "selected": false,
+      "dragging": false
+    },
+    {
+      "id": "e7e576d5-cf6f-5ed8-afa7-a735ccb0f738",
+      "type": "action",
+      "position": {
+        "x": 16327.951791049803,
+        "y": -284.72661039422394
+      },
+      "deletable": false,
+      "data": {
+        "key": "@condition/condition-action",
+        "title": "Condition (kn)",
+        "nextHandle": false,
+        "type": "action",
+        "attributes": {
+          "operator": "and",
+          "conditions": [
+            {
+              "field": "{{http_response.success}}",
+              "comparator": "equals",
+              "value": "true"
+            },
+            {
+              "field": "{{http_response.data}}",
+              "comparator": "is_not_empty"
+            }
+          ]
+        },
+        "locale": "kn"
+      },
+      "selected": false,
+      "dragging": false
+    },
+    {
+      "id": "6f87f74e-2c29-5443-8b60-597354041674",
+      "type": "action",
+      "position": {
+        "x": 18199.11269703012,
+        "y": 2865.157922933697
+      },
+      "deletable": false,
+      "data": {
+        "key": "@whatsapp/ask-question",
+        "title": "Ask Question (kn)",
+        "nextHandle": true,
+        "type": "action",
+        "attributes": {
+          "message": {
+            "text": {
+              "body": "ದಯವಿಟ್ಟು ನಿಮ್ಮ GST ಸಂಖ್ಯೆಯನ್ನು ನಮೂದಿಸಿ.",
+              "preview_url": false
+            },
+            "type": "text"
+          },
+          "format": {
+            "type": "any"
+          },
+          "timeout": {
+            "unit": "seconds",
+            "value": 60,
+            "continueOnTimeout": false
+          },
+          "variable": "gstin"
+        },
+        "locale": "kn"
+      },
+      "selected": false,
+      "dragging": false
+    },
+    {
+      "id": "b2dc111b-9bd7-5fff-980b-044fb9fb1b7d",
+      "type": "action",
+      "position": {
+        "x": 18683.25996388241,
+        "y": 2867.1643923349216
+      },
+      "deletable": false,
+      "data": {
+        "key": "@http/http-request",
+        "title": "HTTP (kn)",
+        "nextHandle": true,
+        "type": "action",
+        "attributes": {
+          "url": "https://l07yapr0ub.execute-api.ap-south-1.amazonaws.com/prod/farmer-function/verify-gstin",
+          "method": "POST",
+          "headers": [
+            {
+              "key": "X-Internal-Api-Key",
+              "value": "krishiwhatsappskjf4543k"
+            }
+          ],
+          "params": [],
+          "body": "{\n    \"gstin\": \"{{gstin}}\"\n}",
+          "continueOnHttpError": true
+        },
+        "locale": "kn"
+      },
+      "selected": false,
+      "dragging": false
+    },
+    {
+      "id": "88dbb3eb-d088-570b-955a-b1a410e7f4cb",
+      "type": "action",
+      "position": {
+        "x": 19187.186588953195,
+        "y": 2845.0820381539606
+      },
+      "deletable": false,
+      "data": {
+        "key": "@condition/condition-action",
+        "title": "Condition (kn)",
+        "nextHandle": false,
+        "type": "action",
+        "attributes": {
+          "operator": "and",
+          "conditions": [
+            {
+              "field": "{{http_response.success}}",
+              "comparator": "equals",
+              "value": "true"
+            },
+            {
+              "field": "{{http_response.data.valid}}",
+              "comparator": "equals",
+              "value": "true"
+            }
+          ]
+        },
+        "locale": "kn"
+      },
+      "selected": false,
+      "dragging": false
+    },
+    {
+      "id": "eeca6695-364e-5126-aa8d-86a3accec652",
+      "type": "action",
+      "position": {
+        "x": 20791.019761905703,
+        "y": 3006.9049345997187
+      },
+      "deletable": false,
+      "data": {
+        "key": "@whatsapp/send-text-message",
+        "title": "Send Text Message (kn)",
+        "nextHandle": true,
+        "type": "action",
+        "attributes": {
+          "message": {
+            "type": "text",
+            "text": {
+              "body": "{{registration_welcome}}",
+              "preview_url": false
+            }
+          }
+        },
+        "locale": "kn"
+      },
+      "selected": false,
+      "dragging": false
+    },
+    {
+      "id": "cfdc130a-f0c2-5abd-93f0-c4b7ce70a239",
+      "type": "action",
+      "position": {
+        "x": 18499.118997962494,
+        "y": 3590.8335174032027
+      },
+      "deletable": false,
+      "data": {
+        "key": "@whatsapp/ask-question",
+        "title": "Invalid GST - ask again (kn)",
+        "nextHandle": true,
+        "type": "action",
+        "attributes": {
+          "message": {
+            "text": {
+              "body": "GST ಸಂಖ್ಯೆಯನ್ನು ಪರಿಶೀಲಿಸಲಾಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಸರಿಯಾದ GST ಸಂಖ್ಯೆಯನ್ನು ಮತ್ತೆ ನಮೂದಿಸಿ.",
+              "preview_url": false
+            },
+            "type": "text"
+          },
+          "format": {
+            "type": "any"
+          },
+          "timeout": {
+            "unit": "seconds",
+            "value": 60,
+            "continueOnTimeout": false
+          },
+          "variable": "gstin"
+        },
+        "locale": "kn"
+      },
+      "selected": false,
+      "dragging": false
+    },
+    {
+      "id": "45ebf321-9bec-5a96-a74d-0f95db116cb2",
+      "type": "action",
+      "position": {
+        "x": 19666.985232081443,
+        "y": 3091.959330472611
+      },
+      "deletable": false,
+      "data": {
+        "key": "@http/http-request",
+        "title": "HTTP (kn)",
+        "nextHandle": true,
+        "type": "action",
+        "attributes": {
+          "url": "https://waving-waving-albatross.ngrok-free.dev/v1/auth/stored-chat-session",
+          "method": "POST",
+          "headers": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "params": [],
+          "body": "{\n  \"session_data\": \"{{data}}\"\n}"
+        },
+        "locale": "kn"
+      },
+      "selected": false,
+      "dragging": false
+    },
+    {
+      "id": "25d4534d-4722-58ff-99a7-5387ba0843c4",
+      "type": "action",
+      "position": {
+        "x": 20192.98751604887,
+        "y": 3004.972903845894
+      },
+      "deletable": false,
+      "data": {
+        "key": "@condition/condition-action",
+        "title": "Condition (kn)",
+        "nextHandle": false,
+        "type": "action",
+        "attributes": {
+          "operator": "and",
+          "conditions": [
+            {
+              "field": "{{http_response.success}}",
+              "comparator": "equals",
+              "value": "true",
+              "threshold": 0.8
+            }
+          ]
+        },
+        "locale": "kn"
+      },
+      "selected": false,
+      "dragging": false
+    },
+    {
+      "id": "13138433-48ae-59dd-b2f6-d229691491be",
+      "type": "action",
+      "position": {
+        "x": 20789.80290744184,
+        "y": 3506.7196309644246
+      },
+      "deletable": false,
+      "data": {
+        "key": "@whatsapp/send-text-message",
+        "title": "Send Text Message (kn)",
+        "nextHandle": true,
+        "type": "action",
+        "attributes": {
+          "message": {
+            "type": "text",
+            "text": {
+              "body": "ನೋಂದಣಿಯನ್ನು ಪೂರ್ಣಗೊಳಿಸಲಾಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+              "preview_url": false
+            }
+          }
+        },
+        "locale": "kn"
+      },
+      "selected": false,
+      "dragging": false
+    },
+    {
+      "id": "c9f15293-c28a-50c2-9b46-89ad7a589d71",
+      "type": "action",
+      "position": {
+        "x": 17760.777079022148,
+        "y": 2788.4496871474944
+      },
+      "deletable": false,
+      "data": {
+        "key": "@whatsapp/ask-question",
+        "title": "Ask Question (kn)",
+        "nextHandle": true,
+        "type": "action",
+        "attributes": {
+          "message": {
+            "text": {
+              "body": "ದಯವಿಟ್ಟು ನಿಮ್ಮ ಇಮೇಲ್ ವಿಳಾಸವನ್ನು ನಮೂದಿಸಿ.",
+              "preview_url": false
+            },
+            "type": "text"
+          },
+          "format": {
+            "type": "any"
+          },
+          "timeout": {
+            "unit": "seconds",
+            "value": 60,
+            "continueOnTimeout": false
+          },
+          "variable": "email"
+        },
+        "locale": "kn"
+      },
+      "selected": false,
+      "dragging": false
+    },
+    {
+      "id": "796bc1c3-0655-5d0c-8281-1989c1897ca7",
+      "type": "action",
+      "position": {
+        "x": 21413.994757525135,
+        "y": 3037.3820292967393
+      },
+      "deletable": false,
+      "data": {
+        "key": "@whatsapp/ask-question",
+        "title": "Ask Question (kn)",
+        "nextHandle": true,
+        "type": "action",
+        "attributes": {
+          "message": {
+            "type": "text",
+            "text": {
+              "body": "FPO ಸಂಪರ್ಕಗಳನ್ನು ಸೇರಿಸಲು ದಯವಿಟ್ಟು ಪೂರ್ಣಗೊಳಿಸಿದ Excel ಕಡತವನ್ನು ಅಪ್‌ಲೋಡ್ ಮಾಡಿ.",
+              "preview_url": false
+            }
+          },
+          "format": {
+            "type": "any"
+          },
+          "timeout": {
+            "unit": "seconds",
+            "value": 60,
+            "continueOnTimeout": false
+          },
+          "variable": "excel_file",
+          "leadImportTemplate": true
+        },
+        "locale": "kn"
+      },
+      "selected": false,
+      "dragging": false
+    },
+    {
+      "id": "785843ed-f4a2-59b5-b33b-804ecb79d7ca",
+      "type": "action",
+      "position": {
+        "x": 13500,
+        "y": 2200
+      },
+      "deletable": false,
+      "data": {
+        "key": "@whatsapp/send-text-message",
+        "title": "User lookup unavailable (kn)",
+        "nextHandle": true,
+        "type": "action",
+        "attributes": {
+          "message": {
+            "type": "text",
+            "text": {
+              "body": "ನಿಮ್ಮ ನೋಂದಣಿಯನ್ನು ಪರಿಶೀಲಿಸಲಾಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಕೆಲವು ನಿಮಿಷಗಳ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+              "preview_url": false
+            }
+          }
+        },
+        "locale": "kn"
+      },
+      "selected": false,
+      "dragging": false
+    },
+    {
+      "id": "9d44b7b6-13d1-5738-b84f-d75e4982e0af",
+      "type": "action",
+      "position": {
+        "x": 16327.951791049803,
+        "y": 315.27338960577606
+      },
+      "deletable": false,
+      "data": {
+        "key": "@condition/condition-action",
+        "title": "User confirmed not found (kn)",
+        "nextHandle": false,
+        "type": "action",
+        "attributes": {
+          "operator": "and",
+          "conditions": [
+            {
+              "field": "{{http_status}}",
+              "comparator": "equals",
+              "value": "200"
+            },
+            {
+              "field": "{{http_response.success}}",
+              "comparator": "equals",
+              "value": "false"
+            },
+            {
+              "field": "{{http_response.message}}",
+              "comparator": "equals",
+              "value": "User not found"
+            }
+          ]
+        },
+        "locale": "kn"
+      },
+      "selected": false,
+      "dragging": false
     }
   ],
   "edges": [
@@ -4468,6 +5296,441 @@
         "targetHandle": "in",
         "button_id": "registration/9e37d9ba-3ff5-410b-a281-4e7cf3330096/vle",
         "row_id": "registration/9e37d9ba-3ff5-410b-a281-4e7cf3330096/vle"
+      }
+    },
+    {
+      "id": "b32a1c90-dc83-5a45-9354-3319ff37461b",
+      "source": "3bac1f55-3931-5ef6-a1a6-2ef72286c381",
+      "sourceHandle": "registration/kn/row_1781057781559_z6zdty",
+      "target": "69eefd4d-43ae-5a12-99a8-a026f6b78cb4",
+      "animated": true,
+      "label": null,
+      "data": {
+        "button_id": "registration/kn/row_1781057781559_z6zdty",
+        "sourceHandle": "registration/kn/row_1781057781559_z6zdty",
+        "targetHandle": "in",
+        "row_id": "registration/kn/row_1781057781559_z6zdty"
+      }
+    },
+    {
+      "id": "f3adb016-62c2-509a-a6b2-5494df4db19b",
+      "source": "3bac1f55-3931-5ef6-a1a6-2ef72286c381",
+      "sourceHandle": "registration/kn/row_1781057808417_syppf5",
+      "target": "69eefd4d-43ae-5a12-99a8-a026f6b78cb4",
+      "animated": true,
+      "label": null,
+      "data": {
+        "button_id": "registration/kn/row_1781057808417_syppf5",
+        "sourceHandle": "registration/kn/row_1781057808417_syppf5",
+        "targetHandle": "in",
+        "row_id": "registration/kn/row_1781057808417_syppf5"
+      }
+    },
+    {
+      "id": "6a53b247-9467-5520-b621-bf076e1d2be7",
+      "source": "3bac1f55-3931-5ef6-a1a6-2ef72286c381",
+      "sourceHandle": "registration/kn/row_1781057816289_5s4l7r",
+      "target": "69eefd4d-43ae-5a12-99a8-a026f6b78cb4",
+      "animated": true,
+      "label": null,
+      "data": {
+        "button_id": "registration/kn/row_1781057816289_5s4l7r",
+        "sourceHandle": "registration/kn/row_1781057816289_5s4l7r",
+        "targetHandle": "in",
+        "row_id": "registration/kn/row_1781057816289_5s4l7r"
+      }
+    },
+    {
+      "id": "babb25f3-e775-5862-ad10-2f3dc7069561",
+      "source": "3bac1f55-3931-5ef6-a1a6-2ef72286c381",
+      "sourceHandle": "registration/kn/row_1781057822889_tu8i3m",
+      "target": "69eefd4d-43ae-5a12-99a8-a026f6b78cb4",
+      "animated": true,
+      "label": null,
+      "data": {
+        "button_id": "registration/kn/row_1781057822889_tu8i3m",
+        "sourceHandle": "registration/kn/row_1781057822889_tu8i3m",
+        "targetHandle": "in",
+        "row_id": "registration/kn/row_1781057822889_tu8i3m"
+      }
+    },
+    {
+      "id": "584b3c68-94c5-55bb-a184-88da4c5f8cf6",
+      "source": "3bac1f55-3931-5ef6-a1a6-2ef72286c381",
+      "sourceHandle": "registration/kn/row_1781057843393_r8kw0e",
+      "target": "69eefd4d-43ae-5a12-99a8-a026f6b78cb4",
+      "animated": true,
+      "label": null,
+      "data": {
+        "button_id": "registration/kn/row_1781057843393_r8kw0e",
+        "sourceHandle": "registration/kn/row_1781057843393_r8kw0e",
+        "targetHandle": "in",
+        "row_id": "registration/kn/row_1781057843393_r8kw0e"
+      }
+    },
+    {
+      "id": "1c60480d-06d8-5dd4-96f2-9d2a8b9555fe",
+      "source": "3bac1f55-3931-5ef6-a1a6-2ef72286c381",
+      "sourceHandle": "registration/kn/row_1781057850057_gw9r4b",
+      "target": "69eefd4d-43ae-5a12-99a8-a026f6b78cb4",
+      "animated": true,
+      "label": null,
+      "data": {
+        "button_id": "registration/kn/row_1781057850057_gw9r4b",
+        "sourceHandle": "registration/kn/row_1781057850057_gw9r4b",
+        "targetHandle": "in",
+        "row_id": "registration/kn/row_1781057850057_gw9r4b"
+      }
+    },
+    {
+      "id": "b6ac8276-6f5f-5a67-9f80-0b01d65358be",
+      "source": "3bac1f55-3931-5ef6-a1a6-2ef72286c381",
+      "sourceHandle": "row_1781057852769_8u8p49",
+      "target": "69eefd4d-43ae-5a12-99a8-a026f6b78cb4",
+      "animated": true,
+      "label": null,
+      "data": {
+        "button_id": "row_1781057852769_8u8p49",
+        "sourceHandle": "row_1781057852769_8u8p49",
+        "targetHandle": "in",
+        "row_id": "row_1781057852769_8u8p49"
+      }
+    },
+    {
+      "id": "7f695b69-f5e6-5ca1-a37b-a0a344384c58",
+      "source": "3bac1f55-3931-5ef6-a1a6-2ef72286c381",
+      "sourceHandle": "registration/kn/row_1781057859601_o83ht8",
+      "target": "69eefd4d-43ae-5a12-99a8-a026f6b78cb4",
+      "animated": true,
+      "label": null,
+      "data": {
+        "button_id": "registration/kn/row_1781057859601_o83ht8",
+        "sourceHandle": "registration/kn/row_1781057859601_o83ht8",
+        "targetHandle": "in",
+        "row_id": "registration/kn/row_1781057859601_o83ht8"
+      }
+    },
+    {
+      "id": "6771bb32-13dd-59d8-9523-3b4db78f6667",
+      "source": "1092349e-96ea-554b-9d04-d7190ffd6afc",
+      "sourceHandle": "default",
+      "target": "e5b735fd-f2c3-508f-985b-cf1d9e8b64be",
+      "animated": true,
+      "label": null,
+      "data": {
+        "sourceHandle": "default",
+        "targetHandle": "in"
+      }
+    },
+    {
+      "id": "26090905-6631-513a-a92e-9b2ab1005cbc",
+      "source": "e5b735fd-f2c3-508f-985b-cf1d9e8b64be",
+      "sourceHandle": "default",
+      "target": "e5722c9c-03da-504f-8e41-1affc004af8c",
+      "animated": true,
+      "label": null,
+      "data": {
+        "sourceHandle": "default",
+        "targetHandle": "in"
+      }
+    },
+    {
+      "id": "adb2c2b6-f099-52db-bea2-5f591b956f4f",
+      "source": "e5722c9c-03da-504f-8e41-1affc004af8c",
+      "sourceHandle": "condition-true-e5722c9c-03da-504f-8e41-1affc004af8c",
+      "target": "adcade2a-ae76-5ee7-88e5-128d4704c4a2",
+      "animated": true,
+      "label": "True",
+      "data": {
+        "condition": "true",
+        "sourceHandle": "condition-true-e5722c9c-03da-504f-8e41-1affc004af8c",
+        "targetHandle": "in",
+        "branch": "true"
+      }
+    },
+    {
+      "id": "2e7c5d25-6848-5217-b556-43f4005c600b",
+      "source": "e5722c9c-03da-504f-8e41-1affc004af8c",
+      "sourceHandle": "condition-false-e5722c9c-03da-504f-8e41-1affc004af8c",
+      "target": "51c835b9-2822-5db1-a5f9-a48998460bd3",
+      "animated": true,
+      "label": "False",
+      "data": {
+        "condition": "false",
+        "sourceHandle": "condition-false-e5722c9c-03da-504f-8e41-1affc004af8c",
+        "targetHandle": "in",
+        "branch": "false"
+      }
+    },
+    {
+      "id": "ba8bfdd6-a8e7-5ff0-973a-4e59775b925a",
+      "source": "632dfa61-2d3d-5738-a215-7cead25b9371",
+      "sourceHandle": "default",
+      "target": "e7e576d5-cf6f-5ed8-afa7-a735ccb0f738",
+      "animated": true,
+      "label": null,
+      "data": {
+        "sourceHandle": "default",
+        "targetHandle": "in"
+      }
+    },
+    {
+      "id": "765f1a32-68de-5c1f-8af2-84b8df4ef4d8",
+      "source": "e7e576d5-cf6f-5ed8-afa7-a735ccb0f738",
+      "sourceHandle": "condition-true-e7e576d5-cf6f-5ed8-afa7-a735ccb0f738",
+      "target": "90db9859-5734-5d8a-88ba-2bca78ec6cdd",
+      "animated": true,
+      "label": "True",
+      "data": {
+        "condition": "true",
+        "sourceHandle": "condition-true-e7e576d5-cf6f-5ed8-afa7-a735ccb0f738",
+        "targetHandle": "in",
+        "branch": "true"
+      }
+    },
+    {
+      "id": "74dad2b4-9b5c-5685-9f55-7e0dd9ee808c",
+      "source": "e7e576d5-cf6f-5ed8-afa7-a735ccb0f738",
+      "sourceHandle": "condition-false-e7e576d5-cf6f-5ed8-afa7-a735ccb0f738",
+      "target": "9d44b7b6-13d1-5738-b84f-d75e4982e0af",
+      "animated": true,
+      "label": "False",
+      "data": {
+        "condition": "false",
+        "sourceHandle": "condition-false-e7e576d5-cf6f-5ed8-afa7-a735ccb0f738",
+        "targetHandle": "in",
+        "branch": "false"
+      }
+    },
+    {
+      "id": "e9b40061-f784-5aa1-a22b-3a9b1b02eac0",
+      "source": "6f87f74e-2c29-5443-8b60-597354041674",
+      "sourceHandle": "default",
+      "target": "b2dc111b-9bd7-5fff-980b-044fb9fb1b7d",
+      "animated": true,
+      "label": null,
+      "data": {
+        "sourceHandle": "default",
+        "targetHandle": "in"
+      }
+    },
+    {
+      "id": "960ad1ea-c874-5241-8df3-90e3eb81d975",
+      "source": "b2dc111b-9bd7-5fff-980b-044fb9fb1b7d",
+      "sourceHandle": "default",
+      "target": "88dbb3eb-d088-570b-955a-b1a410e7f4cb",
+      "animated": true,
+      "label": null,
+      "data": {
+        "sourceHandle": "default",
+        "targetHandle": "in"
+      }
+    },
+    {
+      "id": "45be08b8-bbee-56bb-83fd-10b5c6cd5bc4",
+      "source": "88dbb3eb-d088-570b-955a-b1a410e7f4cb",
+      "sourceHandle": "condition-false-88dbb3eb-d088-570b-955a-b1a410e7f4cb",
+      "target": "cfdc130a-f0c2-5abd-93f0-c4b7ce70a239",
+      "animated": true,
+      "label": "False",
+      "data": {
+        "condition": "false",
+        "sourceHandle": "condition-false-88dbb3eb-d088-570b-955a-b1a410e7f4cb",
+        "targetHandle": "in",
+        "branch": "false"
+      }
+    },
+    {
+      "id": "5a2bece1-55e3-5d91-b531-570887a84283",
+      "source": "88dbb3eb-d088-570b-955a-b1a410e7f4cb",
+      "sourceHandle": "condition-true-88dbb3eb-d088-570b-955a-b1a410e7f4cb",
+      "target": "45ebf321-9bec-5a96-a74d-0f95db116cb2",
+      "animated": true,
+      "label": "True",
+      "data": {
+        "condition": "true",
+        "sourceHandle": "condition-true-88dbb3eb-d088-570b-955a-b1a410e7f4cb",
+        "targetHandle": "in",
+        "branch": "true"
+      }
+    },
+    {
+      "id": "1ef9b8ac-a95c-5cbd-bef2-41394eeb2b11",
+      "source": "45ebf321-9bec-5a96-a74d-0f95db116cb2",
+      "sourceHandle": "default",
+      "target": "25d4534d-4722-58ff-99a7-5387ba0843c4",
+      "animated": true,
+      "label": null,
+      "data": {
+        "sourceHandle": "default",
+        "targetHandle": "in"
+      }
+    },
+    {
+      "id": "da9f3538-07e1-5693-bb69-b6ec8edc80ed",
+      "source": "25d4534d-4722-58ff-99a7-5387ba0843c4",
+      "sourceHandle": "condition-true-25d4534d-4722-58ff-99a7-5387ba0843c4",
+      "target": "eeca6695-364e-5126-aa8d-86a3accec652",
+      "animated": true,
+      "label": "True",
+      "data": {
+        "condition": "true",
+        "sourceHandle": "condition-true-25d4534d-4722-58ff-99a7-5387ba0843c4",
+        "targetHandle": "in",
+        "branch": "true"
+      }
+    },
+    {
+      "id": "a3ee9fde-6246-5031-8e69-8b108dc6d15b",
+      "source": "25d4534d-4722-58ff-99a7-5387ba0843c4",
+      "sourceHandle": "condition-false-25d4534d-4722-58ff-99a7-5387ba0843c4",
+      "target": "13138433-48ae-59dd-b2f6-d229691491be",
+      "animated": true,
+      "label": "False",
+      "data": {
+        "condition": "false",
+        "sourceHandle": "condition-false-25d4534d-4722-58ff-99a7-5387ba0843c4",
+        "targetHandle": "in",
+        "branch": "false"
+      }
+    },
+    {
+      "id": "01fcd45b-b63e-5470-94c2-720f94f81c3e",
+      "source": "3bac1f55-3931-5ef6-a1a6-2ef72286c381",
+      "sourceHandle": "registration/kn/row_1781057830689_zsz226",
+      "target": "c9f15293-c28a-50c2-9b46-89ad7a589d71",
+      "animated": true,
+      "label": null,
+      "data": {
+        "button_id": "registration/kn/row_1781057830689_zsz226",
+        "sourceHandle": "registration/kn/row_1781057830689_zsz226",
+        "targetHandle": "in",
+        "row_id": "registration/kn/row_1781057830689_zsz226"
+      }
+    },
+    {
+      "id": "82870fd1-1d1c-52d0-a6c6-98ab563c6d76",
+      "source": "c9f15293-c28a-50c2-9b46-89ad7a589d71",
+      "sourceHandle": "default",
+      "target": "6f87f74e-2c29-5443-8b60-597354041674",
+      "animated": true,
+      "label": null,
+      "data": {
+        "sourceHandle": "default",
+        "targetHandle": "in"
+      }
+    },
+    {
+      "id": "143de462-0fba-5812-9b34-6d603e0e5a20",
+      "source": "cfdc130a-f0c2-5abd-93f0-c4b7ce70a239",
+      "sourceHandle": "default",
+      "target": "b2dc111b-9bd7-5fff-980b-044fb9fb1b7d",
+      "animated": true,
+      "label": null,
+      "data": {
+        "sourceHandle": "default",
+        "targetHandle": "in"
+      }
+    },
+    {
+      "id": "f3a024bd-b35d-54b5-ae9c-cbe11132bd86",
+      "source": "69eefd4d-43ae-5a12-99a8-a026f6b78cb4",
+      "sourceHandle": "default",
+      "target": "bcf262b5-e4fa-55c3-9c07-abb60514f6eb",
+      "animated": true,
+      "label": null,
+      "data": {
+        "sourceHandle": "default",
+        "targetHandle": "in"
+      }
+    },
+    {
+      "id": "805e6633-2b68-5518-93dd-5ae6bc0790b4",
+      "source": "bcf262b5-e4fa-55c3-9c07-abb60514f6eb",
+      "sourceHandle": "default",
+      "target": "6efde6db-8a32-5f3d-be18-878eff0a6f53",
+      "animated": true,
+      "label": null,
+      "data": {
+        "sourceHandle": "default",
+        "targetHandle": "in"
+      }
+    },
+    {
+      "id": "07bcf5af-33cb-5ef7-a3a2-9c25582ab537",
+      "source": "6efde6db-8a32-5f3d-be18-878eff0a6f53",
+      "sourceHandle": "default",
+      "target": "1092349e-96ea-554b-9d04-d7190ffd6afc",
+      "animated": true,
+      "label": null,
+      "data": {
+        "sourceHandle": "default",
+        "targetHandle": "in"
+      }
+    },
+    {
+      "id": "bcdc2b35-38ec-5a84-8a7a-b4a1fe9d978a",
+      "source": "eeca6695-364e-5126-aa8d-86a3accec652",
+      "sourceHandle": "default",
+      "target": "796bc1c3-0655-5d0c-8281-1989c1897ca7",
+      "animated": true,
+      "data": {
+        "sourceHandle": "default",
+        "targetHandle": "in"
+      }
+    },
+    {
+      "id": "3e969f2b-5828-530e-a1d6-16959c795144",
+      "source": "9d44b7b6-13d1-5738-b84f-d75e4982e0af",
+      "sourceHandle": "condition-true-9d44b7b6-13d1-5738-b84f-d75e4982e0af",
+      "target": "3bac1f55-3931-5ef6-a1a6-2ef72286c381",
+      "animated": true,
+      "label": "True",
+      "data": {
+        "sourceHandle": "condition-true-9d44b7b6-13d1-5738-b84f-d75e4982e0af",
+        "targetHandle": "in",
+        "condition": "true",
+        "branch": "true"
+      }
+    },
+    {
+      "id": "8756b2b3-aeed-5012-95aa-8bd4f4ea275d",
+      "source": "9d44b7b6-13d1-5738-b84f-d75e4982e0af",
+      "sourceHandle": "condition-false-9d44b7b6-13d1-5738-b84f-d75e4982e0af",
+      "target": "785843ed-f4a2-59b5-b33b-804ecb79d7ca",
+      "animated": true,
+      "label": "False",
+      "data": {
+        "sourceHandle": "condition-false-9d44b7b6-13d1-5738-b84f-d75e4982e0af",
+        "targetHandle": "in",
+        "condition": "false",
+        "branch": "false"
+      }
+    },
+    {
+      "id": "1702ca99-b1bb-5a23-bc06-5fbe7c79ca23",
+      "source": "3bac1f55-3931-5ef6-a1a6-2ef72286c381",
+      "target": "69eefd4d-43ae-5a12-99a8-a026f6b78cb4",
+      "sourceHandle": "registration/3bac1f55-3931-5ef6-a1a6-2ef72286c381/vle",
+      "targetHandle": "in",
+      "data": {
+        "sourceHandle": "registration/3bac1f55-3931-5ef6-a1a6-2ef72286c381/vle",
+        "targetHandle": "in",
+        "button_id": "registration/3bac1f55-3931-5ef6-a1a6-2ef72286c381/vle",
+        "row_id": "registration/3bac1f55-3931-5ef6-a1a6-2ef72286c381/vle"
+      }
+    },
+    {
+      "id": "b84d6c30-bbd8-586e-8046-9df4005bbb73",
+      "source": "3f7e0e2e-1ff7-4f43-8508-54747fbecb5d",
+      "target": "632dfa61-2d3d-5738-a215-7cead25b9371",
+      "sourceHandle": "registration-language/kn",
+      "targetHandle": "in",
+      "data": {
+        "sourceHandle": "registration-language/kn",
+        "button_id": "registration-language/kn",
+        "row_id": "registration-language/kn",
+        "targetHandle": "in"
       }
     }
   ]

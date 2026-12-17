@@ -22,6 +22,7 @@ function runtime(options = {}) {
   const auth = service('auth.service.js', ['generateFpoLeadsTemplate'], { XLSX, ...fpoFormat, fpoLeadImportFormat_1: fpoFormat });
   const sender = service('message.service.js', ['sendChatBotMessage'], {
     AuthService: auth,
+    i18n_1: require('../src/app/services/chatbot/i18n'),
     auth_service_1: { default: auth },
     PhoneNumberModel: { findByPhoneNumberId: async () => ({ id: 'local-number', user_id: 'owner', company_id: 'company' }) },
     phoneNumber_model_1: { default: { findByPhoneNumberId: async () => ({ id: 'local-number', user_id: 'owner', company_id: 'company' }) } },
@@ -213,5 +214,22 @@ test('Meta media uploads accept generated buffers and existing disk files', asyn
     assert.equal(result.id, 'uploaded');
     assert.equal(fields[1][1], inMemory ? buffer : stream);
     assert.equal(fields[1][2].filename, 'sample.xlsx');
+  }
+});
+
+test('Kannada upload metadata attaches the right workbook without forwarding internal metadata to WhatsApp', async () => {
+  for (const role of ['fpo', 'vle']) {
+    const { sender, events } = runtime();
+    await sender.sendChatBotMessage('number', 'recipient', {
+      type: 'text', text: `${role} ಸಂಪರ್ಕಗಳನ್ನು ಸೇರಿಸಲು ದಯವಿಟ್ಟು ಪೂರ್ಣಗೊಳಿಸಿದ Excel ಕಡತವನ್ನು ಅಪ್‌ಲೋಡ್ ಮಾಡಿ.`,
+      leadImportTemplateRole: role, nativeLanguage: 'kannada',
+    });
+    const sent = events.filter(event => event.kind === 'send');
+    assert.deepEqual(sent.map(event => event.payload.type), ['text', 'document']);
+    assert.equal(sent[0].payload.leadImportTemplateRole, undefined);
+    assert.equal(sent[0].payload.nativeLanguage, undefined);
+    assert.match(sent[0].payload.text.body, /ದೃಢೀಕರಿಸಿ/);
+    assert.match(sent[0].payload.text.body, role === 'vle' ? /role ಮೌಲ್ಯವನ್ನು farmer/ : /ಅವರ role ತುಂಬಿ/);
+    assert.equal(sent[1].payload.document.filename, `${role}_leads_import_sample.xlsx`);
   }
 });

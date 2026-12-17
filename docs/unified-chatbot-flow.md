@@ -1,5 +1,23 @@
 # Registration and services on one WhatsApp number
 
+## Kannada (ಕನ್ನಡ)
+
+Both registration and returning-user language menus now offer English, Hindi, Telugu and Kannada. These are WhatsApp lists, which support four choices; existing reply IDs remain valid. Kannada covers all nine roles, name/email/location/photo questions, Skip, GST retries, registration failures, welcome/account labels, booking and AI prompts, product results, FPO/VLE upload instructions, import progress/completion/errors and order confirmations. Names, addresses, IDs, product names, prices and spreadsheet column names retain their original values. The canonical stored language is `kannada`; `kn`, `kan` and `ಕನ್ನಡ` are accepted aliases. AI requests include `native_language: "kannada"`; the external AI service still controls the returned answer.
+
+The translated upload question sets `leadImportTemplate: true`. The message builder resolves its FPO/VLE role as internal metadata so sample delivery does not depend on English prompt matching. The sender strips that metadata from the Meta payload. Queued imports snapshot the selected language for delayed notifications. This update needs both the backend release and a saved-flow update; changing a JSON file alone does not change the published bot. No database schema migration is needed for Kannada.
+
+For a fresh combined flow, run `node scripts/build-unified-flow.js`. For an existing service bot, export its current flow and run:
+
+```sh
+node scripts/add-kannada-to-saved-flow.js current-export.json kannada-export.json
+```
+
+This adds 50 Kannada nodes and updates only the two language-menu nodes. It preserves the existing node IDs, edges, keywords, receiving number and configured API/catalog. Use a fresh export from the intended bot: `krishivan-vle.flow.json` is a historical snapshot, not a current production export. Deploy the runtime first, then apply the addition transactionally while retaining existing IDs and sessions. A second application to an already updated export is unchanged; partially updated exports are rejected for review.
+
+Validation: the production build and complete offline suite pass (266 tests). Coverage includes all 36 role/language combinations, both list menus, optional-field skips, GST retries, import sample attachments, role-based upload access, Kannada confirmation/expiration, delayed Kannada notifications, translated order confirmations, existing saved-flow preservation and existing language regressions. Tests mock transport and persistence; they send no WhatsApp messages or registrations.
+
+## Earlier flow history
+
 Import or save [`krishivan-unified.flow.json`](../krishivan-unified.flow.json) into the existing **Krishivan service chatbot**, ID `407fe203-a3a8-49bf-85d7-ea5e675b76d9`. The file uses only phone number ID **760184003848443** (`+91 83411 02043`).
 
 The standalone [`customer-registration.fixed.json`](../customer-registration.fixed.json) also offers **VLE** immediately after FPO in English, Hindi, and Telugu, using the name → email → location → photo registration path without GST verification. It retains its existing receiving number and registration behavior. The combined-flow generator reuses this selection and its connection, so VLE appears once in each menu. An already saved chatbot must have its flow updated before WhatsApp shows the new role; use the combined JSON for the registration-and-services chatbot above.

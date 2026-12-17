@@ -1,10 +1,10 @@
 "use strict";
-// services/chatbot/flows/menu.flow.ts
 var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.menuFlow = void 0;
+const i18n_1 = require("../i18n");
 const chatSession_model_1 = __importDefault(require("../../../models/chatSession.model.js"));
 const executeNode_1 = require("../engine/executeNode.js");
 const utils_1 = require("../../../../utils.js");
@@ -133,7 +133,7 @@ const menuFlow = async ({ bot, session, incomingId, incomingText, message }) => 
         if (variable === 'excel_file' && currentNode.data?.attributes?.resumeOnFpoImport === true) {
             return {
                 type: 'text',
-                text: 'Please upload the completed Excel or CSV file, or type menu to choose a service.',
+                text: (0, i18n_1.chatbotText)(session.variables, 'importRetry', 'Please upload the completed Excel or CSV file, or type menu to choose a service.'),
             };
         }
         console.log("Variable Identify", variable);

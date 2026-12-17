@@ -3,6 +3,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
+const i18n_1 = require("./chatbot/i18n");
 const productVariant_model_1 = __importDefault(require("../models/productVariant.model"));
 const axios_1 = __importDefault(require("axios"));
 const chatSession_model_1 = __importDefault(require("../models/chatSession.model"));
@@ -534,18 +535,19 @@ class MessageService {
                 const body = response.type === 'text' ? metaPayload.text.body : '';
                 const importPrompt = body.trim().replace(/\s+/g, ' ').toLowerCase().replace(/[.!]+$/, '')
                     .match(/^please import excel file for onboarding (fpo|vle) leads$/);
-                if (importPrompt) {
-                    const guidance = importPrompt[1] === 'vle'
+                const templateRole = ['fpo', 'vle'].includes(response.leadImportTemplateRole) ? response.leadImportTemplateRole : importPrompt?.[1];
+                if (templateRole) {
+                    const guidance = templateRole === 'vle'
                         ? 'VLE farmer upload. Use one row per farmer and keep the role as farmer.'
                         : 'FPO upload. Use one row per person and fill in their role.';
-                    metaPayload.text = { body: guidance + ' Replace the examples in the sample below. Keep all six headings, fill in name and state, and send the file here. Tap Confirm upload to save it.' };
+                    metaPayload.text = { body: i18n_1.chatbotText({ native_language: response.nativeLanguage }, templateRole === 'vle' ? 'vleUploadGuidance' : 'fpoUploadGuidance', guidance + ' Replace the examples in the sample below. Keep all six headings, fill in name and state, and send the file here. Tap Confirm upload to save it.') };
                 }
                 const metaResponse = await meta_service_1.default.sendMessage(phoneNumberId, metaPayload);
                 console.log('WhatsApp chatbot message sent');
                 // The upload button carries a one-time secret. Retain only its label in chat history.
                 const storedContent = response.privateButton
                     ? { ...metaPayload, interactive: { ...metaPayload.interactive, action: { buttons: [
-                        { type: 'reply', reply: { title: 'Confirm upload', id: 'lead-upload' } },
+                        { type: 'reply', reply: { title: metaPayload.interactive.action.buttons[0].reply.title, id: 'lead-upload' } },
                     ] } } }
                     : metaPayload;
                 if (phoneNumber && metaResponse && metaResponse.messages && metaResponse.messages[0]) {
@@ -564,8 +566,8 @@ class MessageService {
                         sent_at: new Date(),
                     });
                 }
-                if (importPrompt && metaResponse?.messages?.[0]?.id) {
-                    const role = importPrompt[1];
+                if (templateRole && metaResponse?.messages?.[0]?.id) {
+                    const role = templateRole;
                     const mimetype = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
                     const filename = `${role}_leads_import_sample.xlsx`;
                     const media = await meta_service_1.default.uploadMedia(phoneNumberId, {
@@ -779,7 +781,9 @@ class MessageService {
     }
     async rejectIncomingOrder(data, reason, message) {
         console.warn('ORDER NOT REGISTERED', { orderId: data.orderId, reason });
-        await this.sendChatBotMessage(data.phoneNumberId, data.from, { type: 'text', text: message });
+        const session = await chatSession_model_1.default.findActiveByPhoneNumberId(data.from, data.phoneNumberId);
+        const key = reason;
+        await this.sendChatBotMessage(data.phoneNumberId, data.from, { type: 'text', text: (0, i18n_1.chatbotText)(session?.variables, key, message) });
         return { success: false, reason };
     }
     async productOrderProcessor(data) {
@@ -815,7 +819,8 @@ class MessageService {
             // });
             // Calculate total and format order summary
             let total = 0;
-            let summary = "🛒 *Order Summary*\n";
+            const variables = data.chatbotVariables || leadfpoId;
+            let summary = `${(0, i18n_1.chatbotText)(variables, 'orderSummary', '🛒 *Order Summary*')}\n`;
             if (orderDetails && Array.isArray(orderDetails)) {
                 orderDetails.forEach((item, idx) => {
                     // Use item.item_price from webhook, fallback to item.Price from DB
@@ -830,7 +835,7 @@ class MessageService {
                     summary += `${idx + 1}. ${id}\n`;
                 });
             }
-            summary += `\n*Total:* ₹${total}`;
+            summary += `\n*${(0, i18n_1.chatbotText)(variables, 'orderTotal', 'Total')}:* ₹${total}`;
             // Generate payment link (replace with your payment logic)
             const paymentLink = `https://your-payment-gateway.com/pay?orderId=${orderId}`;
             // Find FPO ID for the user (from lead or session)
@@ -849,7 +854,7 @@ class MessageService {
                 to: from,
                 type: "text",
                 text: {
-                    body: `${summary}\n\n You have Order register successfully, Your Order-Id: ${String(registerleadOrder.data.orderId)}`
+                    body: `${summary}\n\n ${(0, i18n_1.chatbotText)(variables, 'orderConfirmed', `You have Order register successfully, Your Order-Id: ${String(registerleadOrder.data.orderId)}`, { orderId: String(registerleadOrder.data.orderId) })}`
                 }
             });
         }
@@ -905,6 +910,7 @@ class MessageService {
             : null;
         console.log("Session", existingSessions);
         if (existingSessions) {
+            data.chatbotVariables = existingSessions.variables;
             await chatSession_model_1.default.update(existingSessions.id, { active: false });
         }
         return response;

@@ -2,11 +2,13 @@
 
 const { findDashboardUploader } = require('../dashboardUploader');
 
+const { chatbotText, isKannada } = require('./i18n');
+
 const titles = {
-    vle: { en: 'VLE farmer upload', hi: 'VLE किसान अपलोड', te: 'VLE రైతు అప్‌లోడ్' },
-    fpo: { en: 'FPO upload', hi: 'FPO अपलोड', te: 'FPO అప్‌లోడ్' },
+    vle: { en: 'VLE farmer upload', hi: 'VLE किसान अपलोड', te: 'VLE రైతు అప్‌లోడ్', kn: 'VLE ರೈತರ ಅಪ್‌ಲೋಡ್' },
+    fpo: { en: 'FPO upload', hi: 'FPO अपलोड', te: 'FPO అప్‌లోడ్', kn: 'FPO ಅಪ್‌ಲೋಡ್' },
 };
-const importButton = /^services\/(en|hi|te)\/import$/;
+const importButton = /^services\/(en|hi|te|kn)\/import$/;
 
 // Keep the published reply IDs so older WhatsApp messages still work.
 // Only change the response built for this sender, never the shared bot nodes.
@@ -33,15 +35,16 @@ async function uploadMenu(response, phone) {
 
 // A tap can come from an older menu. Do not trust its label, a previous
 // session role, or a legacy Console login to select the workbook.
-async function uploadPrompt(phone) {
+async function uploadPrompt(phone, variables) {
     let owner;
     try {
         owner = await findDashboardUploader(phone);
     } catch {
-        return { type: 'text', text: 'We could not verify your upload access. Please try again shortly.' };
+        return { type: 'text', text: chatbotText(variables, 'uploadAccessFailed', 'We could not verify your upload access. Please try again shortly.') };
     }
-    if (!owner) return { type: 'text', text: 'Farmer uploads require an active dashboard account. Please contact your administrator.' };
-    return { type: 'text', text: 'Please Import excel file for onboarding ' + owner.role + ' leads' };
+    if (!owner) return { type: 'text', text: chatbotText(variables, 'uploadAccountRequired', 'Farmer uploads require an active dashboard account. Please contact your administrator.') };
+    return { type: 'text', text: chatbotText(variables, 'uploadPrompt', 'Please Import excel file for onboarding ' + owner.role + ' leads', { role: owner.role.toUpperCase() }),
+        ...(isKannada(variables) ? { leadImportTemplateRole: owner.role, nativeLanguage: 'kannada' } : {}) };
 }
 
 exports.uploadMenu = uploadMenu;

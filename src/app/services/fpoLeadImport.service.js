@@ -7,6 +7,7 @@ exports.FPO_IMPORT_QUEUE_THRESHOLD = void 0;
 exports.submitFpoLeadImport = submitFpoLeadImport;
 exports.processFpoLeadImport = processFpoLeadImport;
 exports.failFpoLeadImport = failFpoLeadImport;
+const i18n_1 = require("./chatbot/i18n");
 const uuid_1 = require("uuid");
 const auth_service_1 = __importDefault(require("./auth.service"));
 const message_service_1 = __importDefault(require("./message.service"));
@@ -37,6 +38,7 @@ async function submitFpoLeadImport({ file, phoneNumberId, uploadingFpoPhone, mes
     const session = document ? await chatSession_model_1.default.findActiveByPhoneNumberId(uploadingFpoPhone, phoneNumberId) : null;
     const data = {
         kind: 'fpo_leads', jobId, phoneNumberId, uploadingFpoPhone,
+        nativeLanguage: (0, i18n_1.isKannada)(session?.variables) ? 'kannada' : undefined,
         fileBase64: file.toString('base64'), document,
         expectedSession: session ? { id: session.id, current_node_id: session.current_node_id } : undefined,
     };
@@ -122,10 +124,11 @@ async function processFpoLeadImport(data, onProgress) {
     }
     return result;
 }
-function formatImportedRoles(result) {
-    return Object.entries(result.role_counts || {}).map(([role, count]) => `${count} ${role.replace(/_/g, ' ').replace(/\b\w/g, character => character.toUpperCase())} added.`).join('\n');
+function formatImportedRoles(result, variables) {
+    return Object.entries(result.role_counts || {}).map(([role, count]) => (0, i18n_1.chatbotText)(variables, 'importRole', `${count} ${role.replace(/_/g, ' ').replace(/\b\w/g, character => character.toUpperCase())} added.`, { count: Number(count), role: i18n_1.kannadaRoles[role] || role })).join('\n');
 }
 async function notifyFpoImportProgress(data, checkpoint, notified) {
+    const variables = { native_language: data.nativeLanguage };
     const processed = checkpoint.imported_count + checkpoint.failed_count;
     // Small files get one final message. 100% is the completion summary, not an
     // extra progress message, and is sent only after the job is marked completed.
@@ -141,10 +144,10 @@ async function notifyFpoImportProgress(data, checkpoint, notified) {
                 continue;
             const sent = await message_service_1.default.sendChatBotMessage(data.phoneNumberId, data.uploadingFpoPhone, {
                 type: 'text', text: [
-                    `Contact import: ${percentage}% processed.`,
-                    formatImportedRoles(checkpoint) || 'No contacts stored yet.',
-                    `${checkpoint.imported_count} of ${checkpoint.total_rows} contacts stored.`,
-                    checkpoint.failed_count ? `${checkpoint.failed_count} row(s) could not be imported so far.` : '',
+                    (0, i18n_1.chatbotText)(variables, 'importProgress', `Contact import: ${percentage}% processed.`, { percent: percentage }),
+                    formatImportedRoles(checkpoint, variables) || (0, i18n_1.chatbotText)(variables, 'importNoneYet', 'No contacts stored yet.'),
+                    (0, i18n_1.chatbotText)(variables, 'importStored', `${checkpoint.imported_count} of ${checkpoint.total_rows} contacts stored.`, { count: checkpoint.imported_count, total: checkpoint.total_rows }),
+                    checkpoint.failed_count ? (0, i18n_1.chatbotText)(variables, 'importRowsFailed', `${checkpoint.failed_count} row(s) could not be imported so far.`, { count: checkpoint.failed_count }) : '',
                 ].filter(Boolean).join('\n'),
             });
             if (!sent)
@@ -168,16 +171,17 @@ async function notifyFpoImportComplete(data, result) {
     if (!await importJob_model_1.default.claimFpoNotification(data.jobId, 'summary'))
         return;
     {
-        const roles = formatImportedRoles(result);
+        const variables = { native_language: data.nativeLanguage };
+        const roles = formatImportedRoles(result, variables);
         const registrationFailures = (result.failed || []).filter((entry) => entry.code === 'REGISTRATION_API_ERROR');
         const sent = await message_service_1.default.sendChatBotMessage(data.phoneNumberId, data.uploadingFpoPhone, {
             type: 'text', text: [
-                result.failed_count ? 'Contact import finished: 100% processed, with errors.' : 'Contact import complete: 100%.',
-                roles || 'No leads were imported.',
-                result.failed_count ? `${result.failed_count} row(s) could not be imported. ${registrationFailures.length
-                    ? 'The registration service rejected some rows. Check the import job details before uploading again.'
-                    : 'Please correct only the failed rows and try again.'}` : '',
-                ...(data.uploader ? result.failed || [] : registrationFailures).slice(0, 4).map((entry) => `Row ${entry.row}${entry.phone_missing ? ' (no phone)' : ''}: ${String(entry.error).replace(/\s+/g, ' ').slice(0, 160)}`),
+                result.failed_count ? (0, i18n_1.chatbotText)(variables, 'importPartial', 'Contact import finished: 100% processed, with errors.') : (0, i18n_1.chatbotText)(variables, 'importComplete', 'Contact import complete: 100%.'),
+                roles || (0, i18n_1.chatbotText)(variables, 'importNone', 'No leads were imported.'),
+                result.failed_count ? `${(0, i18n_1.chatbotText)(variables, 'importRowsFailed', `${result.failed_count} row(s) could not be imported.`, { count: result.failed_count })} ${registrationFailures.length
+                    ? (0, i18n_1.chatbotText)(variables, 'importRejected', 'The registration service rejected some rows. Check the import job details before uploading again.')
+                    : (0, i18n_1.chatbotText)(variables, 'importCorrect', 'Please correct only the failed rows and try again.')}` : '',
+                ...(data.uploader ? result.failed || [] : registrationFailures).slice(0, 4).map((entry) => `${(0, i18n_1.chatbotText)(variables, 'importRow', `Row ${entry.row}`, { row: entry.row })}${entry.phone_missing ? (0, i18n_1.chatbotText)(variables, 'noPhone', ' (no phone)') : ''}: ${String(entry.error).replace(/\s+/g, ' ').slice(0, 160)}`),
             ].filter(Boolean).join('\n'),
         });
         if (!sent) {
@@ -207,8 +211,8 @@ async function failFpoLeadImport(data, error) {
     await importJob_model_1.default.markAsFailed(data.jobId, error);
     if (data.document && await importJob_model_1.default.claimFpoNotification(data.jobId, 'failure')) {
         await message_service_1.default.sendChatBotMessage(data.phoneNumberId, data.uploadingFpoPhone, {
-            type: 'text', text: error.code === 'UPLOAD_DENIED' || error.details?.code === 'FPO_IMPORT_FORMAT' ? error.message
-                : 'We could not finish this Excel import. Please check the import job results before uploading it again.',
+            type: 'text', text: error.code === 'UPLOAD_DENIED' ? (0, i18n_1.chatbotText)({ native_language: data.nativeLanguage }, 'uploadDenied', error.message) : error.details?.code === 'FPO_IMPORT_FORMAT' ? (0, i18n_1.chatbotText)({ native_language: data.nativeLanguage }, 'importFormat', error.message)
+                : (0, i18n_1.chatbotText)({ native_language: data.nativeLanguage }, 'importFailed', 'We could not finish this Excel import. Please check the import job results before uploading it again.'),
         });
     }
 }

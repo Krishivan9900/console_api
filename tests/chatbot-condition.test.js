@@ -33,6 +33,7 @@ function runtime() {
     '@surefy/console/app/models/contactTagRelation.model': {},
     '@surefy/console/app/models/column.model': {},
     './condition.logic': logic,
+    '../i18n': require('../src/app/services/chatbot/i18n'),
     './productSearch': { executeProductMessageNode: async () => { throw new Error('Unexpected product node'); } },
   });
   return { executeNode, updates };

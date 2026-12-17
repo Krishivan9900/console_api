@@ -49,6 +49,7 @@ function runtime(responses) {
     '@surefy/console/app/models/contactTagRelation.model': {},
     '@surefy/console/app/models/column.model': {},
     './condition.logic': logic,
+    '../i18n': require('../src/app/services/chatbot/i18n'),
     './productSearch': { executeProductMessageNode: async () => { throw new Error('Unexpected product node'); } },
   });
   const { menuFlow } = loadModule('src/app/services/chatbot/flows/menu.flow.js', {
@@ -56,6 +57,7 @@ function runtime(responses) {
     '@surefy/console/services/chatbot/engine/executeNode': { executeNode },
     '@surefy/console/utils': { downloadImage: async () => ({ firebaseUrl: 'https://example.test/profile.jpg' }) },
     '../trigger.logic': require('../src/app/services/chatbot/trigger.logic'),
+    '../i18n': require('../src/app/services/chatbot/i18n'),
   });
   return {
     requests, session,
@@ -141,7 +143,7 @@ test('each language treats success:true plus valid:false as invalid GST and wait
     const body = { success: true, data: { status: 0, gstin: 'INVALID', valid: false } };
     const rt = runtime([{ status: 201, data: body }]);
     const response = await rt.run(node);
-    assert.match(response.text, /GST number is invalid/);
+    assert.match(response.text, node.data.locale === 'kn' ? /GST ಸಂಖ್ಯೆಯನ್ನು/ : /GST number is invalid/);
     const current = flow.nodes.find(n => n.id === rt.session.current_node_id);
     assert.equal(current.data.key, '@whatsapp/ask-question');
     assert.equal(current.data.attributes.variable, 'gstin');
@@ -156,7 +158,7 @@ test('validation messages from 2xx and opted-in 4xx responses are passed to the 
     for (const node of nodes('/verify-gstin')) {
       const rt = runtime([{ status, data: { success: false, message: 'GSTIN is invalid or inactive', data: { valid: false } } }]);
       const response = await rt.run(node);
-      assert.match(response.text, /GSTIN is invalid or inactive/);
+      assert.match(response.text, node.data.locale === 'kn' ? /GST ಸಂಖ್ಯೆಯನ್ನು/ : /GSTIN is invalid or inactive/);
       assert.equal(rt.requests.length, 1);
     }
   }
@@ -233,6 +235,7 @@ test('welcome uses stored registration details if top-level session fields are a
 test('welcome follows Hindi or Telugu selection while retaining English company and account data', async () => {
   const node = flow.nodes.find(n => n.data.attributes?.message?.text?.body === '{{registration_welcome}}');
   for (const [language, selected, heading, confirmation, roleLabel] of [
+    ['kannada', 'ಕನ್ನಡ', 'ಕೃಷಿವನ್‌ಗೆ ಸ್ವಾಗತ', 'ನಿಮ್ಮ ಖಾತೆಯನ್ನು ಯಶಸ್ವಿಯಾಗಿ ರಚಿಸಲಾಗಿದೆ', 'ಪಾತ್ರ'],
     ['hindi', 'हिंदी', 'कृषिवन में आपका स्वागत है', 'आपका खाता सफलतापूर्वक बन गया है', 'भूमिका'],
     ['telugu', 'తెలుగు', 'కృషివన్‌కు స్వాగతం', 'మీ ఖాతా విజయవంతంగా సృష్టించబడింది', 'పాత్ర'],
   ]) {
@@ -261,6 +264,7 @@ test('welcome follows Hindi or Telugu selection while retaining English company 
 test('welcome includes the stored Excel address in English, Hindi and Telugu without changing its values', async () => {
   const node = flow.nodes.find(n => n.data.attributes?.message?.text?.body === '{{registration_welcome}}');
   for (const [language, labels] of [
+    ['kannada', ['ರಾಜ್ಯ', 'ಜಿಲ್ಲೆ', 'ತಾಲೂಕು', 'ಗ್ರಾಮ', 'ಪಿನ್‌ಕೋಡ್']],
     ['english', ['State', 'District', 'Subdistrict', 'Village', 'Pincode']],
     ['hindi', ['राज्य', 'ज़िला', 'उपज़िला', 'गाँव', 'पिनकोड']],
     ['telugu', ['రాష్ట్రం', 'జిల్లా', 'ఉప జిల్లా', 'గ్రామం', 'పిన్‌కోడ్']],
@@ -282,8 +286,8 @@ test('failed registration never sends success or requests the onboarding Excel f
       { status: 200, data: { success: false, message: 'Registration unavailable' } },
     ]);
     const response = await rt.run(node);
-    assert.match(response.text, /Registration could not be completed/);
-    assert.match(response.text, /Registration unavailable/);
+    assert.match(response.text, node.data.locale === 'kn' ? /ನೋಂದಣಿಯನ್ನು ಪೂರ್ಣಗೊಳಿಸಲಾಗಲಿಲ್ಲ/ : /Registration could not be completed/);
+    if (node.data.locale !== 'kn') assert.match(response.text, /Registration unavailable/);
     assert.equal(rt.session.active, false);
     assert.equal(rt.requests.length, 2);
   }

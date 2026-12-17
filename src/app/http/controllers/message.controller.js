@@ -12,6 +12,8 @@ const chatbot_service_1 = require("../../services/chatbot/chatbot.service.js");
 const meta_service_1 = __importDefault(require("../../services/meta.service.js"));
 const whatsappImport = require("../../services/whatsappLeadImport.service");
 const metaWebhookQueue_service_1 = require("../../services/metaWebhookQueue.service");
+const ChatSessionModel = require('../../models/chatSession.model');
+const { chatbotText } = require('../../services/chatbot/i18n');
 class MessageController {
     constructor() {
         /**
@@ -264,11 +266,10 @@ class MessageController {
                                         console.error(error?.details?.code === 'FPO_IMPORT_FORMAT'
                                             ? 'FPO spreadsheet rejected by format validation'
                                             : 'FPO spreadsheet processing failed');
+                                        const variables = (await ChatSessionModel.findActiveByPhoneNumberId(message.from, phoneNumberId))?.variables;
                                         await runStage('spreadsheet error notification', () => message_service_1.default.sendChatBotMessage(phoneNumberId, message.from, {
                                             type: 'text',
-                                            text: error?.details?.code === 'FPO_IMPORT_FORMAT'
-                                                ? error.message
-                                                : 'We could not process this Excel file. Please use the upload template sent to you and try again.',
+                                            text: chatbotText(variables, error?.details?.code === 'FPO_IMPORT_FORMAT' ? 'importFormat' : 'importProcessFailed', error?.details?.code === 'FPO_IMPORT_FORMAT' ? error.message : 'We could not process this Excel file. Please use the upload template sent to you and try again.'),
                                         }));
                                         return;
                                     }

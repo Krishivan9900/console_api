@@ -251,3 +251,33 @@ test('failed progress messages do not stop storage or prevent the final completi
   assert.match(rt.calls.sent[2].text, /complete: 100%.*\n100 Farmer added/);
   assert.equal(rt.records.get(data.jobId).status, 'completed');
 });
+
+test('Kannada import notifications retain the upload language after the chat session changes', async () => {
+  const rt = runtime();
+  rt.session.variables.native_language = 'ಕನ್ನಡ';
+  await rt.submit(11);
+  const data = rt.calls.queued[0][1];
+  assert.equal(data.nativeLanguage, 'kannada');
+  rt.session.variables.native_language = 'English';
+  await rt.service.processFpoLeadImport(data);
+  assert.equal(rt.calls.sent.length, 3);
+  assert.match(rt.calls.sent[0].text, /27%/);
+  assert.match(rt.calls.sent[1].text, /54%/);
+  assert.match(rt.calls.sent[2].text, /ಸಂಪರ್ಕಗಳ ಆಮದು ಪೂರ್ಣಗೊಂಡಿದೆ: 100%/);
+  assert.match(rt.calls.sent[2].text, /11 ರೈತ ಸಂಪರ್ಕಗಳನ್ನು ಸೇರಿಸಲಾಗಿದೆ/);
+  assert(rt.calls.sent.every(message => !/Contact import|Farmer added/.test(message.text)));
+});
+
+test('Kannada upload validation and terminal job failures give localized recovery instructions', async () => {
+  const invalid = runtime({ file: Buffer.from('not a valid workbook') });
+  invalid.session.variables.native_language = 'kn';
+  await invalid.receive();
+  assert.match(invalid.calls.sent[0].text, /ಮಾದರಿಯಲ್ಲಿರುವ ಸ್ವರೂಪದಲ್ಲೇ/);
+  assert.match(invalid.calls.sent[0].text, /name, phone, role, village, state, district/);
+  const rt = runtime();
+  rt.session.variables.native_language = 'ಕನ್ನಡ';
+  await rt.submit(11);
+  const data = rt.calls.queued[0][1];
+  await rt.service.failFpoLeadImport(data, new Error('Import failed'));
+  assert.match(rt.calls.sent[0].text, /ಈ Excel ಆಮದನ್ನು ಪೂರ್ಣಗೊಳಿಸಲಾಗಲಿಲ್ಲ/);
+});

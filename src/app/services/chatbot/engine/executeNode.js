@@ -4,6 +4,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 };
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.executeNode = exports.endSession = void 0;
+const i18n_1 = require("../i18n");
 const axios_1 = __importDefault(require("axios"));
 const chatSession_model_1 = __importDefault(require("../../../models/chatSession.model.js"));
 const utils_1 = require("../../../../utils.js");
@@ -135,9 +136,9 @@ const executeNode = async ({ bot, session, currentNode }) => {
                 http_status: response.status,
                 http_headers: response.headers,
                 http_error: continueOnClientError ? `Request failed with status ${response.status}` : null,
-                http_response_message: responseMessage || (invalidGstin
-                    ? 'The GST number is invalid. Please enter a valid GST number.'
-                    : ''),
+                http_response_message: invalidGstin
+                    ? (0, i18n_1.chatbotText)(session.variables, 'gstInvalid', responseMessage || 'The GST number is invalid. Please enter a valid GST number.')
+                    : responseMessage || '',
             };
             console.log('Update variables', updatedVariables);
             const edge = bot.edges.find((e) => e.source === currentNode.id);
@@ -202,10 +203,10 @@ const executeNode = async ({ bot, session, currentNode }) => {
             return {
                 type: "text",
                 text: error.response?.status >= 500
-                    ? "Our service is temporarily unavailable. Please try again in a few minutes."
+                    ? (0, i18n_1.chatbotText)(session.variables, 'unavailable', 'Our service is temporarily unavailable. Please try again in a few minutes.')
                     : error.code === "ECONNABORTED" || error.code === "ETIMEDOUT"
-                        ? "The service took too long to respond. Please try again in a few minutes."
-                        : "We could not complete this step. Please try again later."
+                        ? (0, i18n_1.chatbotText)(session.variables, 'timeout', 'The service took too long to respond. Please try again in a few minutes.')
+                        : (0, i18n_1.chatbotText)(session.variables, 'stepFailed', 'We could not complete this step. Please try again later.')
             };
         }
     }
@@ -267,7 +268,7 @@ const executeNode = async ({ bot, session, currentNode }) => {
         catch (error) {
             console.error('CONDITION NODE ERROR', { nodeId: currentNode.id, message: error.message });
             await (0, exports.endSession)(session.id);
-            return { type: 'text', text: 'We could not continue this conversation. Please try again later.' };
+            return { type: 'text', text: (0, i18n_1.chatbotText)(session.variables, 'conversationFailed', 'We could not continue this conversation. Please try again later.') };
         }
         // Duplicate saved edges are harmless when they all lead to the same node.
         const matchingTargets = [...new Set(matchingEdges.map((edge) => edge.target))];
@@ -280,7 +281,7 @@ const executeNode = async ({ bot, session, currentNode }) => {
                 nodeId: currentNode.id, evaluation, matchingEdges: matchingEdges.length, matchingTargets,
             });
             await (0, exports.endSession)(session.id);
-            return { type: 'text', text: 'We could not continue this conversation. Please try again later.' };
+            return { type: 'text', text: (0, i18n_1.chatbotText)(session.variables, 'conversationFailed', 'We could not continue this conversation. Please try again later.') };
         }
         await chatSession_model_1.default.update(session.id, {
             variables: mergedVariables,
@@ -309,7 +310,7 @@ const executeNode = async ({ bot, session, currentNode }) => {
     // Keep registration welcome prompts separate from the services menu.
     if (key === "@whatsapp/ask-question" && data.attributes?.variable === 'excel_file' &&
         data.attributes.resumeOnFpoImport && session.variables?.service && session.variables.http_response?.data?.id) {
-        return require('../uploadMenu').uploadPrompt(sender);
+        return require('../uploadMenu').uploadPrompt(sender, session.variables);
     }
     const response = await (0, utils_1.buildResponse)(currentNode, session, bot);
     if (key === "@whatsapp/send-button-message" && data.attributes?.variable === 'service') {

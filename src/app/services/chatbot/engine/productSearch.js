@@ -38,6 +38,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.executeProductMessageNode = void 0;
 exports.searchProducts = searchProducts;
+const i18n_1 = require("../i18n");
 const chatSession_model_1 = __importDefault(require("../../../models/chatSession.model.js"));
 const productGroup_model_1 = __importDefault(require("../../../models/productGroup.model.js"));
 const meta_service_1 = __importStar(require("../../meta.service.js"));
@@ -58,14 +59,14 @@ const executeProductMessageNode = async ({ bot, session, currentNode }) => {
     const catalogId = attrs.catalogId || attrs.message?.interactive?.action?.catalog_id || (await resolveCatalogId(bot));
     if (!catalogId) {
         console.error("❌ Product message: no catalog id configured for bot", bot.id);
-        return { type: "text", text: "Products are not available right now. Please try again later." };
+        return { type: "text", text: (0, i18n_1.chatbotText)(session.variables, "catalogUnavailable", "Products are not available right now. Please try again later.") };
     }
     if (attrs.retailerId) {
         return {
             type: "interactive",
             interactive: {
                 type: "product",
-                body: { text: attrs.body || "Tap to view this product" },
+                body: { text: attrs.body || (0, i18n_1.chatbotText)(session.variables, "productView", "Tap to view this product") },
                 ...(attrs.footer ? { footer: { text: attrs.footer } } : {}),
                 action: { catalog_id: catalogId, product_retailer_id: attrs.retailerId },
             },
@@ -113,7 +114,7 @@ const executeProductMessageNode = async ({ bot, session, currentNode }) => {
         }
         return {
             type: "text",
-            text: `🔍 I couldn't find any products related to "${searchTerm}".\n\n💡 Try:\n• Trying another product name\n• Checking the spelling\n• Using a simpler term like "tarpaulin" or "fertilizer"\n• Type "menu" to see all categories`,
+            text: (0, i18n_1.chatbotText)(session.variables, "productsMissing", `🔍 I couldn't find any products related to "${searchTerm}".\n\n💡 Try:\n• Trying another product name\n• Checking the spelling\n• Using a simpler term like "tarpaulin" or "fertilizer"\n• Type "menu" to see all categories`, { search: searchTerm }),
         };
     }
 
@@ -132,17 +133,17 @@ const executeProductMessageNode = async ({ bot, session, currentNode }) => {
             bodyText = `📋 I couldn't find an exact match for "{{search}}", but these related products may be what you're looking for.\n\nTap "View items" to see details and add to cart.`;
         }
     }
-    const body = bodyText.replace(/\{\{\s*search\s*\}\}/g, searchTerm);
+    const body = (attrs.body || (0, i18n_1.chatbotText)(session.variables, hasExactMatches ? "productsFound" : "productsRelated", bodyText, { search: searchTerm, count: shown.length })).replace(/\{\{\s*search\s*\}\}/g, searchTerm);
     return {
         type: "interactive",
         interactive: {
             type: "product_list",
-            header: { type: "text", text: truncate(attrs.header || `Results for "${searchTerm}"`, HEADER_MAX) },
+            header: { type: "text", text: truncate(attrs.header || (0, i18n_1.chatbotText)(session.variables, "resultsFor", `Results for "${searchTerm}"`, { search: searchTerm }), HEADER_MAX) },
             body: { text: body },
             ...(attrs.footer ? { footer: { text: attrs.footer } } : {}),
             action: {
                 catalog_id: catalogId,
-                sections: buildSections(shown),
+                sections: buildSections(shown, session.variables),
             },
         },
     };
@@ -180,9 +181,9 @@ function findPreviousQuestionNode(bot, node) {
     }
     return undefined;
 }
-function buildSections(matches) {
+function buildSections(matches, variables) {
     return ['matching', 'recommended'].map(matchType => ({
-        title: matchType === 'matching' ? 'Matching products' : 'Related recommendations',
+        title: matchType === 'matching' ? (0, i18n_1.chatbotText)(variables, 'matching', 'Matching products') : (0, i18n_1.chatbotText)(variables, 'recommended', 'Related recommendations'),
         product_items: matches.filter(match => match.matchType === matchType)
             .map(match => ({ product_retailer_id: match.product.retailer_id })),
     })).filter(section => section.product_items.length);

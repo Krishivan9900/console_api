@@ -177,3 +177,38 @@ test('a stale button cannot confirm and the multipart API cannot claim a VLE pho
   await assert.rejects(auth.importFpoLeads(file, business, sender), /active registered uploader/);
   assert.equal(rt.remote.length, 0);
 });
+
+test('Kannada upload confirmation, delayed completion and expiration use the saved language', async t => {
+  const rt = setup(t, 'vle', excelFile(2));
+  t.mock.method(sessions, 'findActiveByPhoneNumberId', async () => ({ id: 'session', current_node_id: 'upload', variables: { native_language: 'ಕನ್ನಡ' } }));
+  await rt.upload();
+  assert.equal(rt.job().whatsapp.nativeLanguage, 'kannada');
+  assert.match(rt.sent[0].interactive.body.text, /15 ನಿಮಿಷಗಳೊಳಗೆ ದೃಢೀಕರಿಸಿ/);
+  assert.match(rt.sent[0].interactive.body.text, /farmers.xlsx.*2/);
+  assert.equal(rt.sent[0].interactive.action.buttons[0].reply.title, 'ದೃಢೀಕರಿಸಿ');
+  rt.job().whatsapp.expiresAt = 0;
+  await confirmUpload(business, sender, rt.button());
+  assert.match(rt.sent.at(-1).text, /ದೃಢೀಕರಣದ ಅವಧಿ ಮುಗಿದಿದೆ/);
+  assert.equal(commands.length, 0);
+  rt.job().whatsapp.expiresAt = Date.now() + 60000;
+  t.mock.method(sessions, 'findActiveByPhoneNumberId', async () => null);
+  await confirmUpload(business, sender, rt.button());
+  await rt.run();
+  assert.match(rt.sent.at(-1).text, /ಸಂಪರ್ಕಗಳ ಆಮದು ಪೂರ್ಣಗೊಂಡಿದೆ/);
+  assert.match(rt.sent.at(-1).text, /2 ರೈತ ಸಂಪರ್ಕಗಳನ್ನು ಸೇರಿಸಲಾಗಿದೆ/);
+});
+
+test('Kannada upload denial and access revocation remain localized and never register rows', async t => {
+  const rt = setup(t, 'vle', excelFile(1));
+  t.mock.method(sessions, 'findActiveByPhoneNumberId', async () => ({ variables: { native_language: 'kn' } }));
+  rt.account.isActive = false;
+  await rt.upload();
+  assert.match(rt.sent.pop().text, /ನೋಂದಾಯಿತ WhatsApp ಸಂಖ್ಯೆಯಿಂದ/);
+  rt.account.isActive = true;
+  await rt.upload();
+  await confirmUpload(business, sender, rt.button());
+  rt.account.isActive = false;
+  await rt.run();
+  assert.match(rt.sent.at(-1).text, /ಸಕ್ರಿಯ FPO ಅಥವಾ VLE/);
+  assert.equal(rt.remote.length, 0);
+});

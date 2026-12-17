@@ -90,6 +90,7 @@ function nodeRuntime(catalog = products) {
     '@surefy/console/services/meta.service': { PRODUCT_LIST_MAX_ITEMS: 28,
       getAllCatalogProducts: async id => { calls.fetched.push(id); return catalog; } },
     '../../productSearch.logic': logic,
+    '../i18n': require('../src/app/services/chatbot/i18n'),
   });
   const question = { id: 'question', data: { key: '@whatsapp/ask-question', attributes: { variable: 'product_name' } } };
   const node = { id: 'catalog', data: { key: '@whatsapp/send-product-message', attributes: {

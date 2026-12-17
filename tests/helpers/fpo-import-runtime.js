@@ -124,6 +124,7 @@ function runtime(options = {}) {
     '../models/chatSession.model': sessions, '../models/importJob.model': jobs,
     '../../queues/contactImport.queue': { getContactImportQueue: () => queue }, './chatbot/fpoImport.flow': flow,
     './fpoLeadImportFormat': fpoFormat,
+    './chatbot/i18n': require('../../src/app/services/chatbot/i18n'),
   });
   const tasks = [], seen = new Set();
   let controller;
@@ -154,6 +155,8 @@ function runtime(options = {}) {
       await controller.processWebhookPayload(payload);
       return 1;
     } },
+    ChatSessionModel: sessions,
+    ...require('../../src/app/services/chatbot/i18n'),
   });
   return {
     calls, session, bot, records, service, jobs, number, phone,

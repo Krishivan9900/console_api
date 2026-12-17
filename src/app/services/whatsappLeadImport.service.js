@@ -12,6 +12,8 @@ const { parseFpoLeadImport } = require('./fpoLeadImportFormat');
 const { processFpoLeadImport, failFpoLeadImport } = require('./fpoLeadImport.service');
 const { enqueueLeadImport } = require('./metaWebhookQueue.service');
 
+const { chatbotText, isKannada } = require('./chatbot/i18n');
+
 const digest = value => createHash('sha256').update(value).digest('hex');
 const reply = (phone, text) => messages.sendChatBotMessage(businessNumber, phone, { type: 'text', text });
 const denied = 'Farmer uploads require an active FPO or VLE dashboard account. Please send the file from your registered WhatsApp number.';
@@ -19,12 +21,13 @@ const expired = 'This confirmation is no longer valid. Please send the file agai
 
 async function requestUpload({ file, phoneNumberId, uploadingFpoPhone: phone, messageId, document }) {
     if (phoneNumberId !== businessNumber || !messageId || !document?.id) return;
+    const session = await sessions.findActiveByPhoneNumberId(phone, businessNumber);
+    const variables = session?.variables;
     const owner = await findDashboardUploader(phone);
-    if (!owner) return reply(phone, denied);
+    if (!owner) return reply(phone, chatbotText(variables, 'uploadDenied', denied));
     const { rows } = parseFpoLeadImport(file);
     const number = await numbers.findByPhoneNumberId(businessNumber);
     if (!number) throw new Error('WhatsApp number is unavailable');
-    const session = await sessions.findActiveByPhoneNumberId(phone, businessNumber);
     const jobId = v5(businessNumber + ':' + messageId, v5.URL);
     const token = randomUUID();
     const { created } = await jobs.createFpoImport({
@@ -34,6 +37,7 @@ async function requestUpload({ file, phoneNumberId, uploadingFpoPhone: phone, me
         file_name: document.filename || 'leads.xlsx',
         import_options: { phone_number_id: businessNumber, uploader_role: owner.role, uploader_id: owner.user_id },
         whatsapp: {
+            nativeLanguage: isKannada(variables) ? 'kannada' : undefined,
             phone, phoneNumberId, ownerId: owner.user_id, role: owner.role,
             tokenHash: digest(token), expiresAt: Date.now() + 15 * 60 * 1000, checksum: digest(file),
             document: { id: document.id, filename: document.filename, mime_type: document.mime_type },
@@ -46,8 +50,8 @@ async function requestUpload({ file, phoneNumberId, uploadingFpoPhone: phone, me
         type: 'interactive', privateButton: true,
         interactive: {
             type: 'button',
-            body: { text: `Import ${rows.length} row(s) from “${label}” under your ${owner.role.toUpperCase()} account? Confirm within 15 minutes only if you sent this file.` },
-            action: { buttons: [{ type: 'reply', reply: { id: 'lead-upload:' + jobId + ':' + token, title: 'Confirm upload' } }] },
+            body: { text: chatbotText(variables, "uploadConfirm", `Import ${rows.length} row(s) from “${label}” under your ${owner.role.toUpperCase()} account? Confirm within 15 minutes only if you sent this file.`, { count: rows.length, filename: label, role: owner.role.toUpperCase() }) },
+            action: { buttons: [{ type: 'reply', reply: { id: 'lead-upload:' + jobId + ':' + token, title: chatbotText(variables, 'uploadConfirmButton', 'Confirm upload') } }] },
         },
     });
     if (!sent) {
@@ -69,7 +73,7 @@ async function confirmUpload(phoneNumberId, phone, buttonId) {
     if (job.status === 'awaiting_confirmation') {
         const result = await jobs.confirmWhatsAppUpload(jobId);
         if (!result.modifiedCount) {
-            if (info.expiresAt <= Date.now()) await reply(phone, expired);
+            if (info.expiresAt <= Date.now()) await reply(phone, chatbotText({ native_language: info.nativeLanguage }, 'uploadExpired', expired));
             return;
         }
     }
@@ -83,7 +87,7 @@ async function processUpload(jobId, attempt, remainingTime) {
     const info = job?.whatsapp;
     if (!info || info.phoneNumberId !== businessNumber || !['queued', 'processing'].includes(job.status)) return;
     const data = { jobId, phoneNumberId: businessNumber, uploadingFpoPhone: info.phone,
-        document: info.document, expectedSession: info.expectedSession };
+        nativeLanguage: info.nativeLanguage, document: info.document, expectedSession: info.expectedSession };
     try {
         const owner = await findDashboardUploader(info.phone);
         const number = await numbers.findByPhoneNumberId(businessNumber);

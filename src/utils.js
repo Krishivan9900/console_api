@@ -214,6 +214,11 @@ function normalizeRole(role) {
         "పశుపాలకుడు": "livestock_farmer",
         "पशुपालक": "livestock_farmer",
         "పశుపోషకుడు": "livestock_farmer",
+        // Kannada menu labels
+        'ರೈತ': 'farmer', 'ವ್ಯಾಪಾರಿ': 'trader', 'ಕೃಷಿ ಸಾರಿಗೆ ಸೇವೆ': 'agricultural_transport_service',
+        'ಕಿರು ಉದ್ಯಮಿ': 'micro_entrepreneur', 'ರೈತ ಉತ್ಪಾದಕ ಸಂಘ (fpo)': 'fpo', 'ರೈತ ಉತ್ಪಾದಕರ ಸಂಸ್ಥೆ': 'fpo',
+        'ಕೃಷಿ ಯಂತ್ರ ಸೇವೆ': 'agricultural_machinery_service_provider',
+        'ಕೃಷಿ ಪರಿಕರ ಪೂರೈಕೆದಾರ': 'agricultural_input_supplier', 'ಪಶುಪಾಲಕ': 'livestock_farmer',
     };
     return roleMap[normalized] ||
         (Object.values(roleMap).includes(normalized) ? normalized : role.toUpperCase());
@@ -241,6 +246,13 @@ function normalizeLanguage(language) {
         "तेलुगु": "telugu",
         "తెలుగు": "telugu",
         "తెలుగులో": "telugu",
+        "kannada": "kannada",
+        "kn": "kannada",
+        "kan": "kannada",
+        "ಕನ್ನಡ": "kannada",
+        "ಕನ್ನಡದಲ್ಲಿ": "kannada",
+        "कन्नड़": "kannada",
+        "కన్నడ": "kannada",
     };
     return languageMap[normalized] || "english";
 }
@@ -677,6 +689,15 @@ function buildWelcomeMessage(variables) {
     const language = normalizeLanguage(variables?.native_language || details.native_language ||
         registeredUser.native_language || registeredUser.primary_language || user.native_language || user.primary_language);
     const messages = {
+        kannada: {
+            heading: '🌱 *ಕೃಷಿವನ್‌ಗೆ ಸ್ವಾಗತ!*', greeting: (value) => value ? `ನಮಸ್ಕಾರ ${value},` : 'ನಮಸ್ಕಾರ,',
+            created: 'ನಿಮ್ಮ ಖಾತೆಯನ್ನು ಯಶಸ್ವಿಯಾಗಿ ರಚಿಸಲಾಗಿದೆ. 🎉', details: '*ನಿಮ್ಮ ಖಾತೆಯ ವಿವರಗಳು*',
+            company: 'ಸಂಸ್ಥೆ', email: 'ಇಮೇಲ್', phone: 'ಫೋನ್', gstin: 'GSTIN', pan: 'PAN', role: 'ಪಾತ್ರ',
+            address: 'ವಿಳಾಸ', state: 'ರಾಜ್ಯ', district: 'ಜಿಲ್ಲೆ', subdistrict: 'ತಾಲೂಕು', village: 'ಗ್ರಾಮ', pincode: 'ಪಿನ್‌ಕೋಡ್',
+            login: '*ನಿಮ್ಮ ಖಾತೆಗೆ ಲಾಗಿನ್ ಮಾಡಿ*', password: '*ತಾತ್ಕಾಲಿಕ ಪಾಸ್‌ವರ್ಡ್:* 123456',
+            reminder: 'ಮೊದಲ ಬಾರಿ ಲಾಗಿನ್ ಮಾಡಿದ ನಂತರ ದಯವಿಟ್ಟು ನಿಮ್ಮ ಪಾಸ್‌ವರ್ಡ್ ಬದಲಿಸಿ. ನಿಮ್ಮ ಲಾಗಿನ್ ವಿವರಗಳನ್ನು ಗೌಪ್ಯವಾಗಿಡಿ.',
+            closing: 'ನಮ್ಮೊಂದಿಗೆ ಸೇರಿದ್ದಕ್ಕೆ ಧನ್ಯವಾದಗಳು! 🤝',
+        },
         english: {
             heading: '🌱 *Welcome to Krishivan!*', greeting: (value) => `Hello ${value || 'there'},`,
             created: 'Your account has been created successfully. 🎉', details: '*Your account details*',
@@ -706,6 +727,12 @@ function buildWelcomeMessage(variables) {
         },
     };
     const roleNames = {
+        kannada: {
+            vle: 'VLE', farmer: 'ರೈತ', trader: 'ವ್ಯಾಪಾರಿ', fpo: 'ರೈತ ಉತ್ಪಾದಕ ಸಂಘ (FPO)',
+            agricultural_transport_service: 'ಕೃಷಿ ಸಾರಿಗೆ ಸೇವೆ', micro_entrepreneur: 'ಕಿರು ಉದ್ಯಮಿ',
+            agricultural_machinery_service_provider: 'ಕೃಷಿ ಯಂತ್ರ ಸೇವಾ ಪೂರೈಕೆದಾರ',
+            agricultural_input_supplier: 'ಕೃಷಿ ಪರಿಕರ ಪೂರೈಕೆದಾರ', livestock_farmer: 'ಪಶುಪಾಲಕ',
+        },
         hindi: {
             vle: 'VLE',
             farmer: 'किसान', trader: 'व्यापारी', fpo: 'किसान उत्पादक संगठन (FPO)',
@@ -801,6 +828,7 @@ async function buildResponse(node, session, bot) {
         return {
             type: "text",
             text: prompt,
+            ...(data?.attributes?.leadImportTemplate === true ? { leadImportTemplateRole: replaceBodyVariables('{{lead_import_role}}', session?.variables || {}), nativeLanguage: normalizeLanguage(session?.variables?.native_language) } : {}),
         };
     }
     if (data.key === "@whatsapp/send-cta-message") {
