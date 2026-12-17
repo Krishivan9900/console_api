@@ -71,7 +71,7 @@ jobs:
             node_modules \
             package.json \
             package-lock.json \
-            -x '.env' '.env.*' '*/.env' '*/.env.*' '*.map' '*.tsbuildinfo'
+            -x '.env' '.env.*' '*/.env' '*/.env.*' '*.map' '*.tsbuildinfo' 'node_modules/.cache/*'
 
           test -f lambda-deploy.zip
 

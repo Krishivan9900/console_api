@@ -18,6 +18,6 @@ npm ci
 npm prune --omit=dev
 
 zip -r -X lambda-deploy.zip index.mjs src library node_modules package.json package-lock.json \
-  -x '.env' '.env.*' '*/.env' '*/.env.*' '*.map' '*.tsbuildinfo'
+  -x '.env' '.env.*' '*/.env' '*/.env.*' '*.map' '*.tsbuildinfo' 'node_modules/.cache/*'
 
 echo "Created lambda-deploy.zip"
