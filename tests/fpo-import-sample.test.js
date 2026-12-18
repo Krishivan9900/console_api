@@ -101,10 +101,18 @@ test('FPO registration sends its Excel sample while VLE registration continues t
       const uploadRoleCheckEdge = flow.edges.find(edge => edge.source === registrationCheck.id && edge.data.condition === true);
       const uploadRoleCheck = flow.nodes.find(node => node.id === uploadRoleCheckEdge.target);
       assert.equal(uploadRoleCheck.data.key, '@condition/condition-action');
-      const farmerRegistrationEdge = flow.edges.find(edge => edge.source === uploadRoleCheck.id && edge.data.condition === true);
-      const farmerRegistration = flow.nodes.find(node => node.id === farmerRegistrationEdge.target);
-      assert.equal(farmerRegistration.data.key, '@whatsapp/ask-question');
-      assert.equal(farmerRegistration.data.attributes.variable, 'farmer_name');
+      const farmerActionsEdge = flow.edges.find(edge => edge.source === uploadRoleCheck.id && edge.data.condition === true);
+      const farmerActions = flow.nodes.find(node => node.id === farmerActionsEdge.target);
+      assert.equal(farmerActions.data.key, '@whatsapp/send-button-message');
+      assert.equal(farmerActions.data.attributes.variable, 'vle_action');
+      const language = welcomeId === 'fee66286-c634-40af-8625-b88d3a7dc5b3' ? 'en'
+        : welcomeId === 'c49d7141-f97c-4926-bdb6-5c6c0ecc294f' ? 'hi' : 'te';
+      assert.deepEqual(farmerActions.data.attributes.message.interactive.action.buttons.map(item => item.reply.title),
+        {
+          en: ['Register Farmer', 'Add Farmer Req.', 'View VLE Farmers'],
+          hi: ['किसान पंजीकरण', 'आवश्यकता जोड़ें', 'मेरे किसान देखें'],
+          te: ['రైతు నమోదు', 'రైతు అవసరం', 'నా రైతులను చూడండి'],
+        }[language]);
       continue;
     }
     assert.equal(upload.data.key, '@whatsapp/ask-question');

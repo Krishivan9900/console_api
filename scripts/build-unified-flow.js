@@ -176,9 +176,9 @@ function buildUnifiedFlow({
   const translations = {
     en: {
       service: 'Please choose a Krishivan service.', order: 'Order / Booking', ai: 'AI services', leads: 'Farmer upload',
-      vleGreeting: 'Namaste! 👋\nHow can I assist you today?', vleMenuTitle: 'VLE services',
-      registerFarmer: 'Register Farmer', addRequirement: 'Add Farmer Requirement',
-      viewFarmers: 'View My Farmers', chooseAction: 'Choose an action',
+      vleGreeting: 'Namaste! 👋\nHow can I assist you today?',
+      registerFarmer: 'Register Farmer', addRequirement: 'Add Farmer Req.',
+      viewFarmers: 'View VLE Farmers', chooseAction: 'Choose an action',
       farmerName: 'Please enter the farmer name.', farmerMobile: 'Enter the farmer mobile number.',
       farmerVillage: 'Enter the farmer village.', farmerLanguage: 'Choose the farmer preferred language.',
       farmerSaved: 'Farmer registered. Farmer ID: {{http_response.data.farmer_id}}',
@@ -198,7 +198,7 @@ function buildUnifiedFlow({
     },
     hi: {
       service: 'कृपया अपनी सेवा चुनें।', order: 'ऑर्डर / बुकिंग', ai: 'एआई सेवाएँ', leads: 'किसान अपलोड',
-      vleGreeting: 'नमस्ते! 👋\nमैं आपकी कैसे सहायता करूँ?', vleMenuTitle: 'VLE सेवाएँ',
+      vleGreeting: 'नमस्ते! 👋\nमैं आपकी कैसे सहायता करूँ?',
       registerFarmer: 'किसान पंजीकरण', addRequirement: 'आवश्यकता जोड़ें',
       viewFarmers: 'मेरे किसान देखें', chooseAction: 'एक सेवा चुनें',
       farmerName: 'किसान का नाम दर्ज करें।', farmerMobile: 'किसान का मोबाइल नंबर दर्ज करें।',
@@ -220,7 +220,7 @@ function buildUnifiedFlow({
     },
     te: {
       service: 'దయచేసి మీ సేవను ఎంచుకోండి.', order: 'ఆర్డర్ / బుకింగ్', ai: 'AI సేవలు', leads: 'రైతు అప్‌లోడ్',
-      vleGreeting: 'నమస్తే! 👋\nనేను మీకు ఎలా సహాయం చేయగలను?', vleMenuTitle: 'VLE సేవలు',
+      vleGreeting: 'నమస్తే! 👋\nనేను మీకు ఎలా సహాయం చేయగలను?',
       registerFarmer: 'రైతు నమోదు', addRequirement: 'రైతు అవసరం',
       viewFarmers: 'నా రైతులను చూడండి', chooseAction: 'ఒక సేవను ఎంచుకోండి',
       farmerName: 'రైతు పేరును నమోదు చేయండి.', farmerMobile: 'రైతు మొబైల్ నంబర్ నమోదు చేయండి.',
@@ -243,8 +243,8 @@ function buildUnifiedFlow({
   };
   translations.kn = {
     service: 'ದಯವಿಟ್ಟು ಕೃಷಿವನ್ ಸೇವೆಯನ್ನು ಆಯ್ಕೆಮಾಡಿ.', order: 'ಆರ್ಡರ್ / ಬುಕಿಂಗ್', ai: 'AI ಸೇವೆಗಳು', leads: 'FPO ಸಂಪರ್ಕ ಆಮದು',
-    vleGreeting: 'ನಮಸ್ಕಾರ! 👋\nನಾನು ನಿಮಗೆ ಹೇಗೆ ಸಹಾಯ ಮಾಡಬಹುದು?', vleMenuTitle: 'VLE ಸೇವೆಗಳು',
-    registerFarmer: 'ರೈತರ ನೋಂದಣಿ', addRequirement: 'ರೈತರ ಅವಶ್ಯಕತೆ',
+    vleGreeting: 'ನಮಸ್ಕಾರ! 👋\nನಾನು ನಿಮಗೆ ಹೇಗೆ ಸಹಾಯ ಮಾಡಬಹುದು?',
+    registerFarmer: 'ರೈತರ ನೋಂದಣಿ', addRequirement: 'ಅವಶ್ಯಕತೆ ಸೇರಿಸಿ',
     viewFarmers: 'ನನ್ನ ರೈತರನ್ನು ನೋಡಿ', chooseAction: 'ಒಂದು ಸೇವೆಯನ್ನು ಆಯ್ಕೆಮಾಡಿ',
     farmerName: 'ರೈತರ ಹೆಸರನ್ನು ನಮೂದಿಸಿ.', farmerMobile: 'ರೈತರ ಮೊಬೈಲ್ ಸಂಖ್ಯೆಯನ್ನು ನಮೂದಿಸಿ.',
     farmerVillage: 'ರೈತರ ಹಳ್ಳಿಯನ್ನು ನಮೂದಿಸಿ.', farmerLanguage: 'ರೈತರ ಆದ್ಯತೆಯ ಭಾಷೆಯನ್ನು ಆಯ್ಕೆಮಾಡಿ.',
@@ -285,8 +285,8 @@ function buildUnifiedFlow({
       [['booking', t.order], ['ai', t.ai], ['import', t.leads]], 'service');
     serviceMenus[language] = menu.nodeId;
     languageMenu.connect(language, menu.nodeId);
-    const vleMenu = list(`vle-services/${language}`, `VLE farmer services (${language})`,
-      t.vleGreeting, t.chooseAction, t.vleMenuTitle, [
+    const vleMenu = buttons(`vle-services/${language}`, `VLE farmer services (${language})`,
+      t.vleGreeting, [
         ['register', t.registerFarmer], ['requirement', t.addRequirement], ['farmers', t.viewFarmers],
       ], 'vle_action');
     const isVleUploader = condition(`import/${language}/vle-role`, 'VLE dashboard account?', [
@@ -356,7 +356,7 @@ function buildUnifiedFlow({
 
     const farmerName = question(`vle/${language}/register/name`, `Farmer name (${language})`,
       t.farmerName, 'farmer_name');
-    edge(isVleUploader, farmerName, undefined, true);
+    edge(isVleUploader, vleMenu.nodeId, undefined, true);
     const farmerMobile = question(`vle/${language}/register/mobile`, `Farmer mobile (${language})`,
       t.farmerMobile, 'farmer_mobile');
     const farmerVillage = question(`vle/${language}/register/village`, `Farmer village (${language})`,

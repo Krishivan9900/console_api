@@ -712,12 +712,12 @@ test('each dashboard role gets its translated upload option and VLE farmer menu 
       assert(!JSON.stringify(menu).includes(stale.toUpperCase()));
       const response = await rt.receive({ type: 'interactive', interactive: { button_reply: button } });
       if (role === 'vle') {
-        assert.equal(rt.current().data.attributes.variable, 'farmer_name');
-        assert.equal(response.text, {
-          en: 'Please enter the farmer name.',
-          hi: 'किसान का नाम दर्ज करें।',
-          te: 'రైతు పేరును నమోదు చేయండి.',
-          kn: 'ರೈತರ ಹೆಸರನ್ನು ನಮೂದಿಸಿ.',
+        assert.equal(rt.current().data.attributes.variable, 'vle_action');
+        assert.deepEqual(response.interactive.action.buttons.map(item => item.reply.title), {
+          en: ['Register Farmer', 'Add Farmer Req.', 'View VLE Farmers'],
+          hi: ['किसान पंजीकरण', 'आवश्यकता जोड़ें', 'मेरे किसान देखें'],
+          te: ['రైతు నమోదు', 'రైతు అవసరం', 'నా రైతులను చూడండి'],
+          kn: ['ರೈತರ ನೋಂದಣಿ', 'ಅವಶ್ಯಕತೆ ಸೇರಿಸಿ', 'ನನ್ನ ರೈತರನ್ನು ನೋಡಿ'],
         }[language]);
       } else {
         assert.equal(response.text, importPrompt(language, language === 'kn' ? 'FPO' : 'fpo'));
@@ -731,7 +731,11 @@ test('VLE farmer menu registers farmers, saves requirements idempotently and lis
   const rt = runtime({ dashboardRole: 'vle' });
   await rt.start();
   await rt.click('en');
-  const registrationPrompt = await rt.click('import');
+  const actionMenu = await rt.click('import');
+  assert.equal(rt.current().data.attributes.variable, 'vle_action');
+  assert.deepEqual(actionMenu.interactive.action.buttons.map(item => item.reply.title),
+    ['Register Farmer', 'Add Farmer Req.', 'View VLE Farmers']);
+  const registrationPrompt = await rt.click('register');
   assert.equal(rt.current().data.attributes.variable, 'farmer_name');
   assert.equal(registrationPrompt.text, 'Please enter the farmer name.');
   await rt.answer('Ramesh Kumar');
@@ -740,8 +744,8 @@ test('VLE farmer menu registers farmers, saves requirements idempotently and lis
   await rt.click('te');
   assert.match(rt.current().data.attributes.message.interactive.body.text, /Namaste!/);
   assert.match(rt.current().data.attributes.message.interactive.body.text, /How can I assist you today\?/);
-  assert.deepEqual(rt.current().data.attributes.message.interactive.action.sections[0].rows.map(row => row.title),
-    ['Register Farmer', 'Add Farmer Requirement', 'View My Farmers']);
+  assert.deepEqual(rt.current().data.attributes.message.interactive.action.buttons.map(item => item.reply.title),
+    ['Register Farmer', 'Add Farmer Req.', 'View VLE Farmers']);
 
   const registration = rt.requests.find(request => request.url.endsWith('/api/vle/farmers') && request.method === 'POST');
   assert.deepEqual(JSON.parse(JSON.stringify(registration.data)), {
@@ -778,10 +782,6 @@ test('a failed farmer-list request is not presented as an empty farmer list', as
   await rt.start();
   await rt.click('en');
   await rt.click('import');
-  await rt.answer('Ramesh Kumar');
-  await rt.answer('9876543210');
-  await rt.answer('Shankarpally');
-  await rt.click('en');
   const response = await rt.click('farmers');
   assert(messages(response).some(message => message?.text?.includes('could not load your farmers')));
   assert(!messages(response).some(message => message?.text?.includes('No farmers were found')));
@@ -801,8 +801,9 @@ test('previously published upload IDs still route to the current dashboard role'
   const prompt = await rt.receive({ type: 'interactive', interactive: {
     button_reply: { id: oldButton.id, title: 'FPO / VLE upload' },
   } });
-  assert.equal(rt.current().data.attributes.variable, 'farmer_name');
-  assert.equal(prompt.text, 'Please enter the farmer name.');
+  assert.equal(rt.current().data.attributes.variable, 'vle_action');
+  assert.deepEqual(prompt.interactive.action.buttons.map(item => item.reply.title),
+    ['Register Farmer', 'Add Farmer Req.', 'View VLE Farmers']);
 });
 
 test('no upload access or a failed dashboard lookup leaves booking and AI available', async () => {

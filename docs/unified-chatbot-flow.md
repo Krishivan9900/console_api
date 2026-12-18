@@ -53,9 +53,9 @@ flowchart TD
   L -->|VLE| R[VLE farmer services]
   L -->|FPO| Q[Recheck registration and ask for Excel upload]
   Q --> V
-  R --> S[Start farmer registration immediately]
-  S --> T[After registration: Add Farmer Requirement]
-  S --> W[After registration: View My Farmers]
+  R --> S[Register Farmer / Add Requirement / View VLE Farmers]
+  S --> T[Register Farmer starts name prompt]
+  T --> W[After registration, return to farmer actions]
 ```
 
 The single trigger owns these keywords: `hii`, `hi`, `hello`, `hey`, `hii i need help`, `hii i want to register under`, `register`, `registration`, `menu`, `services`, `order`, `booking`, and `ai`. Every keyword starts the same database check and hub. Typing `menu` restarts that check; it does not submit an order. A keyword such as `order` opens the hub rather than automatically submitting a booking.
@@ -73,7 +73,7 @@ This change requires the updated API, with no flow reimport or database migratio
 
 English, Hindi, Telugu and Kannada registration offer nine roles, including **VLE**. FPO verifies GST. VLE asks for name, optional email, location and optional photo, with no GST question or verification. Its account uses the entered name and location along with the WhatsApp sender's phone number. FPO receives a welcome followed by **"Please Import excel file for onboarding fpo leads"** and `fpo_leads_import_sample.xlsx`. A successful VLE registration goes to the services menu so the VLE can open farmer services. Other roles continue directly from their welcome to services. Existing users choose a service language. GST validation still uses the supplied AWS GST verification endpoint; registration, local user lookup, and catalog search use `https://nlnc7g62lm2rvsk7gm3gtjxug40yvclm.lambda-url.ap-south-1.on.aws`.
 
-The services menu checks the sender's active dashboard role. VLEs see **VLE farmer upload** as the bottom service option; selecting it immediately starts farmer registration by asking for the farmer's name. After registration, the VLE menu offers **Register Farmer**, **Add Farmer Requirement**, and **View My Farmers**. FPOs see **FPO upload** and retain the existing multi-role Excel import. The menu keeps booking and AI available if the sender lacks upload access or the dashboard is unreachable. Reply IDs stay the same in all four languages. Tapping an older menu triggers a fresh role check.
+The services menu checks the sender's active dashboard role. VLEs see **VLE farmer upload** as the bottom service option; selecting it opens a follow-up WhatsApp message with three quick-reply buttons: **Register Farmer**, **Add Farmer Req.**, and **View VLE Farmers**. Selecting **Register Farmer** starts by asking for the farmer's name. After registration, the farmer-action buttons are shown again. FPOs see **FPO upload** and retain the existing multi-role Excel import. The menu keeps booking and AI available if the sender lacks upload access or the dashboard is unreachable. Reply IDs stay the same in all four languages. Tapping an older menu triggers a fresh role check.
 
 VLE actions use the Farmer Service endpoints `POST /api/vle/farmers`, `POST /api/vle/farmers/:farmerId/requirements`, and `GET /api/vle/farmers`. Registration asks for farmer name, mobile number, village and preferred language. Requirement entry asks for the farmer ID, a supported category and a description; the list is split into two screens to stay within WhatsApp's row limit. The farmer list shows the first page of results. These requests use the existing `KRISHIVAN_INTERNAL_API_KEY` from the backend environment, a sender number from the verified WhatsApp webhook, and message-ID-based `Idempotency-Key` values for writes. The key is never stored in the flow JSON or sent in client-visible messages. Keep the Farmer Service routes deployed and configure the same internal key in Console before enabling the saved flow.
 

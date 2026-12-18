@@ -3899,7 +3899,7 @@
         "y": 6000
       },
       "data": {
-        "key": "@whatsapp/send-list-message",
+        "key": "@whatsapp/send-button-message",
         "title": "VLE farmer services (en)",
         "type": "action",
         "nextHandle": true,
@@ -3908,32 +3908,32 @@
           "message": {
             "type": "interactive",
             "interactive": {
-              "type": "list",
+              "type": "button",
               "body": {
                 "text": "Namaste! 👋\nHow can I assist you today?"
               },
               "action": {
-                "button": "Choose an action",
-                "sections": [
+                "buttons": [
                   {
-                    "title": "VLE services",
-                    "rows": [
-                      {
-                        "id": "vle-services/en/register",
-                        "title": "Register Farmer",
-                        "description": ""
-                      },
-                      {
-                        "id": "vle-services/en/requirement",
-                        "title": "Add Farmer Requirement",
-                        "description": ""
-                      },
-                      {
-                        "id": "vle-services/en/farmers",
-                        "title": "View My Farmers",
-                        "description": ""
-                      }
-                    ]
+                    "type": "reply",
+                    "reply": {
+                      "id": "vle-services/en/register",
+                      "title": "Register Farmer"
+                    }
+                  },
+                  {
+                    "type": "reply",
+                    "reply": {
+                      "id": "vle-services/en/requirement",
+                      "title": "Add Farmer Req."
+                    }
+                  },
+                  {
+                    "type": "reply",
+                    "reply": {
+                      "id": "vle-services/en/farmers",
+                      "title": "View VLE Farmers"
+                    }
                   }
                 ]
               }
@@ -5288,7 +5288,7 @@
         "y": 8700
       },
       "data": {
-        "key": "@whatsapp/send-list-message",
+        "key": "@whatsapp/send-button-message",
         "title": "VLE farmer services (hi)",
         "type": "action",
         "nextHandle": true,
@@ -5297,32 +5297,32 @@
           "message": {
             "type": "interactive",
             "interactive": {
-              "type": "list",
+              "type": "button",
               "body": {
                 "text": "नमस्ते! 👋\nमैं आपकी कैसे सहायता करूँ?"
               },
               "action": {
-                "button": "एक सेवा चुनें",
-                "sections": [
+                "buttons": [
                   {
-                    "title": "VLE सेवाएँ",
-                    "rows": [
-                      {
-                        "id": "vle-services/hi/register",
-                        "title": "किसान पंजीकरण",
-                        "description": ""
-                      },
-                      {
-                        "id": "vle-services/hi/requirement",
-                        "title": "आवश्यकता जोड़ें",
-                        "description": ""
-                      },
-                      {
-                        "id": "vle-services/hi/farmers",
-                        "title": "मेरे किसान देखें",
-                        "description": ""
-                      }
-                    ]
+                    "type": "reply",
+                    "reply": {
+                      "id": "vle-services/hi/register",
+                      "title": "किसान पंजीकरण"
+                    }
+                  },
+                  {
+                    "type": "reply",
+                    "reply": {
+                      "id": "vle-services/hi/requirement",
+                      "title": "आवश्यकता जोड़ें"
+                    }
+                  },
+                  {
+                    "type": "reply",
+                    "reply": {
+                      "id": "vle-services/hi/farmers",
+                      "title": "मेरे किसान देखें"
+                    }
                   }
                 ]
               }
@@ -6705,7 +6705,7 @@
         "y": 11700
       },
       "data": {
-        "key": "@whatsapp/send-list-message",
+        "key": "@whatsapp/send-button-message",
         "title": "VLE farmer services (te)",
         "type": "action",
         "nextHandle": true,
@@ -6714,32 +6714,32 @@
           "message": {
             "type": "interactive",
             "interactive": {
-              "type": "list",
+              "type": "button",
               "body": {
                 "text": "నమస్తే! 👋\nనేను మీకు ఎలా సహాయం చేయగలను?"
               },
               "action": {
-                "button": "ఒక సేవను ఎంచుకోండి",
-                "sections": [
+                "buttons": [
                   {
-                    "title": "VLE సేవలు",
-                    "rows": [
-                      {
-                        "id": "vle-services/te/register",
-                        "title": "రైతు నమోదు",
-                        "description": ""
-                      },
-                      {
-                        "id": "vle-services/te/requirement",
-                        "title": "రైతు అవసరం",
-                        "description": ""
-                      },
-                      {
-                        "id": "vle-services/te/farmers",
-                        "title": "నా రైతులను చూడండి",
-                        "description": ""
-                      }
-                    ]
+                    "type": "reply",
+                    "reply": {
+                      "id": "vle-services/te/register",
+                      "title": "రైతు నమోదు"
+                    }
+                  },
+                  {
+                    "type": "reply",
+                    "reply": {
+                      "id": "vle-services/te/requirement",
+                      "title": "రైతు అవసరం"
+                    }
+                  },
+                  {
+                    "type": "reply",
+                    "reply": {
+                      "id": "vle-services/te/farmers",
+                      "title": "నా రైతులను చూడండి"
+                    }
                   }
                 ]
               }
@@ -8123,7 +8123,7 @@
         "y": 14400
       },
       "data": {
-        "key": "@whatsapp/send-list-message",
+        "key": "@whatsapp/send-button-message",
         "title": "VLE farmer services (kn)",
         "type": "action",
         "locale": "kn",
@@ -8133,32 +8133,32 @@
           "message": {
             "type": "interactive",
             "interactive": {
-              "type": "list",
+              "type": "button",
               "body": {
                 "text": "ನಮಸ್ಕಾರ! 👋\nನಾನು ನಿಮಗೆ ಹೇಗೆ ಸಹಾಯ ಮಾಡಬಹುದು?"
               },
               "action": {
-                "button": "ಒಂದು ಸೇವೆಯನ್ನು ಆಯ್ಕೆಮಾಡಿ",
-                "sections": [
+                "buttons": [
                   {
-                    "title": "VLE ಸೇವೆಗಳು",
-                    "rows": [
-                      {
-                        "id": "vle-services/kn/register",
-                        "title": "ರೈತರ ನೋಂದಣಿ",
-                        "description": ""
-                      },
-                      {
-                        "id": "vle-services/kn/requirement",
-                        "title": "ರೈತರ ಅವಶ್ಯಕತೆ",
-                        "description": ""
-                      },
-                      {
-                        "id": "vle-services/kn/farmers",
-                        "title": "ನನ್ನ ರೈತರನ್ನು ನೋಡಿ",
-                        "description": ""
-                      }
-                    ]
+                    "type": "reply",
+                    "reply": {
+                      "id": "vle-services/kn/register",
+                      "title": "ರೈತರ ನೋಂದಣಿ"
+                    }
+                  },
+                  {
+                    "type": "reply",
+                    "reply": {
+                      "id": "vle-services/kn/requirement",
+                      "title": "ಅವಶ್ಯಕತೆ ಸೇರಿಸಿ"
+                    }
+                  },
+                  {
+                    "type": "reply",
+                    "reply": {
+                      "id": "vle-services/kn/farmers",
+                      "title": "ನನ್ನ ರೈತರನ್ನು ನೋಡಿ"
+                    }
                   }
                 ]
               }
@@ -12086,9 +12086,9 @@
       }
     },
     {
-      "id": "6e69db6f-6f9e-570f-aa06-c2474154e270",
+      "id": "a7bcf276-4d02-5a88-adba-ceb1abedc062",
       "source": "e8e3a450-431a-5d6b-96e6-406ce792bdde",
-      "target": "a8e3294a-bb88-54a6-8f78-c64b16c18a18",
+      "target": "7aee3ddd-4998-5c78-81a7-368eda6065db",
       "sourceHandle": "condition-true-e8e3a450-431a-5d6b-96e6-406ce792bdde",
       "targetHandle": "in",
       "data": {
@@ -12992,9 +12992,9 @@
       }
     },
     {
-      "id": "62e57691-bfff-55ab-8870-1b147d8be4c7",
+      "id": "28e49532-8dd8-5da2-a9df-69adfa07e0c3",
       "source": "42129f01-38fc-5f70-aea8-11eeae2f4b4d",
-      "target": "e3fe46e9-e223-5601-a781-ff26de2085d5",
+      "target": "7ef03a74-c8a6-52a4-a91f-3741cc17b0b5",
       "sourceHandle": "condition-true-42129f01-38fc-5f70-aea8-11eeae2f4b4d",
       "targetHandle": "in",
       "data": {
@@ -13898,9 +13898,9 @@
       }
     },
     {
-      "id": "97fc163e-a567-504f-bbbe-4570354b92c1",
+      "id": "ea86aefe-bb23-5bb6-9be5-2665b428452d",
       "source": "06cd7421-c056-572b-a025-b0c215f39754",
-      "target": "aeda5266-fd2d-5a37-aee1-aebbc724dce2",
+      "target": "06205368-a6a1-575a-a4c6-e5e77efb8e79",
       "sourceHandle": "condition-true-06cd7421-c056-572b-a025-b0c215f39754",
       "targetHandle": "in",
       "data": {
@@ -14804,9 +14804,9 @@
       }
     },
     {
-      "id": "816f38b1-c26a-54af-8438-39bced3383a6",
+      "id": "97bd9fb7-9007-578e-b1b1-b48bad85f2ed",
       "source": "36c8a5f3-8159-5270-9389-ee0e7e20c417",
-      "target": "04100b50-5d9c-59de-a915-6953314dd987",
+      "target": "b27bbada-453f-5a38-aab1-e5a410a1ddcb",
       "sourceHandle": "condition-true-36c8a5f3-8159-5270-9389-ee0e7e20c417",
       "targetHandle": "in",
       "data": {
