@@ -74,7 +74,7 @@ test('all saved sample spreadsheets contain exactly name, phone, role, village, 
   }
 });
 
-test('every FPO and VLE registration path sends welcome, upload prompt and Excel sample in order', async () => {
+test('FPO registration sends its Excel sample while VLE registration continues to its services menu', async () => {
   const flow = require('../krishivan-unified.flow.json');
   for (const welcomeId of ['19b0b848-0763-40b8-94f4-5e1360f40434',
     '20804977-a74d-4e8c-bd50-64d3b1064ee2', 'dd6c1d42-01f1-43fd-a630-4a9e3b89ec36',
@@ -83,14 +83,32 @@ test('every FPO and VLE registration path sends welcome, upload prompt and Excel
     if (flow.nodes.find(node => node.id === nextId).data.key === '@condition/condition-action') {
       nextId = flow.edges.find(edge => edge.source === nextId && edge.data.condition === true).target;
     }
+    const role = ['19b0b848-0763-40b8-94f4-5e1360f40434',
+      '20804977-a74d-4e8c-bd50-64d3b1064ee2', 'dd6c1d42-01f1-43fd-a630-4a9e3b89ec36'].includes(welcomeId) ? 'fpo' : 'vle';
     const upload = flow.nodes.find(n => n.id === nextId);
+    if (role === 'vle') {
+      assert.equal(upload.data.key, '@whatsapp/send-button-message');
+      assert.equal(upload.data.attributes.variable, 'service');
+      const importButton = upload.data.attributes.message.interactive.action.buttons
+        .find(button => button.reply.id.endsWith('/import'));
+      assert(importButton, 'VLE services menu must retain its role-checked upload option');
+      const importRoute = flow.edges.find(edge => edge.data?.button_id === importButton.reply.id);
+      const lookup = flow.nodes.find(node => node.id === importRoute.target);
+      assert.equal(lookup.data.key, '@http/http-request');
+      const registrationCheckEdge = flow.edges.find(edge => edge.source === lookup.id);
+      const registrationCheck = flow.nodes.find(node => node.id === registrationCheckEdge.target);
+      assert.equal(registrationCheck.data.key, '@condition/condition-action');
+      const uploadRoleCheckEdge = flow.edges.find(edge => edge.source === registrationCheck.id && edge.data.condition === true);
+      const uploadRoleCheck = flow.nodes.find(node => node.id === uploadRoleCheckEdge.target);
+      assert.equal(uploadRoleCheck.data.key, '@condition/condition-action');
+      const vleMenuEdge = flow.edges.find(edge => edge.source === uploadRoleCheck.id && edge.data.condition === true);
+      assert.equal(flow.nodes.find(node => node.id === vleMenuEdge.target).data.key, '@whatsapp/send-list-message');
+      continue;
+    }
     assert.equal(upload.data.key, '@whatsapp/ask-question');
     assert.equal(upload.data.attributes.variable, 'excel_file');
     assert.equal(upload.data.attributes.resumeOnFpoImport, true);
     const { sender, events } = runtime();
-    const role = ['19b0b848-0763-40b8-94f4-5e1360f40434',
-      '20804977-a74d-4e8c-bd50-64d3b1064ee2', 'dd6c1d42-01f1-43fd-a630-4a9e3b89ec36'].includes(welcomeId) ? 'fpo' : 'vle';
-    const expectedPrompt = role === 'vle' ? /^VLE farmer upload/ : /^FPO upload/;
     assert.equal(upload.data.attributes.message.text.body, 'Please Import excel file for onboarding {{lead_import_role}} leads');
     await sender.sendChatBotMessage('760184003848443', 'recipient', { messages: [
       { type: 'text', text: 'Your account has been created successfully.' },
@@ -98,7 +116,7 @@ test('every FPO and VLE registration path sends welcome, upload prompt and Excel
     ] });
     const sent = events.filter(e => e.kind === 'send');
     assert.deepEqual(sent.map(e => e.payload.type), ['text', 'text', 'document']);
-    assert.match(sent[1].payload.text.body, expectedPrompt);
+    assert.match(sent[1].payload.text.body, /^FPO upload/);
     assert.match(sent[1].payload.text.body, /Confirm upload/);
     assert.equal(sent[2].payload.document.filename, `${role}_leads_import_sample.xlsx`);
     const workbook = XLSX.read(events.find(event => event.kind === 'upload').file.buffer, { type: 'buffer' });
