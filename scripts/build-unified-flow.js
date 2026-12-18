@@ -292,7 +292,6 @@ function buildUnifiedFlow({
     const isVleUploader = condition(`import/${language}/vle-role`, 'VLE dashboard account?', [
       equals('dashboard_role', 'vle'), equals('dashboard_role', 'VLE'),
     ], 'or');
-    edge(isVleUploader, vleMenu.nodeId, undefined, true);
     const importPrompt = language === 'en'
       ? 'd9dd4067-8559-4f77-9988-9940228a534a'
       : question(`import/${language}/upload`, `FPO lead upload (${language})`,
@@ -357,6 +356,7 @@ function buildUnifiedFlow({
 
     const farmerName = question(`vle/${language}/register/name`, `Farmer name (${language})`,
       t.farmerName, 'farmer_name');
+    edge(isVleUploader, farmerName, undefined, true);
     const farmerMobile = question(`vle/${language}/register/mobile`, `Farmer mobile (${language})`,
       t.farmerMobile, 'farmer_mobile');
     const farmerVillage = question(`vle/${language}/register/village`, `Farmer village (${language})`,

@@ -712,11 +712,12 @@ test('each dashboard role gets its translated upload option and VLE farmer menu 
       assert(!JSON.stringify(menu).includes(stale.toUpperCase()));
       const response = await rt.receive({ type: 'interactive', interactive: { button_reply: button } });
       if (role === 'vle') {
-        assert.deepEqual(response.interactive.action.sections[0].rows.map(row => row.title), {
-          en: ['Register Farmer', 'Add Farmer Requirement', 'View My Farmers'],
-          hi: ['किसान पंजीकरण', 'आवश्यकता जोड़ें', 'मेरे किसान देखें'],
-          te: ['రైతు నమోదు', 'రైతు అవసరం', 'నా రైతులను చూడండి'],
-          kn: ['ರೈತರ ನೋಂದಣಿ', 'ರೈತರ ಅವಶ್ಯಕತೆ', 'ನನ್ನ ರೈತರನ್ನು ನೋಡಿ'],
+        assert.equal(rt.current().data.attributes.variable, 'farmer_name');
+        assert.equal(response.text, {
+          en: 'Please enter the farmer name.',
+          hi: 'किसान का नाम दर्ज करें।',
+          te: 'రైతు పేరును నమోదు చేయండి.',
+          kn: 'ರೈತರ ಹೆಸರನ್ನು ನಮೂದಿಸಿ.',
         }[language]);
       } else {
         assert.equal(response.text, importPrompt(language, language === 'kn' ? 'FPO' : 'fpo'));
@@ -730,17 +731,18 @@ test('VLE farmer menu registers farmers, saves requirements idempotently and lis
   const rt = runtime({ dashboardRole: 'vle' });
   await rt.start();
   await rt.click('en');
-  await rt.click('import');
+  const registrationPrompt = await rt.click('import');
+  assert.equal(rt.current().data.attributes.variable, 'farmer_name');
+  assert.equal(registrationPrompt.text, 'Please enter the farmer name.');
+  await rt.answer('Ramesh Kumar');
+  await rt.answer('9876543210');
+  await rt.answer('Shankarpally');
+  await rt.click('te');
   assert.match(rt.current().data.attributes.message.interactive.body.text, /Namaste!/);
   assert.match(rt.current().data.attributes.message.interactive.body.text, /How can I assist you today\?/);
   assert.deepEqual(rt.current().data.attributes.message.interactive.action.sections[0].rows.map(row => row.title),
     ['Register Farmer', 'Add Farmer Requirement', 'View My Farmers']);
 
-  await rt.click('register');
-  await rt.answer('Ramesh Kumar');
-  await rt.answer('9876543210');
-  await rt.answer('Shankarpally');
-  await rt.click('te');
   const registration = rt.requests.find(request => request.url.endsWith('/api/vle/farmers') && request.method === 'POST');
   assert.deepEqual(JSON.parse(JSON.stringify(registration.data)), {
     name: 'Ramesh Kumar', mobile: '9876543210', village: 'Shankarpally', primary_language: 'te',
@@ -776,6 +778,10 @@ test('a failed farmer-list request is not presented as an empty farmer list', as
   await rt.start();
   await rt.click('en');
   await rt.click('import');
+  await rt.answer('Ramesh Kumar');
+  await rt.answer('9876543210');
+  await rt.answer('Shankarpally');
+  await rt.click('en');
   const response = await rt.click('farmers');
   assert(messages(response).some(message => message?.text?.includes('could not load your farmers')));
   assert(!messages(response).some(message => message?.text?.includes('No farmers were found')));
@@ -795,8 +801,8 @@ test('previously published upload IDs still route to the current dashboard role'
   const prompt = await rt.receive({ type: 'interactive', interactive: {
     button_reply: { id: oldButton.id, title: 'FPO / VLE upload' },
   } });
-  assert.deepEqual(prompt.interactive.action.sections[0].rows.map(row => row.title),
-    ['Register Farmer', 'Add Farmer Requirement', 'View My Farmers']);
+  assert.equal(rt.current().data.attributes.variable, 'farmer_name');
+  assert.equal(prompt.text, 'Please enter the farmer name.');
 });
 
 test('no upload access or a failed dashboard lookup leaves booking and AI available', async () => {

@@ -101,8 +101,10 @@ test('FPO registration sends its Excel sample while VLE registration continues t
       const uploadRoleCheckEdge = flow.edges.find(edge => edge.source === registrationCheck.id && edge.data.condition === true);
       const uploadRoleCheck = flow.nodes.find(node => node.id === uploadRoleCheckEdge.target);
       assert.equal(uploadRoleCheck.data.key, '@condition/condition-action');
-      const vleMenuEdge = flow.edges.find(edge => edge.source === uploadRoleCheck.id && edge.data.condition === true);
-      assert.equal(flow.nodes.find(node => node.id === vleMenuEdge.target).data.key, '@whatsapp/send-list-message');
+      const farmerRegistrationEdge = flow.edges.find(edge => edge.source === uploadRoleCheck.id && edge.data.condition === true);
+      const farmerRegistration = flow.nodes.find(node => node.id === farmerRegistrationEdge.target);
+      assert.equal(farmerRegistration.data.key, '@whatsapp/ask-question');
+      assert.equal(farmerRegistration.data.attributes.variable, 'farmer_name');
       continue;
     }
     assert.equal(upload.data.key, '@whatsapp/ask-question');
