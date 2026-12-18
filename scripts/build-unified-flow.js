@@ -4,18 +4,21 @@ const { v5: uuid } = require('uuid');
 const { addKannadaRegistration, kannadaId, makeLanguageList, choices } = require('./add-kannada-language');
 
 const DEFAULT_API = 'https://nlnc7g62lm2rvsk7gm3gtjxug40yvclm.lambda-url.ap-south-1.on.aws';
+const DEFAULT_FARMER_API = 'https://l07yapr0ub.execute-api.ap-south-1.amazonaws.com/prod/farmer-function';
 const DEFAULT_PHONE = require('../src/whatsappNumber');
 const DEFAULT_CATALOG = '795853123055079';
 const id = name => uuid(`https://krishivan.com/flows/unified/v1/${name}`, uuid.URL);
 
 function buildUnifiedFlow({
   apiBaseUrl = DEFAULT_API,
+  farmerApiBaseUrl = DEFAULT_FARMER_API,
   phoneNumberId = DEFAULT_PHONE,
   catalogId = DEFAULT_CATALOG,
   registrationFlow = require('../customer-registration.fixed.json'),
 } = {}) {
   const flow = addKannadaRegistration(registrationFlow);
   const api = apiBaseUrl.replace(/\/+$/, '');
+  const farmerApi = farmerApiBaseUrl.replace(/\/+$/, '');
   flow.name = 'Krishivan registration and services';
   flow.phoneNumberIds = [phoneNumberId];
   const node = nodeId => flow.nodes.find(n => n.id === nodeId);
@@ -50,10 +53,22 @@ function buildUnifiedFlow({
   const question = (name, title, body, variable, type = 'text') => add(name, '@whatsapp/ask-question', title, {
     variable, message: { type: 'text', text: { body, preview_url: false } }, format: { type },
   });
-  const http = (name, title, endpoint, body) => add(name, '@http/http-request', title, {
-    method: 'POST', url: `${api}${endpoint}`, headers: [{ key: 'Content-Type', value: 'application/json' }],
-    params: [], body: JSON.stringify(body, null, 2), continueOnHttpError: true,
+  const http = (name, title, endpoint, body, method = 'POST', params = []) => add(name, '@http/http-request', title, {
+    method, url: `${endpoint.startsWith('/api/vle/farmers') ? farmerApi : api}${endpoint}`,
+    headers: [{ key: 'Content-Type', value: 'application/json' }],
+    params, body: JSON.stringify(body, null, 2), continueOnHttpError: true,
   });
+  const list = (name, title, body, button, sectionTitle, options, variable) => {
+    const nodeId = add(name, '@whatsapp/send-list-message', title, {
+      variable,
+      message: { type: 'interactive', interactive: {
+        type: 'list', body: { text: body },
+        action: { button, sections: [{ title: sectionTitle,
+          rows: options.map(([value, label]) => ({ id: `${name}/${value}`, title: label, description: '' })) }] },
+      } },
+    });
+    return { nodeId, connect: (value, target) => edge(nodeId, target, `${name}/${value}`) };
+  };
   const buttons = (name, title, body, options, variable) => {
     const nodeId = add(name, '@whatsapp/send-button-message', title, {
       ...(variable ? { variable } : {}),
@@ -161,6 +176,20 @@ function buildUnifiedFlow({
   const translations = {
     en: {
       service: 'Please choose a Krishivan service.', order: 'Order / Booking', ai: 'AI services', leads: 'Farmer upload',
+      vleGreeting: 'Namaste! 👋\nHow can I assist you today?', vleMenuTitle: 'VLE services',
+      registerFarmer: 'Register Farmer', addRequirement: 'Add Farmer Requirement',
+      viewFarmers: 'View My Farmers', chooseAction: 'Choose an action',
+      farmerName: 'Please enter the farmer name.', farmerMobile: 'Enter the farmer mobile number.',
+      farmerVillage: 'Enter the farmer village.', farmerLanguage: 'Choose the farmer preferred language.',
+      farmerSaved: 'Farmer registered. Farmer ID: {{http_response.data.farmer_id}}',
+      farmerSaveFailed: 'We could not register this farmer. Please check the mobile number and try again.',
+      requirementFarmer: 'Enter the farmer ID to add a requirement.',
+      requirementCategory: 'Choose the requirement category.',
+      moreCategories: 'More categories',
+      requirementDescription: 'Describe the farmer requirement.',
+      requirementSaved: 'Farmer requirement added successfully.',
+      requirementSaveFailed: 'We could not add this requirement. Please check the farmer ID and try again.',
+      farmerList: '{{vle_farmers_summary}}',
       aiMenu: 'Choose an AI service.', chat: 'Chat support', image: 'Image detection', back: 'Main menu',
       product: 'Which product or service would you like to book? Enter its name. Type menu to return.',
       noProducts: "I couldn't find that exact product or service. It may be listed under a related name or a different spelling. Try another name, or type menu to return.",
@@ -169,6 +198,20 @@ function buildUnifiedFlow({
     },
     hi: {
       service: 'कृपया अपनी सेवा चुनें।', order: 'ऑर्डर / बुकिंग', ai: 'एआई सेवाएँ', leads: 'किसान अपलोड',
+      vleGreeting: 'नमस्ते! 👋\nमैं आपकी कैसे सहायता करूँ?', vleMenuTitle: 'VLE सेवाएँ',
+      registerFarmer: 'किसान पंजीकरण', addRequirement: 'आवश्यकता जोड़ें',
+      viewFarmers: 'मेरे किसान देखें', chooseAction: 'एक सेवा चुनें',
+      farmerName: 'किसान का नाम दर्ज करें।', farmerMobile: 'किसान का मोबाइल नंबर दर्ज करें।',
+      farmerVillage: 'किसान का गाँव दर्ज करें।', farmerLanguage: 'किसान की पसंदीदा भाषा चुनें।',
+      farmerSaved: 'किसान पंजीकृत है। किसान ID: {{http_response.data.farmer_id}}',
+      farmerSaveFailed: 'किसान पंजीकृत नहीं हो सका। मोबाइल नंबर जाँचकर फिर कोशिश करें।',
+      requirementFarmer: 'आवश्यकता जोड़ने के लिए किसान ID दर्ज करें।',
+      requirementCategory: 'आवश्यकता की श्रेणी चुनें।',
+      moreCategories: 'और श्रेणियाँ',
+      requirementDescription: 'किसान की आवश्यकता का विवरण दें।',
+      requirementSaved: 'किसान की आवश्यकता जोड़ दी गई है।',
+      requirementSaveFailed: 'आवश्यकता नहीं जोड़ी जा सकी। किसान ID जाँचकर फिर कोशिश करें।',
+      farmerList: '{{vle_farmers_summary}}',
       aiMenu: 'कृपया एआई सेवा चुनें।', chat: 'चैट सहायता', image: 'छवि पहचान', back: 'मुख्य मेनू',
       product: 'किस उत्पाद या सेवा की बुकिंग करनी है? उसका नाम लिखें। वापस जाने के लिए menu लिखें।',
       noProducts: 'इस नाम से उत्पाद या सेवा नहीं मिली। इसका नाम या वर्तनी अलग हो सकती है। कोई मिलता-जुलता नाम लिखें या वापस जाने के लिए menu लिखें।',
@@ -177,6 +220,20 @@ function buildUnifiedFlow({
     },
     te: {
       service: 'దయచేసి మీ సేవను ఎంచుకోండి.', order: 'ఆర్డర్ / బుకింగ్', ai: 'AI సేవలు', leads: 'రైతు అప్‌లోడ్',
+      vleGreeting: 'నమస్తే! 👋\nనేను మీకు ఎలా సహాయం చేయగలను?', vleMenuTitle: 'VLE సేవలు',
+      registerFarmer: 'రైతు నమోదు', addRequirement: 'రైతు అవసరం',
+      viewFarmers: 'నా రైతులను చూడండి', chooseAction: 'ఒక సేవను ఎంచుకోండి',
+      farmerName: 'రైతు పేరును నమోదు చేయండి.', farmerMobile: 'రైతు మొబైల్ నంబర్ నమోదు చేయండి.',
+      farmerVillage: 'రైతు గ్రామాన్ని నమోదు చేయండి.', farmerLanguage: 'రైతు ఇష్టమైన భాషను ఎంచుకోండి.',
+      farmerSaved: 'రైతు నమోదు అయ్యారు. రైతు ID: {{http_response.data.farmer_id}}',
+      farmerSaveFailed: 'రైతును నమోదు చేయలేకపోయాము. మొబైల్ నంబర్ తనిఖీ చేసి మళ్లీ ప్రయత్నించండి.',
+      requirementFarmer: 'అవసరాన్ని జోడించడానికి రైతు ID నమోదు చేయండి.',
+      requirementCategory: 'అవసరపు వర్గాన్ని ఎంచుకోండి.',
+      moreCategories: 'మరిన్ని వర్గాలు',
+      requirementDescription: 'రైతు అవసరాన్ని వివరించండి.',
+      requirementSaved: 'రైతు అవసరం విజయవంతంగా జోడించబడింది.',
+      requirementSaveFailed: 'అవసరాన్ని జోడించలేకపోయాము. రైతు ID తనిఖీ చేసి మళ్లీ ప్రయత్నించండి.',
+      farmerList: '{{vle_farmers_summary}}',
       aiMenu: 'AI సేవను ఎంచుకోండి.', chat: 'చాట్ సహాయం', image: 'చిత్ర గుర్తింపు', back: 'ప్రధాన మెనూ',
       product: 'ఏ ఉత్పత్తి లేదా సేవ కావాలి? దాని పేరు పంపండి. తిరిగి రావడానికి menu పంపండి.',
       noProducts: 'ఈ పేరుతో ఉత్పత్తి లేదా సేవ కనుగొనబడలేదు. పేరు లేదా స్పెల్లింగ్ వేరుగా ఉండవచ్చు. దగ్గరగా ఉన్న మరో పేరు పంపండి లేదా menu పంపండి.',
@@ -186,11 +243,40 @@ function buildUnifiedFlow({
   };
   translations.kn = {
     service: 'ದಯವಿಟ್ಟು ಕೃಷಿವನ್ ಸೇವೆಯನ್ನು ಆಯ್ಕೆಮಾಡಿ.', order: 'ಆರ್ಡರ್ / ಬುಕಿಂಗ್', ai: 'AI ಸೇವೆಗಳು', leads: 'FPO ಸಂಪರ್ಕ ಆಮದು',
+    vleGreeting: 'ನಮಸ್ಕಾರ! 👋\nನಾನು ನಿಮಗೆ ಹೇಗೆ ಸಹಾಯ ಮಾಡಬಹುದು?', vleMenuTitle: 'VLE ಸೇವೆಗಳು',
+    registerFarmer: 'ರೈತರ ನೋಂದಣಿ', addRequirement: 'ರೈತರ ಅವಶ್ಯಕತೆ',
+    viewFarmers: 'ನನ್ನ ರೈತರನ್ನು ನೋಡಿ', chooseAction: 'ಒಂದು ಸೇವೆಯನ್ನು ಆಯ್ಕೆಮಾಡಿ',
+    farmerName: 'ರೈತರ ಹೆಸರನ್ನು ನಮೂದಿಸಿ.', farmerMobile: 'ರೈತರ ಮೊಬೈಲ್ ಸಂಖ್ಯೆಯನ್ನು ನಮೂದಿಸಿ.',
+    farmerVillage: 'ರೈತರ ಹಳ್ಳಿಯನ್ನು ನಮೂದಿಸಿ.', farmerLanguage: 'ರೈತರ ಆದ್ಯತೆಯ ಭಾಷೆಯನ್ನು ಆಯ್ಕೆಮಾಡಿ.',
+    farmerSaved: 'ರೈತರನ್ನು ನೋಂದಾಯಿಸಲಾಗಿದೆ. ರೈತ ID: {{http_response.data.farmer_id}}',
+    farmerSaveFailed: 'ರೈತರನ್ನು ನೋಂದಾಯಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ಮೊಬೈಲ್ ಸಂಖ್ಯೆಯನ್ನು ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
+    requirementFarmer: 'ಅವಶ್ಯಕತೆಯನ್ನು ಸೇರಿಸಲು ರೈತರ ID ನಮೂದಿಸಿ.',
+    requirementCategory: 'ಅವಶ್ಯಕತೆಯ ವರ್ಗವನ್ನು ಆಯ್ಕೆಮಾಡಿ.',
+    moreCategories: 'ಇನ್ನಷ್ಟು ವರ್ಗಗಳು',
+    requirementDescription: 'ರೈತರ ಅವಶ್ಯಕತೆಯನ್ನು ವಿವರಿಸಿ.',
+    requirementSaved: 'ರೈತರ ಅವಶ್ಯಕತೆಯನ್ನು ಯಶಸ್ವಿಯಾಗಿ ಸೇರಿಸಲಾಗಿದೆ.',
+    requirementSaveFailed: 'ಅವಶ್ಯಕತೆಯನ್ನು ಸೇರಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ರೈತರ ID ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
+    farmerList: '{{vle_farmers_summary}}',
     aiMenu: 'ದಯವಿಟ್ಟು AI ಸೇವೆಯನ್ನು ಆಯ್ಕೆಮಾಡಿ.', chat: 'ಚಾಟ್ ಸಹಾಯ', image: 'ಚಿತ್ರ ಗುರುತಿಸುವಿಕೆ', back: 'ಮುಖ್ಯ ಮೆನು',
     product: 'ನೀವು ಯಾವ ಉತ್ಪನ್ನ ಅಥವಾ ಸೇವೆಯನ್ನು ಬುಕ್ ಮಾಡಲು ಬಯಸುತ್ತೀರಿ? ಅದರ ಹೆಸರನ್ನು ನಮೂದಿಸಿ. ಹಿಂದಿರುಗಲು menu ಎಂದು ಕಳುಹಿಸಿ.',
     noProducts: 'ಹೊಂದುವ ಉತ್ಪನ್ನಗಳು ಸಿಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಬೇರೊಂದು ಉತ್ಪನ್ನದ ಹೆಸರನ್ನು ನಮೂದಿಸಿ ಅಥವಾ ಹಿಂದಿರುಗಲು menu ಎಂದು ಕಳುಹಿಸಿ.',
     problem: 'ನಿಮಗೆ ಸಹಾಯ ಮಾಡಲು ದಯವಿಟ್ಟು ನಿಮ್ಮ ಸಮಸ್ಯೆಯನ್ನು ವಿವರವಾಗಿ ತಿಳಿಸಿ.', photo: 'ಚಿತ್ರ ಗುರುತಿಸುವಿಕೆಗಾಗಿ ದಯವಿಟ್ಟು ಫೋಟೋವನ್ನು ಅಪ್‌ಲೋಡ್ ಮಾಡಿ.',
     unavailable: 'ಈ ಸೇವೆ ಸದ್ಯಕ್ಕೆ ಲಭ್ಯವಿಲ್ಲ. ದಯವಿಟ್ಟು ಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ ಅಥವಾ ಬೇರೆ ಸೇವೆಯನ್ನು ಆಯ್ಕೆಮಾಡಿ.',
+  };
+  const requirementKeys = [
+    'seeds', 'fertilisers', 'pesticides', 'farm_equipment', 'sell_produce',
+    'crop_advisory', 'financial_assistance', 'government_schemes', 'irrigation',
+    'soil_testing', 'other',
+  ];
+  const requirementLabels = {
+    en: ['Seeds', 'Fertilisers', 'Pesticides', 'Farm equipment', 'Sell produce', 'Crop advisory',
+      'Financial assistance', 'Government schemes', 'Irrigation', 'Soil testing', 'Other'],
+    hi: ['बीज', 'उर्वरक', 'कीटनाशक', 'कृषि उपकरण', 'उपज बेचें', 'फसल सलाह',
+      'वित्तीय सहायता', 'सरकारी योजनाएँ', 'सिंचाई', 'मृदा परीक्षण', 'अन्य'],
+    te: ['విత్తనాలు', 'ఎరువులు', 'పురుగుమందులు', 'వ్యవసాయ పరికరాలు', 'పంటలను అమ్మండి', 'పంట సలహా',
+      'ఆర్థిక సహాయం', 'ప్రభుత్వ పథకాలు', 'నీటిపారుదల', 'నేల పరీక్ష', 'ఇతర'],
+    kn: ['ಬೀಜಗಳು', 'ರಸಗೊಬ್ಬರಗಳು', 'ಕೀಟನಾಶಕಗಳು', 'ಕೃಷಿ ಉಪಕರಣಗಳು', 'ಉತ್ಪನ್ನ ಮಾರಾಟ', 'ಬೆಳೆ ಸಲಹೆ',
+      'ಹಣಕಾಸು ಸಹಾಯ', 'ಸರ್ಕಾರಿ ಯೋಜನೆಗಳು', 'ನೀರಾವರಿ', 'ಮಣ್ಣಿನ ಪರೀಕ್ಷೆ', 'ಇತರೆ'],
   };
   const serviceMenus = {};
   const importPrompts = {};
@@ -199,6 +285,19 @@ function buildUnifiedFlow({
       [['booking', t.order], ['ai', t.ai], ['import', t.leads]], 'service');
     serviceMenus[language] = menu.nodeId;
     languageMenu.connect(language, menu.nodeId);
+    const vleMenu = list(`vle-services/${language}`, `VLE farmer services (${language})`,
+      t.vleGreeting, t.chooseAction, t.vleMenuTitle, [
+        ['register', t.registerFarmer], ['requirement', t.addRequirement], ['farmers', t.viewFarmers],
+      ], 'vle_action');
+    const isVleUploader = condition(`import/${language}/vle-role`, 'VLE dashboard account?', [
+      equals('dashboard_role', 'vle'), equals('dashboard_role', 'VLE'),
+    ], 'or');
+    edge(isVleUploader, vleMenu.nodeId, undefined, true);
+    const importPrompt = language === 'en'
+      ? 'd9dd4067-8559-4f77-9988-9940228a534a'
+      : question(`import/${language}/upload`, `FPO lead upload (${language})`,
+        'Please Import excel file for onboarding {{lead_import_role}} leads', 'excel_file', 'document');
+    menu.connect('import', gate(`import/${language}`, isVleUploader));
     const unavailable = text(`unavailable/${language}`, `Service unavailable (${language})`, t.unavailable);
     edge(unavailable, menu.nodeId);
     const aiMenu = buttons(`ai/${language}`, `AI services (${language})`, t.aiMenu,
@@ -247,21 +346,95 @@ function buildUnifiedFlow({
       edge(answer, menu.nodeId);
     }
     // The selected role controls both the rendered prompt and attached sample name.
-    const importPrompt = language === 'en'
-      ? 'd9dd4067-8559-4f77-9988-9940228a534a'
-      : question(`import/${language}/upload`, `FPO lead upload (${language})`,
-        'Please Import excel file for onboarding {{lead_import_role}} leads', 'excel_file', 'document');
     const promptNode = node(importPrompt);
     promptNode.data.title = `Farmer upload (${language})`;
     promptNode.data.attributes.message.text.body = language === 'kn' ? '{{lead_import_role}} ಸಂಪರ್ಕಗಳನ್ನು ಸೇರಿಸಲು ದಯವಿಟ್ಟು ಪೂರ್ಣಗೊಳಿಸಿದ Excel ಕಡತವನ್ನು ಅಪ್‌ಲೋಡ್ ಮಾಡಿ.' : 'Please Import excel file for onboarding {{lead_import_role}} leads';
     if (language === 'kn') promptNode.data.attributes.leadImportTemplate = true;
     promptNode.data.attributes.resumeOnFpoImport = true;
+    edge(isVleUploader, importPrompt, undefined, false);
     importPrompts[language] = importPrompt;
-    menu.connect('import', gate(`import/${language}`, importPrompt));
     redirect(importPrompt, menu.nodeId);
+
+    const farmerName = question(`vle/${language}/register/name`, `Farmer name (${language})`,
+      t.farmerName, 'farmer_name');
+    const farmerMobile = question(`vle/${language}/register/mobile`, `Farmer mobile (${language})`,
+      t.farmerMobile, 'farmer_mobile');
+    const farmerVillage = question(`vle/${language}/register/village`, `Farmer village (${language})`,
+      t.farmerVillage, 'farmer_village');
+    const farmerLanguage = list(`vle/${language}/register/language`, `Farmer language (${language})`,
+      t.farmerLanguage, t.chooseAction, t.farmerLanguage, [
+        ['en', 'English'], ['hi', 'हिंदी'], ['te', 'తెలుగు'], ['kn', 'ಕನ್ನಡ'],
+      ], 'farmer_language');
+    const registerFarmer = http(`vle/${language}/register/save`, 'Register VLE farmer',
+      '/api/vle/farmers', {
+        name: '{{farmer_name}}', mobile: '{{farmer_mobile}}', village: '{{farmer_village}}',
+        primary_language: '{{farmer_language}}',
+      });
+    const registrationSaved = condition(`vle/${language}/register/saved`, 'Farmer registered?', [
+      equals('http_response.success', true), notEmpty('http_response.data.farmer_id'),
+    ]);
+    const farmerSaved = text(`vle/${language}/register/success`, 'Farmer registration result',
+      t.farmerSaved);
+    const farmerFailed = text(`vle/${language}/register/failure`, 'Farmer registration failed',
+      t.farmerSaveFailed);
+    vleMenu.connect('register', farmerName);
+    edge(farmerName, farmerMobile);
+    edge(farmerMobile, farmerVillage);
+    edge(farmerVillage, farmerLanguage.nodeId);
+    farmerLanguage.connect('en', registerFarmer);
+    farmerLanguage.connect('hi', registerFarmer);
+    farmerLanguage.connect('te', registerFarmer);
+    farmerLanguage.connect('kn', registerFarmer);
+    edge(registerFarmer, registrationSaved);
+    edge(registrationSaved, farmerSaved, undefined, true);
+    edge(registrationSaved, farmerFailed, undefined, false);
+    edge(farmerSaved, vleMenu.nodeId);
+    edge(farmerFailed, vleMenu.nodeId);
+
+    const requirementFarmer = question(`vle/${language}/requirement/farmer`, `Requirement farmer (${language})`,
+      t.requirementFarmer, 'farmer_id');
+    const categories = requirementKeys.map((value, index) => [value, requirementLabels[language][index]]);
+    const requirementCategory = list(`vle/${language}/requirement/category`, `Requirement category (${language})`,
+      t.requirementCategory, t.chooseAction, t.requirementCategory, [
+        ...categories.slice(0, 9), ['more', t.moreCategories],
+      ], 'requirement_category');
+    const moreRequirementCategories = list(`vle/${language}/requirement/category-more`,
+      `More requirement categories (${language})`, t.requirementCategory, t.chooseAction,
+      t.requirementCategory, categories.slice(9), 'requirement_category');
+    const requirementDescription = question(`vle/${language}/requirement/description`,
+      `Requirement description (${language})`, t.requirementDescription, 'requirement_description');
+    const saveRequirement = http(`vle/${language}/requirement/save`, 'Save farmer requirement',
+      '/api/vle/farmers/{{farmer_id}}/requirements', {
+        requirements: [{ category: '{{requirement_category}}', description: '{{requirement_description}}' }],
+      });
+    const requirementSaved = condition(`vle/${language}/requirement/saved`, 'Requirement saved?', [
+      equals('http_response.success', true), notEmpty('http_response.data.requirement_ids'),
+    ]);
+    const requirementAdded = text(`vle/${language}/requirement/success`, 'Requirement saved',
+      t.requirementSaved);
+    const requirementFailed = text(`vle/${language}/requirement/failure`, 'Requirement save failed',
+      t.requirementSaveFailed);
+    vleMenu.connect('requirement', requirementFarmer);
+    edge(requirementFarmer, requirementCategory.nodeId);
+    for (const [value] of categories.slice(0, 9)) requirementCategory.connect(value, requirementDescription);
+    requirementCategory.connect('more', moreRequirementCategories.nodeId);
+    for (const [value] of categories.slice(9)) moreRequirementCategories.connect(value, requirementDescription);
+    edge(requirementDescription, saveRequirement);
+    edge(saveRequirement, requirementSaved);
+    edge(requirementSaved, requirementAdded, undefined, true);
+    edge(requirementSaved, requirementFailed, undefined, false);
+    edge(requirementAdded, vleMenu.nodeId);
+    edge(requirementFailed, vleMenu.nodeId);
+
+    const listFarmers = http(`vle/${language}/farmers/list`, 'View VLE farmers',
+      '/api/vle/farmers', {}, 'GET');
+    const farmerList = text(`vle/${language}/farmers/result`, 'VLE farmers', t.farmerList);
+    vleMenu.connect('farmers', listFarmers);
+    edge(listFarmers, farmerList);
+    edge(farmerList, vleMenu.nodeId);
   }
 
-  // FPO and VLE receive the upload prompt after a successful registration welcome.
+  // FPO receives the upload prompt; VLE continues to the role-aware services menu.
   const hindi = condition('registration-services/hindi', 'Continue registration in Hindi?', [
     equals('native_language', 'हिंदी'), equals('native_language', 'hindi'),
   ], 'or');
@@ -295,7 +468,7 @@ function buildUnifiedFlow({
           equals('role', 'vle'), equals('role', 'VLE'),
         ], 'or');
         redirect(n.id, vle);
-        edge(vle, importPrompts[language], undefined, true);
+        edge(vle, serviceMenus[language], undefined, true);
         edge(vle, language === 'kn' ? serviceMenus.kn : hindi, undefined, false);
       }
     }

@@ -39,6 +39,7 @@ const menuFlow = async ({ bot, session, incomingId, incomingText, message }) => 
             console.log("🌍 GLOBAL ACTION:", globalEdge.data?.action);
             const nextNode = bot.nodes.find((n) => n.id === globalEdge.target);
             const sourceNode = bot.nodes.find((node) => node.id === globalEdge.source);
+            let currentUploadRole;
             if (globalEdge.data?.action === 'skip-question') {
                 variable = sourceNode?.data?.attributes?.variable;
                 if (sourceNode?.id !== currentNodeId || sourceNode?.data?.key !== '@whatsapp/ask-question' ||
@@ -50,6 +51,7 @@ const menuFlow = async ({ bot, session, incomingId, incomingText, message }) => 
                     [variable]: null,
                     details: { ...session.variables?.details, [variable]: null },
                     skipped_fields: { ...session.variables?.skipped_fields, [variable]: true },
+                    ...(message?.id ? { whatsapp_message_id: message.id } : {}),
                 };
             }
             else if ([
@@ -58,10 +60,25 @@ const menuFlow = async ({ bot, session, incomingId, incomingText, message }) => 
             ].includes(sourceNode?.data?.key)) {
                 console.log("Current Node", currentNode);
                 variable = sourceNode.data?.attributes?.variable;
+                if (['farmer_language', 'requirement_category'].includes(variable) &&
+                    typeof message?.interactive?.list_reply?.id === 'string') {
+                    variableValue = message.interactive.list_reply.id.split('/').pop();
+                }
+                if (variable === 'service' && /^services\/(?:en|hi|te|kn)\/import$/.test(incomingId)) {
+                    try {
+                        currentUploadRole = await require('../uploadMenu').getUploadRole(message?.from);
+                    } catch (error) {
+                        console.error('Unable to verify dashboard role for a WhatsApp upload selection', error.message);
+                        return require('../uploadMenu').uploadPrompt(message?.from, session.variables);
+                    }
+                    if (!currentUploadRole) {
+                        return require('../uploadMenu').uploadPrompt(message?.from, session.variables);
+                    }
+                }
                 console.log("Variable Identify", variable);
                 // save answer in session
                 const existingVariables = session?.variables || {};
-                console.log("Existsing Vairable", existingVariables);
+                console.log("Existing chatbot variable names", Object.keys(existingVariables));
                 // if(message?.type === 'interactve'){
                 //   variableValue = message?.interactive?.list_reply?.title 
                 // }
@@ -69,6 +86,8 @@ const menuFlow = async ({ bot, session, incomingId, incomingText, message }) => 
                     updatedVariables = {
                         ...existingVariables,
                         [variable]: variableValue,
+                        ...(currentUploadRole ? { dashboard_role: currentUploadRole } : {}),
+                        ...(message?.id ? { whatsapp_message_id: message.id } : {}),
                         ...(variable === 'role' ? { details: { ...existingVariables.details, role: variableValue } } : {}),
                     };
                 }
@@ -84,9 +103,10 @@ const menuFlow = async ({ bot, session, incomingId, incomingText, message }) => 
                 updatedVariables = {
                     ...(session.variables || {}),
                     phone_number: message?.from,
+                    ...(message?.id ? { whatsapp_message_id: message.id } : {}),
                 };
             }
-            console.log("Updated Variable", updatedVariables);
+            console.log("Updated chatbot variable names", Object.keys(updatedVariables || {}));
             //Update session
             await chatSession_model_1.default.update(session.id, {
                 current_node_id: nextNode.id,
@@ -140,7 +160,10 @@ const menuFlow = async ({ bot, session, incomingId, incomingText, message }) => 
         // save answer in session
         const existingVariables = session?.variables || {};
         console.log("Existing Variable", existingVariables);
-        let answer = incomingText;
+        let answer = message?.type === 'text' && typeof message?.text?.body === 'string' &&
+            ['farmer_id', 'farmer_name', 'farmer_village', 'requirement_description'].includes(variable)
+            ? message.text.body
+            : incomingText;
         // location support
         if (message?.type === "location") {
             answer = {
@@ -163,12 +186,13 @@ const menuFlow = async ({ bot, session, incomingId, incomingText, message }) => 
         const updatedVariables = {
             ...existingVariables,
             [variable]: answer,
+            ...(message?.id ? { whatsapp_message_id: message.id } : {}),
             ...(variable === 'role' ? { details: { ...existingVariables.details, role: answer } } : {}),
             ...(['email', 'photo'].includes(variable) && existingVariables.skipped_fields ? {
                 skipped_fields: { ...existingVariables.skipped_fields, [variable]: false },
             } : {}),
         };
-        console.log("🧠 Variables:", updatedVariables);
+        console.log("Updated chatbot variable names", Object.keys(updatedVariables));
         // next edge
         const edge = bot.edges.find((e) => e.source === currentNodeId);
         if (!edge)
@@ -213,13 +237,15 @@ const menuFlow = async ({ bot, session, incomingId, incomingText, message }) => 
     await chatSession_model_1.default.update(session.id, {
         current_node_id: nextNode.id,
         last_message: incomingText,
+        variables: { ...(session.variables || {}), ...(message?.id ? { whatsapp_message_id: message.id } : {}) },
     });
     console.log("➡️ Next Node:", nextNode.data?.title);
     return (0, executeNode_1.executeNode)({
         bot,
         session: {
             ...session,
-            current_node_id: nextNode.id
+            current_node_id: nextNode.id,
+            variables: { ...(session.variables || {}), ...(message?.id ? { whatsapp_message_id: message.id } : {}) },
         },
         currentNode: nextNode
     });

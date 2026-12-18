@@ -12,7 +12,7 @@ For a fresh combined flow, run `node scripts/build-unified-flow.js`. For an exis
 node scripts/add-kannada-to-saved-flow.js current-export.json kannada-export.json
 ```
 
-This adds 50 Kannada nodes and updates only the two language-menu nodes. It preserves the existing node IDs, edges, keywords, receiving number and configured API/catalog. Use a fresh export from the intended bot: `krishivan-vle.flow.json` is a historical snapshot, not a current production export. Deploy the runtime first, then apply the addition transactionally while retaining existing IDs and sessions. A second application to an already updated export is unchanged; partially updated exports are rejected for review.
+This adds 70 Kannada nodes and updates only the two language-menu nodes. It preserves the existing node IDs, edges, keywords, receiving number and configured API/catalog. Use a fresh export from the intended bot: `krishivan-vle.flow.json` is a historical snapshot, not a current production export. Deploy the runtime first, then apply the addition transactionally while retaining existing IDs and sessions. A second application to an already updated export is unchanged; partially updated exports are rejected for review.
 
 Validation: the production build and complete offline suite pass (266 tests). Coverage includes all 36 role/language combinations, both list menus, optional-field skips, GST retries, import sample attachments, role-based upload access, Kannada confirmation/expiration, delayed Kannada notifications, translated order confirmations, existing saved-flow preservation and existing language regressions. Tests mock transport and persistence; they send no WhatsApp messages or registrations.
 
@@ -35,23 +35,27 @@ flowchart TD
   D --> F[Collect registration details; verify GST only for FPO]
   F -->|Invalid GST| F
   F --> G[Save registration on Render]
-  G -->|FPO or VLE saved| U[Welcome, Excel upload prompt and sample file]
+  G -->|FPO saved| U[Welcome and FPO Excel upload prompt]
   U --> V[Import completed spreadsheet]
   V -->|Fully imported| H[Services menu]
   V -->|Failed or partial| U
-  G -->|Other role saved| H
+  G -->|VLE or other role saved| H
   G -->|Failed| I[Show registration error]
   C --> H
   H --> J[Order / Booking]
   H --> K[AI services]
-  H --> L[Upload for dashboard VLEs and FPOs]
+  H --> L[Role-checked upload option]
   J --> M[Recheck registration and search product name]
   M --> N[WhatsApp catalog and cart]
   K --> O[Recheck registration for chat or image detection]
   O --> P[Show answer or unavailable message]
   P --> H
-  L --> Q[Recheck registration and ask for Excel upload]
+  L -->|VLE| R[VLE farmer services]
+  L -->|FPO| Q[Recheck registration and ask for Excel upload]
   Q --> V
+  R --> S[Register Farmer]
+  R --> T[Add Farmer Requirement]
+  R --> W[View My Farmers]
 ```
 
 The single trigger owns these keywords: `hii`, `hi`, `hello`, `hey`, `hii i need help`, `hii i want to register under`, `register`, `registration`, `menu`, `services`, `order`, `booking`, and `ai`. Every keyword starts the same database check and hub. Typing `menu` restarts that check; it does not submit an order. A keyword such as `order` opens the hub rather than automatically submitting a booking.
@@ -67,9 +71,11 @@ An arbitrary first message containing a phone number is not treated as an FPO
 referral; the existing keyword-based referral messages retain that behavior.
 This change requires the updated API, with no flow reimport or database migration.
 
-English, Hindi, and Telugu registration offer nine roles, including **VLE**. FPO verifies GST. VLE asks for name, optional email, location and optional photo, with no GST question or verification. Its account uses the entered name and location along with the WhatsApp sender's phone number. FPO and VLE receive a welcome heading that includes their selected role, followed by the matching upload prompt and Excel attachment. FPO receives **"Please Import excel file for onboarding fpo leads"** and **`fpo_leads_import_sample.xlsx`**; VLE receives **"Please Import excel file for onboarding vle leads"** and **`vle_leads_import_sample.xlsx`**. The workbook tab is named **FPO Leads** or **VLE Leads** respectively. Both retain the six import columns and a VLE example row. A [VLE sample](samples/vle_leads_import_sample.xlsx) is also available locally, and `GET /v1/auth/fpo-leads/import/sample?role=vle` downloads the VLE version. The flow waits for the completed spreadsheet. After a fully successful import, the role summary is followed by the same services menu in the selected language. Failed or partial imports remain at the upload step. Other roles continue directly from their welcome to services. Existing users choose a service language. GST validation still uses the supplied AWS GST verification endpoint; registration, local user lookup, and catalog search use `https://nlnc7g62lm2rvsk7gm3gtjxug40yvclm.lambda-url.ap-south-1.on.aws`.
+English, Hindi, Telugu and Kannada registration offer nine roles, including **VLE**. FPO verifies GST. VLE asks for name, optional email, location and optional photo, with no GST question or verification. Its account uses the entered name and location along with the WhatsApp sender's phone number. FPO receives a welcome followed by **"Please Import excel file for onboarding fpo leads"** and `fpo_leads_import_sample.xlsx`. A successful VLE registration goes to the services menu so the VLE can open farmer services. Other roles continue directly from their welcome to services. Existing users choose a service language. GST validation still uses the supplied AWS GST verification endpoint; registration, local user lookup, and catalog search use `https://nlnc7g62lm2rvsk7gm3gtjxug40yvclm.lambda-url.ap-south-1.on.aws`.
 
-The services menu checks the sender's active dashboard role. VLEs see **VLE farmer upload** and receive a farmer-only workbook. FPOs see **FPO upload** and receive the multi-role workbook. The menu keeps booking and AI available if the sender lacks upload access or the dashboard is unreachable. Reply IDs stay the same in all three languages. Tapping an older menu triggers a fresh role check. The registration welcome uses `{{lead_import_role}}` for its introductory workbook. The upload worker independently checks access before saving rows.
+The services menu checks the sender's active dashboard role. VLEs see **VLE farmer upload** as the bottom service option; selecting it opens a VLE menu with **Register Farmer**, **Add Farmer Requirement**, and **View My Farmers**. FPOs see **FPO upload** and retain the existing multi-role Excel import. The menu keeps booking and AI available if the sender lacks upload access or the dashboard is unreachable. Reply IDs stay the same in all four languages. Tapping an older menu triggers a fresh role check.
+
+VLE actions use the Farmer Service endpoints `POST /api/vle/farmers`, `POST /api/vle/farmers/:farmerId/requirements`, and `GET /api/vle/farmers`. Registration asks for farmer name, mobile number, village and preferred language. Requirement entry asks for the farmer ID, a supported category and a description; the list is split into two screens to stay within WhatsApp's row limit. The farmer list shows the first page of results. These requests use the existing `KRISHIVAN_INTERNAL_API_KEY` from the backend environment, a sender number from the verified WhatsApp webhook, and message-ID-based `Idempotency-Key` values for writes. The key is never stored in the flow JSON or sent in client-visible messages. Keep the Farmer Service routes deployed and configure the same internal key in Console before enabling the saved flow.
 
 All eight roles other than FPO can skip email and profile photo. Their
 email and photo questions include a localized **Skip** reply button (`Skip`,
@@ -77,8 +83,8 @@ email and photo questions include a localized **Skip** reply button (`Skip`,
 For VLE and the other roles, Email → Skip continues to the location question.
 Photo → Skip submits the
 registration using the WhatsApp sender's phone, then shows the localized welcome
-only after a successful save, followed by Excel onboarding for VLE or the
-services menu for the other roles. Skipped email/photo values are
+only after a successful save, followed by the services menu for VLE and other
+non-FPO roles. Skipped email/photo values are
 saved as null in the registration data and `users.email`/`users.image_url`; the
 external registration request uses `photo: null`. The button title is never
 stored as an email or photo, and a button from an earlier question is ignored.

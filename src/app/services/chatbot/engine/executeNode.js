@@ -26,12 +26,15 @@ const executeNode = async ({ bot, session, currentNode }) => {
         return null;
     const data = currentNode.data;
     const key = data?.key;
-    console.log("EXECUTING NODE:", key, data, session);
+    console.log("EXECUTING NODE:", key, data?.title, session?.id);
     /**
      * HTTP Node
      */
     if (key === "@http/http-request") {
         try {
+            let requestUrl = data?.attributes?.url || '';
+            requestUrl = requestUrl.replace(/\{\{([^}]+)\}\}/g, (_match, variable) =>
+                encodeURIComponent((0, utils_2.replaceVariables)(`{{${variable}}}`, session.variables || {})));
             let requestBody = data?.attributes?.body;
             let requestHeaders = data?.attributes?.headers || {};
             let requestParams = data?.attributes?.params || {};
@@ -98,17 +101,38 @@ const executeNode = async ({ bot, session, currentNode }) => {
                     return acc;
                 }, {});
             }
+            const isVleFarmerRequest = /^https:\/\/l07yapr0ub\.execute-api\.ap-south-1\.amazonaws\.com\/prod\/farmer-function\/api\/vle\/farmers(?:\/|$)/.test(requestUrl);
+            if (isVleFarmerRequest) {
+                const internalApiKey = process.env.KRISHIVAN_INTERNAL_API_KEY?.trim();
+                const whatsappSender = session.variables?.phone_number || session.phone_number;
+                if (!internalApiKey) throw new Error('KRISHIVAN_INTERNAL_API_KEY must be configured for VLE farmer requests.');
+                if (!whatsappSender) throw new Error('Verified WhatsApp sender is missing for VLE farmer request.');
+                requestHeaders = {
+                    ...requestHeaders,
+                    'X-Internal-Api-Key': internalApiKey,
+                    'X-WhatsApp-Sender': whatsappSender,
+                };
+                if (String(data?.attributes?.method || 'GET').toUpperCase() === 'POST') {
+                    const messageId = session.variables?.whatsapp_message_id;
+                    if (!messageId) throw new Error('WhatsApp message ID is required for VLE farmer changes.');
+                    const operation = requestUrl.endsWith('/requirements') ? 'requirements' : 'register';
+                    requestHeaders['Idempotency-Key'] = `${messageId}:${operation}`;
+                }
+            }
             console.log("HTTP REQUEST");
             console.log({
                 method: data?.attributes?.method || "GET",
-                url: data?.attributes?.url,
-                headers: requestHeaders,
+                url: isVleFarmerRequest
+                    ? requestUrl.replace(/\/api\/vle\/farmers\/[^/]+\/requirements$/, '/api/vle/farmers/:farmerId/requirements')
+                    : requestUrl,
+                headers: Object.fromEntries(Object.entries(requestHeaders).map(([name, value]) =>
+                    [name, /^(x-internal-api-key|x-whatsapp-sender|idempotency-key|authorization)$/i.test(name) ? '[REDACTED]' : value])),
                 params: requestParams,
-                body: requestBody
+                body: isVleFarmerRequest ? '[REDACTED]' : requestBody
             });
             const response = await (0, axios_1.default)({
                 method: data?.attributes?.method || "GET",
-                url: data?.attributes?.url,
+                url: requestUrl,
                 headers: requestHeaders,
                 params: requestParams,
                 data: requestBody,
@@ -116,7 +140,7 @@ const executeNode = async ({ bot, session, currentNode }) => {
                 validateStatus: () => true
             });
             console.log("HTTP STATUS:", response.status);
-            console.log("HTTP RESPONSE:", response.data);
+            console.log("HTTP RESPONSE:", isVleFarmerRequest ? '[REDACTED]' : response.data);
             // Validation endpoints can return useful JSON with a 4xx response. Flows must
             // explicitly opt in and check the response before continuing registration.
             const continueOnClientError = data?.attributes?.continueOnHttpError === true &&
@@ -128,6 +152,24 @@ const executeNode = async ({ bot, session, currentNode }) => {
             const responseMessage = [response.data?.message, response.data?.data?.message,
                 response.data?.error?.message, response.data?.error]
                 .find(message => typeof message === 'string' && message.trim());
+            const farmerListUrl = /^https:\/\/l07yapr0ub\.execute-api\.ap-south-1\.amazonaws\.com\/prod\/farmer-function\/api\/vle\/farmers(?:\?.*)?$/.test(requestUrl) &&
+                String(data?.attributes?.method || 'GET').toUpperCase() === 'GET';
+            const farmers = response.data?.data;
+            const language = String(session.variables?.native_language || '').trim().toLowerCase();
+            const farmerMessages = {
+                en: { empty: 'No farmers were found for your VLE account.', failed: 'We could not load your farmers. Please try again later.' },
+                hi: { empty: 'आपके VLE खाते में कोई किसान नहीं मिला।', failed: 'किसानों की सूची नहीं मिल सकी। कृपया बाद में फिर कोशिश करें।' },
+                te: { empty: 'మీ VLE ఖాతాకు రైతులు కనుగొనబడలేదు.', failed: 'రైతుల జాబితాను పొందలేకపోయాము. తర్వాత మళ్లీ ప్రయత్నించండి.' },
+                kn: { empty: 'ನಿಮ್ಮ VLE ಖಾತೆಗೆ ರೈತರು ಕಂಡುಬಂದಿಲ್ಲ.', failed: 'ನಿಮ್ಮ ರೈತರ ಪಟ್ಟಿಯನ್ನು ಪಡೆಯಲಾಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.' },
+            };
+            const languageKey = /^(hi|hindi|हिंदी)$/.test(language) ? 'hi'
+                : /^(te|telugu|తెలుగు)$/.test(language) ? 'te'
+                    : /^(kn|kannada|ಕನ್ನಡ)$/.test(language) ? 'kn' : 'en';
+            const listSucceeded = farmerListUrl && response.status >= 200 && response.status < 300 &&
+                response.data?.success === true && Array.isArray(farmers);
+            const farmerSummary = listSucceeded && farmers.length
+                ? farmers.map((farmer, index) => `${index + 1}. ${farmer.name || 'Farmer'} — ${farmer.mobile || 'No mobile'} — ${farmer.village || 'No village'}`).join('\n')
+                : farmerMessages[languageKey][listSucceeded ? 'empty' : 'failed'];
             const invalidGstin = /\/farmer-function\/verify-gstin\/?(?:\?.*)?$/.test(data?.attributes?.url || '') &&
                 (response.data?.data?.valid === false || response.data?.success === false);
             const updatedVariables = {
@@ -135,12 +177,13 @@ const executeNode = async ({ bot, session, currentNode }) => {
                 http_response: response.data,
                 http_status: response.status,
                 http_headers: response.headers,
+                ...(farmerListUrl ? { vle_farmers_summary: farmerSummary } : {}),
                 http_error: continueOnClientError ? `Request failed with status ${response.status}` : null,
                 http_response_message: invalidGstin
                     ? (0, i18n_1.chatbotText)(session.variables, 'gstInvalid', responseMessage || 'The GST number is invalid. Please enter a valid GST number.')
                     : responseMessage || '',
             };
-            console.log('Update variables', updatedVariables);
+            console.log('Updated HTTP variable names:', Object.keys(updatedVariables));
             const edge = bot.edges.find((e) => e.source === currentNode.id);
             if (!edge) {
                 await (0, exports.endSession)(session.id);
@@ -314,7 +357,11 @@ const executeNode = async ({ bot, session, currentNode }) => {
     }
     const response = await (0, utils_1.buildResponse)(currentNode, session, bot);
     if (key === "@whatsapp/send-button-message" && data.attributes?.variable === 'service') {
-        return require('../uploadMenu').uploadMenu(response, sender);
+        const menu = await require('../uploadMenu').uploadMenu(response, sender);
+        await chatSession_model_1.default.update(session.id, {
+            variables: { ...(session.variables || {}), dashboard_role: menu.role },
+        });
+        return menu.response;
     }
     if (response?.stopChatbot) {
         console.log("Session ended:", session.id);

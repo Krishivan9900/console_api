@@ -10,11 +10,16 @@ const titles = {
 };
 const importButton = /^services\/(en|hi|te|kn)\/import$/;
 
+async function getUploadRole(phone) {
+    const owner = await findDashboardUploader(phone);
+    return owner?.role || null;
+}
+
 // Keep the published reply IDs so older WhatsApp messages still work.
 // Only change the response built for this sender, never the shared bot nodes.
 async function uploadMenu(response, phone) {
     const buttons = response.interactive?.action?.buttons;
-    if (!buttons?.some(b => importButton.test(b.reply?.id))) return response;
+    if (!buttons?.some(b => importButton.test(b.reply?.id))) return { response, role: null };
     let owner;
     try {
         owner = await findDashboardUploader(phone);
@@ -30,7 +35,7 @@ async function uploadMenu(response, phone) {
         button.reply.title = title;
         return true;
     });
-    return response;
+    return { response, role: owner?.role || null };
 }
 
 // A tap can come from an older menu. Do not trust its label, a previous
@@ -49,3 +54,4 @@ async function uploadPrompt(phone, variables) {
 
 exports.uploadMenu = uploadMenu;
 exports.uploadPrompt = uploadPrompt;
+exports.getUploadRole = getUploadRole;

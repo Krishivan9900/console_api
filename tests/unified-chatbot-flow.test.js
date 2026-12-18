@@ -17,7 +17,7 @@ function loadModule(file, mocks) {
   vm.runInNewContext(ts.transpileModule(fs.readFileSync(path.join(__dirname, '..', file), 'utf8'), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020, esModuleInterop: true },
   }).outputText, {
-    exports, URL, process: { env: {} }, console: { log() {}, info() {}, error() {} },
+    exports, URL, process: { env: { KRISHIVAN_INTERNAL_API_KEY: 'test-internal-key' } }, console: { log() {}, info() {}, error() {} },
     require: createRequire(file, mocks),
   });
   return exports;
@@ -29,6 +29,8 @@ function runtime({ registered = true, override, bot = flow, dashboardRole } = {}
   const catalogLookups = [];
   const downloads = [];
   let restarts = 0;
+  let incomingCount = 0;
+  const withMessageId = message => ({ id: message.id || `wamid.test.${++incomingCount}`, ...message });
   const session = {
     id: 'session', chatbot_id: bot.id, active: true, phoneNumberId: '760184003848443',
     variables: { phone_number: '919372597458' },
@@ -102,6 +104,16 @@ function runtime({ registered = true, override, bot = flow, dashboardRole } = {}
         data = { success: true, data: matches.map(m => m.product.retailer_id), search_term: category, catalog_id,
           product_matches: matches.map(m => ({ ...m.product, match_type: m.matchType })) };
       }
+      else if (request.url.endsWith('/api/vle/farmers') && request.method === 'POST') {
+        data = { success: true, data: { farmer_id: 'FR12345678', registration_status: 'registered' } };
+      }
+      else if (request.url.includes('/api/vle/farmers/') && request.url.endsWith('/requirements')) {
+        data = { success: true, data: { requirement_ids: ['requirement-1'], total_requirements_added: 1 } };
+      }
+      else if (request.url.endsWith('/api/vle/farmers') && request.method === 'GET') {
+        data = { success: true, data: [{ farmer_id: 'FR12345678', name: 'Ramesh Kumar',
+          mobile: '9876543210', village: 'Shankarpally' }], pagination: { page: 1, limit: 10, total: 1 } };
+      }
       else if (request.url.includes('/api/ai/')) data = { success: true, data: { answer: 'Example AI answer' } };
       else throw new Error(`Unexpected endpoint: ${request.url}`);
       return { status: 200, headers: {}, data };
@@ -117,6 +129,7 @@ function runtime({ registered = true, override, bot = flow, dashboardRole } = {}
   const { menuFlow } = loadModule('src/app/services/chatbot/flows/menu.flow.js', {
     '@surefy/console/app/models/chatSession.model': model,
     '@surefy/console/services/chatbot/engine/executeNode': { executeNode },
+    '../uploadMenu': uploadMenu,
     '@surefy/console/utils': { downloadImage: async id => { downloads.push(id); return { firebaseUrl: 'https://example.test/upload.jpg' }; } },
     '../trigger.logic': require('../src/app/services/chatbot/trigger.logic'),
     '../i18n': require('../src/app/services/chatbot/i18n'),
@@ -153,15 +166,15 @@ function runtime({ registered = true, override, bot = flow, dashboardRole } = {}
   });
   const current = () => bot.nodes.find(n => n.id === session.current_node_id);
   const reply = (value, button, media) => menuFlow({
-    bot, session, incomingId: button?.id, incomingText: value.trim().toLowerCase(),
-    message: media || (button
+    bot, session, incomingId: button?.id, incomingText: String(value || '').trim().toLowerCase(),
+    message: withMessageId(media || (button
       ? { from: session.variables.phone_number, type: 'interactive', interactive: { [current()?.data.key === '@whatsapp/send-list-message' ? 'list_reply' : 'button_reply']: button } }
-      : { from: session.variables.phone_number, type: 'text', text: { body: value } }),
+      : { from: session.variables.phone_number, type: 'text', text: { body: value } })),
   });
   return {
     requests, session, catalogLookups, downloads, current,
     restarts: () => restarts,
-    receive: message => handleIncomingMessageChatBot(session.phoneNumberId, { from: session.variables.phone_number, ...message }, 'Customer'),
+    receive: message => handleIncomingMessageChatBot(session.phoneNumberId, withMessageId({ from: session.variables.phone_number, ...message }), 'Customer'),
     run: n => executeNode({ bot, session, currentNode: n }),
     start: () => {
       const trigger = bot.nodes.find(n => n.type === 'trigger');
@@ -258,6 +271,10 @@ test('stored flow is reproducible, uses one number, and has complete branch and 
     const a = n.data.attributes;
     if (a.url) assert(['nlnc7g62lm2rvsk7gm3gtjxug40yvclm.lambda-url.ap-south-1.on.aws', 'l07yapr0ub.execute-api.ap-south-1.amazonaws.com'].includes(new URL(a.url).host));
     const interactive = a.message?.interactive;
+    if (interactive?.type === 'list') {
+      assert(interactive.action.sections.reduce((total, section) => total + section.rows.length, 0) <= 10,
+        `Too many rows in ${n.data.title}`);
+    }
     const options = interactive?.action?.buttons?.map(b => ({ ...b.reply, limit: 20 })) ||
       interactive?.action?.sections?.flatMap(s => s.rows.map(r => ({ ...r, limit: 24 }))) || [];
     if (a.skipButton) options.push({ ...a.skipButton, limit: 20 });
@@ -281,12 +298,12 @@ test('registered users skip registration and reach every language service menu',
   }
 });
 
-test('all nine roles register once in each language; FPO and VLE complete Excel onboarding before services', async () => {
+test('all nine roles register once in each language; FPO completes Excel onboarding before services', async () => {
   for (const [languageIndex, language] of [[0, 'hi'], [1, 'en'], [2, 'te'], [3, 'kn']]) {
     for (let roleIndex = 0; roleIndex < 9; roleIndex++) {
       const gstRole = roleIndex === 4;
-      const onboardingRole = roleIndex === 4 || roleIndex === 5;
-      const rt = runtime({ registered: false });
+      const onboardingRole = roleIndex === 4;
+      const rt = runtime({ registered: false, dashboardRole: roleIndex === 5 ? 'vle' : undefined });
       await rt.start();
       assert.equal(rt.current().id, '3f7e0e2e-1ff7-4f43-8508-54747fbecb5d');
       await rt.click(languageIndex);
@@ -314,6 +331,12 @@ test('all nine roles register once in each language; FPO and VLE complete Excel 
         await rt.completeImport();
       }
       assert.equal(rt.current().data.title, `Services (${language})`);
+      if (roleIndex === 5) {
+        assert.equal(rt.current().data.attributes.variable, 'service');
+        assert(messages(response).some(message => message?.interactive?.action?.buttons?.some(
+          button => button.reply.title === { en: 'VLE farmer upload', hi: 'VLE किसान अपलोड',
+            te: 'VLE రైతు అప్‌లోడ్', kn: 'VLE ರೈತರ ಅಪ್‌ಲೋಡ್' }[language])));
+      }
       const saves = rt.requests.filter(r => r.url.endsWith('/stored-chat-session'));
       assert.equal(saves.length, 1);
       assert.equal(saves[0].data.session_data.email, gstRole ? undefined : 'customer@example.test');
@@ -421,11 +444,11 @@ test('skipping the photo never sends a welcome when registration fails', async (
   assert(!messages(response).some(message => message?.text?.includes('created successfully')));
 });
 
-test('VLE collects name and location with optional email and photo, then sends the upload prompt in every language', async () => {
+test('VLE account registration leads to its translated farmer-services button', async () => {
   for (const [languageIndex, language] of [[0, 'hi'], [1, 'en'], [2, 'te'], [3, 'kn']]) {
     for (const skipEmail of [true, false]) {
       for (const skipPhoto of [true, false]) {
-        const rt = runtime({ registered: false });
+        const rt = runtime({ registered: false, dashboardRole: 'vle' });
         await rt.start(); await rt.click(languageIndex);
         const vle = rt.current().data.attributes.message.interactive.action.sections.flatMap(section => section.rows)
           .find(row => row.title === 'VLE');
@@ -453,13 +476,14 @@ test('VLE collects name and location with optional email and photo, then sends t
         assert.equal(saves[0].data.session_data.photo, skipPhoto ? null : 'https://example.test/upload.jpg');
         assert.equal(saves[0].data.session_data.gstin, undefined);
         assert.equal(rt.requests.filter(request => request.url.endsWith('/verify-gstin')).length, 0);
-        assert.equal(rt.current().data.attributes.variable, 'excel_file');
-        assert.equal(messages(result).at(-1).text, importPrompt(language, 'vle'));
+        assert.equal(rt.current().data.title, `Services (${language})`);
+        assert(messages(result).some(message => message?.interactive?.action?.buttons?.some(
+          button => button.reply.title === { en: 'VLE farmer upload', hi: 'VLE किसान अपलोड',
+            te: 'VLE రైతు అప్‌లోడ్', kn: 'VLE ರೈತರ ಅಪ್‌ಲೋಡ್' }[language])));
         assert(messages(result)[0].text.includes('VLE'));
         assert(messages(result)[0].text.includes(', VLE!*'));
         assert(messages(result)[0].text.includes('vle member'));
         assert.equal(rt.downloads.length, skipPhoto ? 0 : 1);
-        await rt.completeImport();
         assert.equal(rt.current().data.title, `Services (${language})`);
       }
     }
@@ -664,7 +688,7 @@ test('missing AI routes show unavailable and return to the menu without claiming
   assert.equal(rt.current().data.title, 'Services (en)');
 });
 
-test('each dashboard role gets one matching upload button and sample prompt in each language', async () => {
+test('each dashboard role gets its translated upload option and VLE farmer menu in every language', async () => {
   const labels = {
     vle: { en: 'VLE farmer upload', hi: 'VLE किसान अपलोड', te: 'VLE రైతు అప్‌లోడ్', kn: 'VLE ರೈತರ ಅಪ್‌ಲೋಡ್' },
     fpo: { en: 'FPO upload', hi: 'FPO अपलोड', te: 'FPO అప్‌లోడ్', kn: 'FPO ಅಪ್‌ಲೋಡ್' },
@@ -686,12 +710,75 @@ test('each dashboard role gets one matching upload button and sample prompt in e
       assert.equal(button.title, labels[role][language]);
       assert(button.title.length <= 20);
       assert(!JSON.stringify(menu).includes(stale.toUpperCase()));
-      const prompt = await rt.receive({ type: 'interactive', interactive: { button_reply: button } });
-      assert.equal(prompt.text, language === 'kn' ? importPrompt('kn', role.toUpperCase()) : 'Please Import excel file for onboarding ' + role + ' leads');
-      if (language === 'kn') assert.equal(prompt.leadImportTemplateRole, role);
+      const response = await rt.receive({ type: 'interactive', interactive: { button_reply: button } });
+      if (role === 'vle') {
+        assert.deepEqual(response.interactive.action.sections[0].rows.map(row => row.title), {
+          en: ['Register Farmer', 'Add Farmer Requirement', 'View My Farmers'],
+          hi: ['किसान पंजीकरण', 'आवश्यकता जोड़ें', 'मेरे किसान देखें'],
+          te: ['రైతు నమోదు', 'రైతు అవసరం', 'నా రైతులను చూడండి'],
+          kn: ['ರೈತರ ನೋಂದಣಿ', 'ರೈತರ ಅವಶ್ಯಕತೆ', 'ನನ್ನ ರೈತರನ್ನು ನೋಡಿ'],
+        }[language]);
+      } else {
+        assert.equal(response.text, importPrompt(language, language === 'kn' ? 'FPO' : 'fpo'));
+      }
       assert(rt.requests.every(request => request.url.endsWith('/check-user')));
     }
   }
+});
+
+test('VLE farmer menu registers farmers, saves requirements idempotently and lists farmers', async () => {
+  const rt = runtime({ dashboardRole: 'vle' });
+  await rt.start();
+  await rt.click('en');
+  await rt.click('import');
+  assert.match(rt.current().data.attributes.message.interactive.body.text, /Namaste!/);
+  assert.match(rt.current().data.attributes.message.interactive.body.text, /How can I assist you today\?/);
+  assert.deepEqual(rt.current().data.attributes.message.interactive.action.sections[0].rows.map(row => row.title),
+    ['Register Farmer', 'Add Farmer Requirement', 'View My Farmers']);
+
+  await rt.click('register');
+  await rt.answer('Ramesh Kumar');
+  await rt.answer('9876543210');
+  await rt.answer('Shankarpally');
+  await rt.click('te');
+  const registration = rt.requests.find(request => request.url.endsWith('/api/vle/farmers') && request.method === 'POST');
+  assert.deepEqual(JSON.parse(JSON.stringify(registration.data)), {
+    name: 'Ramesh Kumar', mobile: '9876543210', village: 'Shankarpally', primary_language: 'te',
+  });
+  assert.equal(registration.headers['X-Internal-Api-Key'], 'test-internal-key');
+  assert.equal(registration.headers['X-WhatsApp-Sender'], '919372597458');
+  assert.match(registration.headers['Idempotency-Key'], /^wamid\.test\.\d+:register$/);
+
+  await rt.click('requirement');
+  await rt.answer('FR12345678');
+  await rt.click('seeds');
+  await rt.answer('Paddy seeds for next season');
+  const requirement = rt.requests.find(request => request.url.endsWith('/FR12345678/requirements'));
+  assert.equal(requirement.method, 'POST');
+  assert.deepEqual(JSON.parse(JSON.stringify(requirement.data)), {
+    requirements: [{ category: 'seeds', description: 'Paddy seeds for next season' }],
+  });
+  assert.match(requirement.headers['Idempotency-Key'], /^wamid\.test\.\d+:requirements$/);
+
+  const farmerList = await rt.click('farmers');
+  assert.equal(rt.requests.find(request => request.url.endsWith('/api/vle/farmers') && request.method === 'GET')
+    .headers['X-WhatsApp-Sender'], '919372597458');
+  assert(messages(farmerList).some(message => message?.text?.includes('Ramesh Kumar — 9876543210 — Shankarpally')));
+});
+
+test('a failed farmer-list request is not presented as an empty farmer list', async () => {
+  const rt = runtime({
+    dashboardRole: 'vle',
+    override: request => request.url.endsWith('/api/vle/farmers') && request.method === 'GET'
+      ? { status: 404, data: { success: false } }
+      : undefined,
+  });
+  await rt.start();
+  await rt.click('en');
+  await rt.click('import');
+  const response = await rt.click('farmers');
+  assert(messages(response).some(message => message?.text?.includes('could not load your farmers')));
+  assert(!messages(response).some(message => message?.text?.includes('No farmers were found')));
 });
 
 test('previously published upload IDs still route to the current dashboard role', async () => {
@@ -708,7 +795,8 @@ test('previously published upload IDs still route to the current dashboard role'
   const prompt = await rt.receive({ type: 'interactive', interactive: {
     button_reply: { id: oldButton.id, title: 'FPO / VLE upload' },
   } });
-  assert.equal(prompt.text, 'Please Import excel file for onboarding vle leads');
+  assert.deepEqual(prompt.interactive.action.sections[0].rows.map(row => row.title),
+    ['Register Farmer', 'Add Farmer Requirement', 'View My Farmers']);
 });
 
 test('no upload access or a failed dashboard lookup leaves booking and AI available', async () => {
@@ -798,7 +886,7 @@ test('Kannada extension preserves every saved node, edge and trigger outside the
   const { addKannadaToSavedFlow } = require('../scripts/add-kannada-to-saved-flow');
   const updated = addKannadaToSavedFlow(saved);
   assert.deepEqual(addKannadaToSavedFlow(updated), updated);
-  assert.equal(updated.nodes.length, saved.nodes.length + 50);
+  assert.equal(updated.nodes.length, saved.nodes.length + 70);
   for (const node of saved.nodes) {
     const next = updated.nodes.find(candidate => candidate.id === node.id);
     if (node.data.attributes?.variable !== 'native_language') assert.deepEqual(next, node);
@@ -839,12 +927,15 @@ test('Kannada works in the saved bot for returning users and newly registered FP
     await rt.start(); await rt.click(3); await rt.click(role);
     if (role === 4) await rt.answer('36AAICK0914G1ZQ');
     else { await rt.answer('ಗ್ರಾಮ ಸೇವಾ ಕೇಂದ್ರ'); await rt.skip(); await rt.location(); await rt.skip(); }
-    assert.equal(rt.current().data.attributes.variable, 'excel_file');
     assert.equal(rt.requests.find(request => request.url.endsWith('/stored-chat-session')).data.session_data.native_language, 'kannada');
-    const reminder = await rt.answer('done');
-    assert.match(reminder.text, /ಕಡತವನ್ನು ಅಪ್‌ಲೋಡ್ ಮಾಡಿ/);
-    await rt.completeImport();
-    assert.equal(rt.current().data.title, 'Services (kn)');
+    if (role === 4) {
+      assert.equal(rt.current().data.attributes.variable, 'excel_file');
+      const reminder = await rt.answer('done');
+      assert.match(reminder.text, /ಕಡತವನ್ನು ಅಪ್‌ಲೋಡ್ ಮಾಡಿ/);
+      await rt.completeImport();
+    } else {
+      assert.equal(rt.current().data.title, 'Services (kn)');
+    }
   }
 });
 
