@@ -196,7 +196,12 @@ function buildUnifiedFlow({
       farmerName: 'Please enter the farmer name.', farmerMobile: 'Enter the farmer mobile number.',
       farmerVillage: 'Enter the farmer village.',
       farmerSaved: 'Farmer registered. Farmer ID: {{http_response.data.farmer_id}}',
-      farmerSaveFailed: 'We could not register this farmer. Please check the mobile number and try again.',
+      farmerAlreadyRegistered: 'This farmer is already registered. Farmer ID: {{http_response.data.farmer_id}}',
+      farmerSaveFailed: 'We could not register this farmer (HTTP {{http_status}}): {{http_response_message}}. Please check the details and try again.',
+      farmerPageActions: 'Choose a page action.',
+      nextFarmerPage: 'Next page',
+      farmerMenu: 'Farmer menu',
+      noMoreFarmerPages: 'There are no more farmer pages.',
       requirementFarmer: 'Enter the farmer ID to add a requirement.',
       requirementCategory: 'Choose the requirement category.',
       moreCategories: 'More categories',
@@ -222,7 +227,12 @@ function buildUnifiedFlow({
       farmerName: 'किसान का नाम दर्ज करें।', farmerMobile: 'किसान का मोबाइल नंबर दर्ज करें।',
       farmerVillage: 'किसान का गाँव दर्ज करें।',
       farmerSaved: 'किसान पंजीकृत है। किसान ID: {{http_response.data.farmer_id}}',
-      farmerSaveFailed: 'किसान पंजीकृत नहीं हो सका। मोबाइल नंबर जाँचकर फिर कोशिश करें।',
+      farmerAlreadyRegistered: 'यह किसान पहले से पंजीकृत है। किसान ID: {{http_response.data.farmer_id}}',
+      farmerSaveFailed: 'किसान पंजीकृत नहीं हो सका (HTTP {{http_status}}): {{http_response_message}}। विवरण जाँचकर फिर कोशिश करें।',
+      farmerPageActions: 'अगला पेज देखें या मेनू पर लौटें।',
+      nextFarmerPage: 'अगला पेज',
+      farmerMenu: 'किसान मेनू',
+      noMoreFarmerPages: 'किसानों के और पेज नहीं हैं।',
       requirementFarmer: 'आवश्यकता जोड़ने के लिए किसान ID दर्ज करें।',
       requirementCategory: 'आवश्यकता की श्रेणी चुनें।',
       moreCategories: 'और श्रेणियाँ',
@@ -248,7 +258,12 @@ function buildUnifiedFlow({
       farmerName: 'రైతు పేరును నమోదు చేయండి.', farmerMobile: 'రైతు మొబైల్ నంబర్ నమోదు చేయండి.',
       farmerVillage: 'రైతు గ్రామాన్ని నమోదు చేయండి.',
       farmerSaved: 'రైతు నమోదు అయ్యారు. రైతు ID: {{http_response.data.farmer_id}}',
-      farmerSaveFailed: 'రైతును నమోదు చేయలేకపోయాము. మొబైల్ నంబర్ తనిఖీ చేసి మళ్లీ ప్రయత్నించండి.',
+      farmerAlreadyRegistered: 'ఈ రైతు ఇప్పటికే నమోదు అయ్యారు. రైతు ID: {{http_response.data.farmer_id}}',
+      farmerSaveFailed: 'రైతును నమోదు చేయలేకపోయాము (HTTP {{http_status}}): {{http_response_message}}. వివరాలను తనిఖీ చేసి మళ్లీ ప్రయత్నించండి.',
+      farmerPageActions: 'తదుపరి పేజీని ఎంచుకోండి లేదా మెనూకు తిరిగి వెళ్లండి.',
+      nextFarmerPage: 'తదుపరి పేజీ',
+      farmerMenu: 'రైతు మెనూ',
+      noMoreFarmerPages: 'రైతుల పేజీలు ఇక లేవు.',
       requirementFarmer: 'అవసరాన్ని జోడించడానికి రైతు ID నమోదు చేయండి.',
       requirementCategory: 'అవసరపు వర్గాన్ని ఎంచుకోండి.',
       moreCategories: 'మరిన్ని వర్గాలు',
@@ -275,7 +290,12 @@ function buildUnifiedFlow({
     farmerName: 'ರೈತರ ಹೆಸರನ್ನು ನಮೂದಿಸಿ.', farmerMobile: 'ರೈತರ ಮೊಬೈಲ್ ಸಂಖ್ಯೆಯನ್ನು ನಮೂದಿಸಿ.',
     farmerVillage: 'ರೈತರ ಹಳ್ಳಿಯನ್ನು ನಮೂದಿಸಿ.',
     farmerSaved: 'ರೈತರನ್ನು ನೋಂದಾಯಿಸಲಾಗಿದೆ. ರೈತ ID: {{http_response.data.farmer_id}}',
-    farmerSaveFailed: 'ರೈತರನ್ನು ನೋಂದಾಯಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ಮೊಬೈಲ್ ಸಂಖ್ಯೆಯನ್ನು ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
+    farmerAlreadyRegistered: 'ಈ ರೈತರು ಈಗಾಗಲೇ ನೋಂದಾಯಿಸಿಕೊಂಡಿದ್ದಾರೆ. ರೈತ ID: {{http_response.data.farmer_id}}',
+    farmerSaveFailed: 'ರೈತರನ್ನು ನೋಂದಾಯಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ (HTTP {{http_status}}): {{http_response_message}}. ವಿವರಗಳನ್ನು ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
+    farmerPageActions: 'ಮುಂದಿನ ಪುಟವನ್ನು ಆಯ್ಕೆಮಾಡಿ ಅಥವಾ ಮೆನುಗೆ ಹಿಂತಿರುಗಿ.',
+    nextFarmerPage: 'ಮುಂದಿನ ಪುಟ',
+    farmerMenu: 'ರೈತರ ಮೆನು',
+    noMoreFarmerPages: 'ರೈತರ ಹೆಚ್ಚಿನ ಪುಟಗಳಿಲ್ಲ.',
     requirementFarmer: 'ಅವಶ್ಯಕತೆಯನ್ನು ಸೇರಿಸಲು ರೈತರ ID ನಮೂದಿಸಿ.',
     requirementCategory: 'ಅವಶ್ಯಕತೆಯ ವರ್ಗವನ್ನು ಆಯ್ಕೆಮಾಡಿ.',
     moreCategories: 'ಇನ್ನಷ್ಟು ವರ್ಗಗಳು',
@@ -395,9 +415,16 @@ function buildUnifiedFlow({
       '/api/vle/farmers', {
         name: '{{farmer_name}}', mobile: '{{farmer_mobile}}', village: '{{farmer_village}}',
       });
+    const alreadyRegistered = condition(`vle/${language}/register/already-registered`,
+      'Farmer already registered?', [
+        equals('http_response.data.registration_status', 'already_registered'),
+        notEmpty('http_response.data.farmer_id'),
+      ]);
     const registrationSaved = condition(`vle/${language}/register/saved`, 'Farmer registered?', [
       equals('http_response.success', true), notEmpty('http_response.data.farmer_id'),
     ]);
+    const farmerAlreadyRegistered = text(`vle/${language}/register/already-registered/result`,
+      'Farmer already registered', t.farmerAlreadyRegistered);
     const farmerSaved = text(`vle/${language}/register/success`, 'Farmer registration result',
       t.farmerSaved);
     const farmerFailed = text(`vle/${language}/register/failure`, 'Farmer registration failed',
@@ -406,10 +433,13 @@ function buildUnifiedFlow({
     edge(farmerName, farmerMobile);
     edge(farmerMobile, farmerVillage);
     edge(farmerVillage, registerFarmer);
-    edge(registerFarmer, registrationSaved);
+    edge(registerFarmer, alreadyRegistered);
+    edge(alreadyRegistered, farmerAlreadyRegistered, undefined, true);
+    edge(alreadyRegistered, registrationSaved, undefined, false);
     edge(registrationSaved, farmerSaved, undefined, true);
     edge(registrationSaved, farmerFailed, undefined, false);
     edge(farmerSaved, vleMenu.nodeId);
+    edge(farmerAlreadyRegistered, vleMenu.nodeId);
     edge(farmerFailed, vleMenu.nodeId);
 
     const requirementFarmer = question(`vle/${language}/requirement/farmer`, `Requirement farmer (${language})`,
@@ -465,10 +495,26 @@ function buildUnifiedFlow({
         { key: 'page', value: '1' },
         { key: 'limit', value: '10' },
       ]);
+    const farmerPages = buttons(`vle/${language}/farmers/pages`, 'Farmer list pages',
+      t.farmerPageActions, [
+        ['next', t.nextFarmerPage], ['menu', t.farmerMenu],
+      ], 'farmer_list_action');
+    const nextFarmersPage = http(`vle/${language}/farmers/next-page`, 'View next VLE farmers page',
+      '/api/vle/farmers?page={{vle_farmers_next_page}}&limit=10', {}, 'GET');
+    const hasNextFarmersPage = condition(`vle/${language}/farmers/has-next-page`,
+      'Another farmer page exists?', [equals('vle_farmers_has_next', true)]);
+    const noMoreFarmers = text(`vle/${language}/farmers/no-more-pages`,
+      'No more farmer pages', t.noMoreFarmerPages);
     const farmerList = text(`vle/${language}/farmers/result`, 'VLE farmers', t.farmerList);
     vleMenu.connect('farmers', listFarmers);
     edge(listFarmers, farmerList);
-    edge(farmerList, vleMenu.nodeId);
+    edge(farmerList, farmerPages.nodeId);
+    farmerPages.connect('next', hasNextFarmersPage);
+    farmerPages.connect('menu', vleMenu.nodeId);
+    edge(hasNextFarmersPage, nextFarmersPage, undefined, true);
+    edge(hasNextFarmersPage, noMoreFarmers, undefined, false);
+    edge(nextFarmersPage, farmerList);
+    edge(noMoreFarmers, farmerPages.nodeId);
   }
 
   // FPO receives the upload prompt; VLE continues to the role-aware services menu.

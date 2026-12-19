@@ -111,7 +111,7 @@ function runtime({ registered = true, override, bot = flow, dashboardRole } = {}
         data = { success: true, data: { requirement_ids: ['requirement-1'], total_requirements_added: 1 } };
       }
       else if (request.url.endsWith('/api/vle/farmers') && request.method === 'GET') {
-        data = { success: true, data: { farmers: [{ farmer_id: 'FR12345678', name: 'Ramesh Kumar',
+        data = { success: true, data: { farmers: [{ farmer_id: 'FR12345678', name: 'Ramesh Kumar Ramesh Kumar',
           mobile: '9876543210', village: 'Shankarpally', requirement_count: 2 }],
         pagination: { page: 1, limit: 10, total: 1, total_pages: 1 } } };
       }
@@ -779,6 +779,79 @@ test('VLE farmer menu registers farmers, saves requirements idempotently and lis
   assert.deepEqual(JSON.parse(JSON.stringify(farmerListRequest.params)), { page: '1', limit: '10' });
   assert(messages(farmerList).some(message => message?.text?.includes('Ramesh Kumar — 9876543210 — Shankarpally — Requirements: 2')));
   assert(messages(farmerList).some(message => message?.text?.includes('Page 1')));
+  assert(messages(farmerList).some(message => message?.interactive?.action?.buttons?.some(
+    button => button.reply.title === 'Next page')));
+});
+
+test('VLE can continue through every farmer page from WhatsApp', async () => {
+  const rt = runtime({
+    dashboardRole: 'vle',
+    override: request => request.url.includes('/api/vle/farmers') && request.method === 'GET'
+      ? request.url.includes('page=2')
+        ? { status: 200, data: { success: true, data: {
+          farmers: [{ farmer_id: 'FR00000011', name: 'Farmer Eleven', mobile: '9000000011', village: 'Village 11' }],
+          pagination: { page: 2, limit: 10, total: 11, total_pages: 2 },
+        } } }
+        : { status: 200, data: { success: true, data: {
+          farmers: [{ farmer_id: 'FR00000001', name: 'Farmer One', mobile: '9000000001', village: 'Village 1' }],
+          pagination: { page: 1, limit: 10, total: 11, total_pages: 2 },
+        } } }
+      : undefined,
+  });
+  await rt.start();
+  await rt.click('en');
+  await rt.click('import');
+  const pageOne = await rt.click('farmers');
+  assert(messages(pageOne).some(message => message?.text?.includes('Farmer One')));
+  assert(messages(pageOne).some(message => message?.text?.includes('Page 1 of 2')));
+
+  const pageTwo = await rt.click('next');
+  assert(messages(pageTwo).some(message => message?.text?.includes('Farmer Eleven')));
+  assert(messages(pageTwo).some(message => message?.text?.includes('Page 2 of 2')));
+  assert(rt.requests.some(request => request.url.includes('/api/vle/farmers?page=2&limit=10')));
+
+  const noMorePages = await rt.click('next');
+  assert(messages(noMorePages).some(message => message?.text?.includes('There are no more farmer pages.')));
+});
+
+test('already-registered farmers return their existing ID instead of a registration error', async () => {
+  const rt = runtime({
+    dashboardRole: 'vle',
+    override: request => request.url.endsWith('/api/vle/farmers') && request.method === 'POST'
+      ? { status: 200, data: { success: false, data: {
+        farmer_id: 'FR12345678', registration_status: 'already_registered',
+      } } }
+      : undefined,
+  });
+  await rt.start();
+  await rt.click('en');
+  await rt.click('import');
+  await rt.click('register');
+  await rt.answer('Ramesh Kumar');
+  await rt.answer('8446151504');
+  const result = await rt.answer('Shankarpally');
+  assert(messages(result).some(message =>
+    message?.text?.includes('This farmer is already registered. Farmer ID: FR12345678')));
+  assert(!messages(result).some(message => message?.text?.includes('We could not register this farmer')));
+});
+
+test('farmer registration failures include the API status and error message', async () => {
+  const rt = runtime({
+    dashboardRole: 'vle',
+    override: request => request.url.endsWith('/api/vle/farmers') && request.method === 'POST'
+      ? { status: 400, data: { success: false, message: 'Mobile number is already assigned to another VLE' } }
+      : undefined,
+  });
+  await rt.start();
+  await rt.click('en');
+  await rt.click('import');
+  await rt.click('register');
+  await rt.answer('Ramesh Kumar');
+  await rt.answer('8446151504');
+  const result = await rt.answer('Shankarpally');
+  assert(messages(result).some(message =>
+    message?.text?.includes('HTTP 400') &&
+    message.text.includes('Mobile number is already assigned to another VLE')));
 });
 
 test('farmer requirements can be saved with only their mandatory category', async () => {

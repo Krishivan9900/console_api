@@ -183,12 +183,30 @@ const executeNode = async ({ bot, session, currentNode }) => {
                 .find(message => typeof message === 'string' && message.trim());
             const farmerListUrl = /^https:\/\/l07yapr0ub\.execute-api\.ap-south-1\.amazonaws\.com\/prod\/farmer-function\/api\/vle\/farmers(?:\?.*)?$/.test(requestUrl) &&
                 String(data?.attributes?.method || 'GET').toUpperCase() === 'GET';
+            const farmerRegistrationUrl = /^https:\/\/l07yapr0ub\.execute-api\.ap-south-1\.amazonaws\.com\/prod\/farmer-function\/api\/vle\/farmers\/?$/.test(requestUrl) &&
+                String(data?.attributes?.method || 'GET').toUpperCase() === 'POST';
+            const farmerAlreadyRegistered = response.data?.data?.registration_status === 'already_registered';
+            const farmerRegistrationFailed = farmerRegistrationUrl &&
+                response.data?.success !== true && !farmerAlreadyRegistered;
             const listData = response.data?.data;
             const farmers = Array.isArray(listData) ? listData
                 : Array.isArray(listData?.farmers) ? listData.farmers
                     : Array.isArray(listData?.items) ? listData.items
                         : Array.isArray(response.data?.farmers) ? response.data.farmers : null;
             const pagination = response.data?.pagination || listData?.pagination;
+            const requestedPage = Number(pagination?.page ?? pagination?.current_page ??
+                requestParams.page ?? new URL(requestUrl).searchParams.get('page') ?? 1);
+            const page = Number.isFinite(requestedPage) && requestedPage > 0 ? requestedPage : 1;
+            const pageLimit = Number(pagination?.limit ?? requestParams.limit ?? 10);
+            const totalPages = Number(pagination?.total_pages ?? pagination?.totalPages);
+            const totalFarmers = Number(pagination?.total ?? pagination?.total_farmers ?? pagination?.total_count);
+            const hasNextValue = pagination?.has_next_page ?? pagination?.hasNextPage ??
+                pagination?.has_more ?? pagination?.hasMore;
+            const hasNextPage = hasNextValue !== undefined
+                ? hasNextValue === true || hasNextValue === 1 || hasNextValue === 'true'
+                : Number.isFinite(totalPages) ? page < totalPages
+                    : Number.isFinite(totalFarmers) && Number.isFinite(pageLimit)
+                        ? page * pageLimit < totalFarmers : false;
             const language = String(session.variables?.native_language || '').trim().toLowerCase();
             const farmerMessages = {
                 en: { empty: 'No farmers were found for your VLE account.', failed: 'We could not load your farmers. Please try again later.' },
@@ -208,7 +226,14 @@ const executeNode = async ({ bot, session, currentNode }) => {
                             farmer.requirementsCount ?? farmer.total_requirements;
                         const requirementSummary = requirementCount === undefined || requirementCount === null
                             ? '' : ` — Requirements: ${requirementCount}`;
-                        return `${index + 1}. ${farmer.name || 'Farmer'} — ${farmer.mobile || 'No mobile'} — ${farmer.village || 'No village'}${requirementSummary}`;
+                        const name = String(farmer.name || 'Farmer').trim();
+                        const nameParts = name.split(/\s+/);
+                        const midpoint = nameParts.length / 2;
+                        const deDuplicatedName = Number.isInteger(midpoint) &&
+                            nameParts.slice(0, midpoint).join(' ').toLowerCase() ===
+                            nameParts.slice(midpoint).join(' ').toLowerCase()
+                            ? nameParts.slice(0, midpoint).join(' ') : name;
+                        return `${index + 1}. ${deDuplicatedName} — ${farmer.mobile || 'No mobile'} — ${farmer.village || 'No village'}${requirementSummary}`;
                     }),
                     ...(pagination ? [`Page ${pagination.page ?? pagination.current_page ?? 1}` +
                         `${pagination.total_pages ?? pagination.totalPages ? ` of ${pagination.total_pages ?? pagination.totalPages}` : ''}` +
@@ -224,10 +249,16 @@ const executeNode = async ({ bot, session, currentNode }) => {
                 http_status: response.status,
                 http_headers: response.headers,
                 ...(farmerListUrl ? { vle_farmers_summary: farmerSummary } : {}),
+                ...(farmerListUrl ? {
+                    vle_farmers_page: page,
+                    vle_farmers_next_page: page + 1,
+                    vle_farmers_has_next: listSucceeded && hasNextPage,
+                } : {}),
                 http_error: continueOnClientError ? `Request failed with status ${response.status}` : null,
                 http_response_message: invalidGstin
                     ? (0, i18n_1.chatbotText)(session.variables, 'gstInvalid', responseMessage || 'The GST number is invalid. Please enter a valid GST number.')
-                    : responseMessage || '',
+                    : responseMessage || (farmerRegistrationFailed
+                        ? 'The farmer service returned no error details.' : ''),
             };
             console.log('Updated HTTP variable names:', Object.keys(updatedVariables));
             const edge = bot.edges.find((e) => e.source === currentNode.id);
