@@ -291,6 +291,10 @@ test('stored flow is reproducible, uses one number, and has complete branch and 
     if (a.url) assert(['nlnc7g62lm2rvsk7gm3gtjxug40yvclm.lambda-url.ap-south-1.on.aws', 'l07yapr0ub.execute-api.ap-south-1.amazonaws.com'].includes(new URL(a.url).host));
     const interactive = a.message?.interactive;
     if (interactive?.type === 'list') {
+      assert(interactive.action.button.length <= 20, `Long list button in ${n.data.title}`);
+      for (const section of interactive.action.sections) {
+        assert(section.title.length <= 24, `Long list section in ${n.data.title}`);
+      }
       assert(interactive.action.sections.reduce((total, section) => total + section.rows.length, 0) <= 10,
         `Too many rows in ${n.data.title}`);
     }
@@ -302,6 +306,15 @@ test('stored flow is reproducible, uses one number, and has complete branch and 
       assert.equal(outgoing.filter(e => e.data?.button_id === option.id).length, 1, `Missing or duplicate reply route ${option.id}`);
     }
   }
+});
+
+test('generated graph can be published in Superadmin and rejects oversized list headings', () => {
+  const { validateGraph } = require('../src/app/services/chatflow/graph');
+  assert.doesNotThrow(() => validateGraph(flow, flow.phoneNumberIds, true));
+  const invalid = structuredClone(flow);
+  const list = invalid.nodes.find(node => node.data.attributes?.message?.interactive?.type === 'list');
+  list.data.attributes.message.interactive.action.sections[0].title = 'x'.repeat(25);
+  assert.throws(() => validateGraph(invalid, invalid.phoneNumberIds, true), /list section title of up to 24 characters/);
 });
 
 test('registered users skip registration and reach every language service menu', async () => {
@@ -900,6 +913,8 @@ test('farmer registration Flow asset contains all required fields and a single s
   const fields = form.children.filter(child => child.type !== 'Footer');
   assert.deepEqual(fields.map(field => field.label),
     ['Farmer Name', 'Mobile Number', 'Village', 'Preferred Language']);
+  assert.equal(fields[1]['input-type'], 'number');
+  assert.equal(fields[1].pattern, '^[6-9][0-9]{9}$');
   assert.deepEqual(fields[3]['data-source'].map(option => [option.id, option.title]),
     [['te', 'Telugu'], ['hi', 'Hindi'], ['en', 'English']]);
   const footer = form.children.filter(child => child.type === 'Footer');

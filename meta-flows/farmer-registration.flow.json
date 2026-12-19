@@ -24,7 +24,7 @@
                 "type": "TextInput",
                 "name": "mobile",
                 "label": "Mobile Number",
-                "input-type": "phone",
+                "input-type": "number",
                 "required": true,
                 "pattern": "^[6-9][0-9]{9}$",
                 "helper-text": "Enter a valid 10-digit mobile number"

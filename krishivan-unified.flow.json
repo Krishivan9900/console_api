@@ -4873,7 +4873,7 @@
                 "button": "Choose an action",
                 "sections": [
                   {
-                    "title": "Choose the requirement category.",
+                    "title": "Category",
                     "rows": [
                       {
                         "id": "vle/en/requirement/category/seeds",
@@ -4959,7 +4959,7 @@
                 "button": "Choose an action",
                 "sections": [
                   {
-                    "title": "Choose the requirement category.",
+                    "title": "Category",
                     "rows": [
                       {
                         "id": "vle/en/requirement/category-more/soil_testing",
@@ -6443,7 +6443,7 @@
                 "button": "एक सेवा चुनें",
                 "sections": [
                   {
-                    "title": "आवश्यकता की श्रेणी चुनें।",
+                    "title": "श्रेणी",
                     "rows": [
                       {
                         "id": "vle/hi/requirement/category/seeds",
@@ -6529,7 +6529,7 @@
                 "button": "एक सेवा चुनें",
                 "sections": [
                   {
-                    "title": "आवश्यकता की श्रेणी चुनें।",
+                    "title": "श्रेणी",
                     "rows": [
                       {
                         "id": "vle/hi/requirement/category-more/soil_testing",
@@ -8013,7 +8013,7 @@
                 "button": "ఒక సేవను ఎంచుకోండి",
                 "sections": [
                   {
-                    "title": "అవసరపు వర్గాన్ని ఎంచుకోండి.",
+                    "title": "వర్గం",
                     "rows": [
                       {
                         "id": "vle/te/requirement/category/seeds",
@@ -8099,7 +8099,7 @@
                 "button": "ఒక సేవను ఎంచుకోండి",
                 "sections": [
                   {
-                    "title": "అవసరపు వర్గాన్ని ఎంచుకోండి.",
+                    "title": "వర్గం",
                     "rows": [
                       {
                         "id": "vle/te/requirement/category-more/soil_testing",
@@ -9618,10 +9618,10 @@
                 "text": "ಅವಶ್ಯಕತೆಯ ವರ್ಗವನ್ನು ಆಯ್ಕೆಮಾಡಿ."
               },
               "action": {
-                "button": "ಒಂದು ಸೇವೆಯನ್ನು ಆಯ್ಕೆಮಾಡಿ",
+                "button": "ಆಯ್ಕೆಮಾಡಿ",
                 "sections": [
                   {
-                    "title": "ಅವಶ್ಯಕತೆಯ ವರ್ಗವನ್ನು ಆಯ್ಕೆಮಾಡಿ.",
+                    "title": "ವರ್ಗ",
                     "rows": [
                       {
                         "id": "vle/kn/requirement/category/seeds",
@@ -9705,10 +9705,10 @@
                 "text": "ಅವಶ್ಯಕತೆಯ ವರ್ಗವನ್ನು ಆಯ್ಕೆಮಾಡಿ."
               },
               "action": {
-                "button": "ಒಂದು ಸೇವೆಯನ್ನು ಆಯ್ಕೆಮಾಡಿ",
+                "button": "ಆಯ್ಕೆಮಾಡಿ",
                 "sections": [
                   {
-                    "title": "ಅವಶ್ಯಕತೆಯ ವರ್ಗವನ್ನು ಆಯ್ಕೆಮಾಡಿ.",
+                    "title": "ವರ್ಗ",
                     "rows": [
                       {
                         "id": "vle/kn/requirement/category-more/soil_testing",

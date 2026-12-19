@@ -193,6 +193,7 @@ function buildUnifiedFlow({
       vleGreeting: 'Namaste! 👋\nHow can I assist you today?',
       registerFarmer: 'Register Farmer', addRequirement: 'Add Farmer Req.',
       viewFarmers: 'View VLE Farmers', chooseAction: 'Choose an action',
+      categorySection: 'Category',
       farmerName: 'Please enter the farmer name.', farmerMobile: 'Enter the farmer mobile number.',
       farmerVillage: 'Enter the farmer village.',
       farmerSaved: 'Farmer registered. Farmer ID: {{http_response.data.farmer_id}}',
@@ -224,6 +225,7 @@ function buildUnifiedFlow({
       vleGreeting: 'नमस्ते! 👋\nमैं आपकी कैसे सहायता करूँ?',
       registerFarmer: 'किसान पंजीकरण', addRequirement: 'आवश्यकता जोड़ें',
       viewFarmers: 'मेरे किसान देखें', chooseAction: 'एक सेवा चुनें',
+      categorySection: 'श्रेणी',
       farmerName: 'किसान का नाम दर्ज करें।', farmerMobile: 'किसान का मोबाइल नंबर दर्ज करें।',
       farmerVillage: 'किसान का गाँव दर्ज करें।',
       farmerSaved: 'किसान पंजीकृत है। किसान ID: {{http_response.data.farmer_id}}',
@@ -255,6 +257,7 @@ function buildUnifiedFlow({
       vleGreeting: 'నమస్తే! 👋\nనేను మీకు ఎలా సహాయం చేయగలను?',
       registerFarmer: 'రైతు నమోదు', addRequirement: 'రైతు అవసరం',
       viewFarmers: 'నా రైతులను చూడండి', chooseAction: 'ఒక సేవను ఎంచుకోండి',
+      categorySection: 'వర్గం',
       farmerName: 'రైతు పేరును నమోదు చేయండి.', farmerMobile: 'రైతు మొబైల్ నంబర్ నమోదు చేయండి.',
       farmerVillage: 'రైతు గ్రామాన్ని నమోదు చేయండి.',
       farmerSaved: 'రైతు నమోదు అయ్యారు. రైతు ID: {{http_response.data.farmer_id}}',
@@ -286,7 +289,8 @@ function buildUnifiedFlow({
     service: 'ದಯವಿಟ್ಟು ಕೃಷಿವನ್ ಸೇವೆಯನ್ನು ಆಯ್ಕೆಮಾಡಿ.', order: 'ಆರ್ಡರ್ / ಬುಕಿಂಗ್', ai: 'AI ಸೇವೆಗಳು', leads: 'FPO ಸಂಪರ್ಕ ಆಮದು',
     vleGreeting: 'ನಮಸ್ಕಾರ! 👋\nನಾನು ನಿಮಗೆ ಹೇಗೆ ಸಹಾಯ ಮಾಡಬಹುದು?',
     registerFarmer: 'ರೈತರ ನೋಂದಣಿ', addRequirement: 'ಅವಶ್ಯಕತೆ ಸೇರಿಸಿ',
-    viewFarmers: 'ನನ್ನ ರೈತರನ್ನು ನೋಡಿ', chooseAction: 'ಒಂದು ಸೇವೆಯನ್ನು ಆಯ್ಕೆಮಾಡಿ',
+    viewFarmers: 'ನನ್ನ ರೈತರನ್ನು ನೋಡಿ', chooseAction: 'ಆಯ್ಕೆಮಾಡಿ',
+    categorySection: 'ವರ್ಗ',
     farmerName: 'ರೈತರ ಹೆಸರನ್ನು ನಮೂದಿಸಿ.', farmerMobile: 'ರೈತರ ಮೊಬೈಲ್ ಸಂಖ್ಯೆಯನ್ನು ನಮೂದಿಸಿ.',
     farmerVillage: 'ರೈತರ ಹಳ್ಳಿಯನ್ನು ನಮೂದಿಸಿ.',
     farmerSaved: 'ರೈತರನ್ನು ನೋಂದಾಯಿಸಲಾಗಿದೆ. ರೈತ ID: {{http_response.data.farmer_id}}',
@@ -441,12 +445,12 @@ function buildUnifiedFlow({
       t.requirementFarmer, 'farmer_id');
     const categories = requirementKeys.map((value, index) => [value, requirementLabels[language][index]]);
     const requirementCategory = list(`vle/${language}/requirement/category`, `Requirement category (${language})`,
-      t.requirementCategory, t.chooseAction, t.requirementCategory, [
+      t.requirementCategory, t.chooseAction, t.categorySection, [
         ...categories.slice(0, 9), ['more', t.moreCategories],
       ], 'requirement_category');
     const moreRequirementCategories = list(`vle/${language}/requirement/category-more`,
       `More requirement categories (${language})`, t.requirementCategory, t.chooseAction,
-      t.requirementCategory, categories.slice(9), 'requirement_category');
+      t.categorySection, categories.slice(9), 'requirement_category');
     const requirementProduct = optionalQuestion(`vle/${language}/requirement/product`,
       `Requirement product (${language})`, t.requirementProduct, 'requirement_product_name', t.skip);
     const requirementQuantity = optionalQuestion(`vle/${language}/requirement/quantity`,

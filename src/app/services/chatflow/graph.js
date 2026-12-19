@@ -212,6 +212,9 @@ function validatePublication(flow) {
         error(`enter a message and 1–${max} unique choices with titles up to ${length} characters.`);
       if (interactive.type === 'list' && (!interactive.action.button?.trim() || interactive.action.button.length > 20))
         error('enter a list button label of up to 20 characters.');
+      if (interactive.type === 'list' && interactive.action.sections.some((section) =>
+        section.title != null && (typeof section.title !== 'string' || section.title.length > 24)))
+        error('enter a list section title of up to 24 characters.');
       for (const choice of choices)
         if (
           !flow.edges.some(
