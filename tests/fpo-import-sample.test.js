@@ -103,15 +103,15 @@ test('FPO registration sends its Excel sample while VLE registration continues t
       assert.equal(uploadRoleCheck.data.key, '@condition/condition-action');
       const farmerActionsEdge = flow.edges.find(edge => edge.source === uploadRoleCheck.id && edge.data.condition === true);
       const farmerActions = flow.nodes.find(node => node.id === farmerActionsEdge.target);
-      assert.equal(farmerActions.data.key, '@whatsapp/send-button-message');
+      assert.equal(farmerActions.data.key, '@whatsapp/send-list-message');
       assert.equal(farmerActions.data.attributes.variable, 'vle_action');
       const language = welcomeId === 'fee66286-c634-40af-8625-b88d3a7dc5b3' ? 'en'
         : welcomeId === 'c49d7141-f97c-4926-bdb6-5c6c0ecc294f' ? 'hi' : 'te';
-      assert.deepEqual(farmerActions.data.attributes.message.interactive.action.buttons.map(item => item.reply.title),
+      assert.deepEqual(farmerActions.data.attributes.message.interactive.action.sections.flatMap(section => section.rows.map(item => item.title)),
         {
-          en: ['Register Farmer', 'Add Farmer Req.', 'View VLE Farmers'],
-          hi: ['किसान पंजीकरण', 'आवश्यकता जोड़ें', 'मेरे किसान देखें'],
-          te: ['రైతు నమోదు', 'రైతు అవసరం', 'నా రైతులను చూడండి'],
+          en: ['Register Farmer', 'Register + requirement', 'Add Farmer Req.', 'View VLE Farmers'],
+          hi: ['किसान पंजीकरण', 'पंजीकरण + आवश्यकता', 'आवश्यकता जोड़ें', 'मेरे किसान देखें'],
+          te: ['రైతు నమోదు', 'నమోదు + అవసరం', 'రైతు అవసరం', 'నా రైతులను చూడండి'],
         }[language]);
       continue;
     }

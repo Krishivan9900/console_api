@@ -191,7 +191,7 @@ function buildUnifiedFlow({
     en: {
       service: 'Please choose a Krishivan service.', order: 'Order / Booking', ai: 'AI services', leads: 'Farmer upload',
       vleGreeting: 'Namaste! 👋\nHow can I assist you today?',
-      registerFarmer: 'Register Farmer', addRequirement: 'Add Farmer Req.',
+      registerFarmer: 'Register Farmer', registerWithRequirement: 'Register + requirement', addRequirement: 'Add Farmer Req.',
       viewFarmers: 'View VLE Farmers', chooseAction: 'Choose an action',
       categorySection: 'Category',
       farmerName: 'Please enter the farmer name.', farmerMobile: 'Enter the farmer mobile number.',
@@ -212,7 +212,7 @@ function buildUnifiedFlow({
       requirementDescription: 'Describe the requirement (optional). Tap Skip to leave it blank.',
       skip: 'Skip',
       requirementSaved: 'Farmer requirement added successfully.',
-      requirementSaveFailed: 'We could not add this requirement. Please check the farmer ID and try again.',
+      requirementSaveFailed: 'We could not confirm the requirement was saved. Check this farmer’s requirements before trying again.',
       farmerList: '{{vle_farmers_summary}}',
       aiMenu: 'Choose an AI service.', chat: 'Chat support', image: 'Image detection', back: 'Main menu',
       product: 'Which product or service would you like to book? Enter its name. Type menu to return.',
@@ -223,7 +223,7 @@ function buildUnifiedFlow({
     hi: {
       service: 'कृपया अपनी सेवा चुनें।', order: 'ऑर्डर / बुकिंग', ai: 'एआई सेवाएँ', leads: 'किसान अपलोड',
       vleGreeting: 'नमस्ते! 👋\nमैं आपकी कैसे सहायता करूँ?',
-      registerFarmer: 'किसान पंजीकरण', addRequirement: 'आवश्यकता जोड़ें',
+      registerFarmer: 'किसान पंजीकरण', registerWithRequirement: 'पंजीकरण + आवश्यकता', addRequirement: 'आवश्यकता जोड़ें',
       viewFarmers: 'मेरे किसान देखें', chooseAction: 'एक सेवा चुनें',
       categorySection: 'श्रेणी',
       farmerName: 'किसान का नाम दर्ज करें।', farmerMobile: 'किसान का मोबाइल नंबर दर्ज करें।',
@@ -244,7 +244,7 @@ function buildUnifiedFlow({
       requirementDescription: 'आवश्यकता का विवरण लिखें (वैकल्पिक)। खाली छोड़ने के लिए Skip दबाएँ।',
       skip: 'छोड़ें',
       requirementSaved: 'किसान की आवश्यकता जोड़ दी गई है।',
-      requirementSaveFailed: 'आवश्यकता नहीं जोड़ी जा सकी। किसान ID जाँचकर फिर कोशिश करें।',
+      requirementSaveFailed: 'आवश्यकता सेव होने की पुष्टि नहीं हो सकी। दोबारा कोशिश करने से पहले इस किसान की आवश्यकताएँ जाँचें।',
       farmerList: '{{vle_farmers_summary}}',
       aiMenu: 'कृपया एआई सेवा चुनें।', chat: 'चैट सहायता', image: 'छवि पहचान', back: 'मुख्य मेनू',
       product: 'किस उत्पाद या सेवा की बुकिंग करनी है? उसका नाम लिखें। वापस जाने के लिए menu लिखें।',
@@ -255,7 +255,7 @@ function buildUnifiedFlow({
     te: {
       service: 'దయచేసి మీ సేవను ఎంచుకోండి.', order: 'ఆర్డర్ / బుకింగ్', ai: 'AI సేవలు', leads: 'రైతు అప్‌లోడ్',
       vleGreeting: 'నమస్తే! 👋\nనేను మీకు ఎలా సహాయం చేయగలను?',
-      registerFarmer: 'రైతు నమోదు', addRequirement: 'రైతు అవసరం',
+      registerFarmer: 'రైతు నమోదు', registerWithRequirement: 'నమోదు + అవసరం', addRequirement: 'రైతు అవసరం',
       viewFarmers: 'నా రైతులను చూడండి', chooseAction: 'ఒక సేవను ఎంచుకోండి',
       categorySection: 'వర్గం',
       farmerName: 'రైతు పేరును నమోదు చేయండి.', farmerMobile: 'రైతు మొబైల్ నంబర్ నమోదు చేయండి.',
@@ -276,7 +276,7 @@ function buildUnifiedFlow({
       requirementDescription: 'అవసరాన్ని వివరించండి (ఐచ్ఛికం). ఖాళీగా ఉంచడానికి Skip నొక్కండి.',
       skip: 'దాటవేయి',
       requirementSaved: 'రైతు అవసరం విజయవంతంగా జోడించబడింది.',
-      requirementSaveFailed: 'అవసరాన్ని జోడించలేకపోయాము. రైతు ID తనిఖీ చేసి మళ్లీ ప్రయత్నించండి.',
+      requirementSaveFailed: 'అవసరం సేవ్ అయిందని నిర్ధారించలేకపోయాము. మళ్లీ ప్రయత్నించే ముందు ఈ రైతు అవసరాలను తనిఖీ చేయండి.',
       farmerList: '{{vle_farmers_summary}}',
       aiMenu: 'AI సేవను ఎంచుకోండి.', chat: 'చాట్ సహాయం', image: 'చిత్ర గుర్తింపు', back: 'ప్రధాన మెనూ',
       product: 'ఏ ఉత్పత్తి లేదా సేవ కావాలి? దాని పేరు పంపండి. తిరిగి రావడానికి menu పంపండి.',
@@ -288,7 +288,7 @@ function buildUnifiedFlow({
   translations.kn = {
     service: 'ದಯವಿಟ್ಟು ಕೃಷಿವನ್ ಸೇವೆಯನ್ನು ಆಯ್ಕೆಮಾಡಿ.', order: 'ಆರ್ಡರ್ / ಬುಕಿಂಗ್', ai: 'AI ಸೇವೆಗಳು', leads: 'FPO ಸಂಪರ್ಕ ಆಮದು',
     vleGreeting: 'ನಮಸ್ಕಾರ! 👋\nನಾನು ನಿಮಗೆ ಹೇಗೆ ಸಹಾಯ ಮಾಡಬಹುದು?',
-    registerFarmer: 'ರೈತರ ನೋಂದಣಿ', addRequirement: 'ಅವಶ್ಯಕತೆ ಸೇರಿಸಿ',
+    registerFarmer: 'ರೈತರ ನೋಂದಣಿ', registerWithRequirement: 'ನೋಂದಣಿ + ಅವಶ್ಯಕತೆ', addRequirement: 'ಅವಶ್ಯಕತೆ ಸೇರಿಸಿ',
     viewFarmers: 'ನನ್ನ ರೈತರನ್ನು ನೋಡಿ', chooseAction: 'ಆಯ್ಕೆಮಾಡಿ',
     categorySection: 'ವರ್ಗ',
     farmerName: 'ರೈತರ ಹೆಸರನ್ನು ನಮೂದಿಸಿ.', farmerMobile: 'ರೈತರ ಮೊಬೈಲ್ ಸಂಖ್ಯೆಯನ್ನು ನಮೂದಿಸಿ.',
@@ -309,7 +309,7 @@ function buildUnifiedFlow({
     requirementDescription: 'ಅವಶ್ಯಕತೆಯನ್ನು ವಿವರಿಸಿ (ಐಚ್ಛಿಕ). ಖಾಲಿ ಬಿಡಲು Skip ಒತ್ತಿರಿ.',
     skip: 'ಬಿಟ್ಟುಬಿಡಿ',
     requirementSaved: 'ರೈತರ ಅವಶ್ಯಕತೆಯನ್ನು ಯಶಸ್ವಿಯಾಗಿ ಸೇರಿಸಲಾಗಿದೆ.',
-    requirementSaveFailed: 'ಅವಶ್ಯಕತೆಯನ್ನು ಸೇರಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ರೈತರ ID ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
+    requirementSaveFailed: 'ಅವಶ್ಯಕತೆ ಉಳಿಸಲಾಗಿದೆ ಎಂದು ದೃಢೀಕರಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸುವ ಮೊದಲು ಈ ರೈತರ ಅವಶ್ಯಕತೆಗಳನ್ನು ಪರಿಶೀಲಿಸಿ.',
     farmerList: '{{vle_farmers_summary}}',
     aiMenu: 'ದಯವಿಟ್ಟು AI ಸೇವೆಯನ್ನು ಆಯ್ಕೆಮಾಡಿ.', chat: 'ಚಾಟ್ ಸಹಾಯ', image: 'ಚಿತ್ರ ಗುರುತಿಸುವಿಕೆ', back: 'ಮುಖ್ಯ ಮೆನು',
     product: 'ನೀವು ಯಾವ ಉತ್ಪನ್ನ ಅಥವಾ ಸೇವೆಯನ್ನು ಬುಕ್ ಮಾಡಲು ಬಯಸುತ್ತೀರಿ? ಅದರ ಹೆಸರನ್ನು ನಮೂದಿಸಿ. ಹಿಂದಿರುಗಲು menu ಎಂದು ಕಳುಹಿಸಿ.',
@@ -339,9 +339,10 @@ function buildUnifiedFlow({
       [['booking', t.order], ['ai', t.ai], ['import', t.leads]], 'service');
     serviceMenus[language] = menu.nodeId;
     languageMenu.connect(language, menu.nodeId);
-    const vleMenu = buttons(`vle-services/${language}`, `VLE farmer services (${language})`,
-      t.vleGreeting, [
-        ['register', t.registerFarmer], ['requirement', t.addRequirement], ['farmers', t.viewFarmers],
+    const vleMenu = list(`vle-services/${language}`, `VLE farmer services (${language})`,
+      t.vleGreeting, t.chooseAction, t.farmerMenu, [
+        ['register', t.registerFarmer], ['register-requirement', t.registerWithRequirement],
+        ['requirement', t.addRequirement], ['farmers', t.viewFarmers],
       ], 'vle_action');
     const isVleUploader = condition(`import/${language}/vle-role`, 'VLE dashboard account?', [
       equals('dashboard_role', 'vle'), equals('dashboard_role', 'VLE'),
@@ -409,7 +410,9 @@ function buildUnifiedFlow({
     redirect(importPrompt, menu.nodeId);
 
     const farmerRegistrationForm = add(`vle/${language}/register/form`,
-      '@whatsapp/send-business-flow', `Farmer Registration Form (${language})`, {});
+      '@whatsapp/send-business-flow', `Farmer Registration Form (${language})`, { language });
+    const combinedRegistrationForm = add(`vle/${language}/register-requirement/form`,
+      '@whatsapp/send-business-flow', `Farmer and Requirement Form (${language})`, { language, registrationWithRequirement: true });
     edge(isVleUploader, vleMenu.nodeId, undefined, true);
     const registerFarmer = http(`vle/${language}/register/save`, 'Register VLE farmer',
       '/api/vle/farmers', {
@@ -431,14 +434,20 @@ function buildUnifiedFlow({
     const farmerFailed = text(`vle/${language}/register/failure`, 'Farmer registration failed',
       t.farmerSaveFailed);
     vleMenu.connect('register', farmerRegistrationForm);
+    vleMenu.connect('register-requirement', combinedRegistrationForm);
     edge(farmerRegistrationForm, registerFarmer);
+    edge(combinedRegistrationForm, registerFarmer);
     edge(registerFarmer, alreadyRegistered);
     edge(alreadyRegistered, farmerAlreadyRegistered, undefined, true);
     edge(alreadyRegistered, registrationSaved, undefined, false);
     edge(registrationSaved, farmerSaved, undefined, true);
     edge(registrationSaved, farmerFailed, undefined, false);
-    edge(farmerSaved, vleMenu.nodeId);
-    edge(farmerAlreadyRegistered, vleMenu.nodeId);
+    const hasFormRequirement = condition(`vle/${language}/register-requirement/provided`, 'Form includes a requirement?', [
+      equals('farmer_registration_with_requirement', true), notEmpty('requirement_category'),
+    ]);
+    edge(farmerSaved, hasFormRequirement);
+    edge(farmerAlreadyRegistered, hasFormRequirement);
+    edge(hasFormRequirement, vleMenu.nodeId, undefined, false);
     edge(farmerFailed, vleMenu.nodeId);
 
     const requirementFarmer = question(`vle/${language}/requirement/farmer`, `Requirement farmer (${language})`,
@@ -488,6 +497,18 @@ function buildUnifiedFlow({
     edge(requirementSaved, requirementFailed, undefined, false);
     edge(requirementAdded, vleMenu.nodeId);
     edge(requirementFailed, vleMenu.nodeId);
+
+    const saveFormRequirement = http(`vle/${language}/register-requirement/save`, 'Save registration form requirement',
+      '/api/vle/farmers/{{http_response.data.farmer_id}}/requirements', {
+        requirements: [{
+          category: '{{requirement_category}}', product_name: '{{requirement_product_name}}',
+          quantity: '{{requirement_quantity}}', unit: '{{requirement_unit}}',
+          description: '{{requirement_description}}',
+        }],
+      });
+    node(saveFormRequirement).data.attributes.continueOnRequestError = true;
+    edge(hasFormRequirement, saveFormRequirement, undefined, true);
+    edge(saveFormRequirement, requirementSaved);
 
     const listFarmers = http(`vle/${language}/farmers/list`, 'View VLE farmers',
       '/api/vle/farmers', {}, 'GET', [

@@ -29,21 +29,17 @@ const executeNode = async ({ bot, session, currentNode }) => {
     const key = data?.key;
     console.log("EXECUTING NODE:", key, data?.title, session?.id);
     if (key === "@whatsapp/send-business-flow") {
-        const getLanguage = () => {
-            const variables = session.variables || {};
-            return variables.native_language ||
-                   variables.primary_language ||
-                   variables.farmer_language ||
-                   'en';
-        };
-        const language = getLanguage();
-        const flowIdMap = {
-            te: process.env.WHATSAPP_VLE_FARMER_REGISTRATION_FLOW_ID_TE?.trim() || process.env.WHATSAPP_VLE_FARMER_REGISTRATION_FLOW_ID?.trim(),
-            hi: process.env.WHATSAPP_VLE_FARMER_REGISTRATION_FLOW_ID_HI?.trim() || process.env.WHATSAPP_VLE_FARMER_REGISTRATION_FLOW_ID?.trim(),
-            en: process.env.WHATSAPP_VLE_FARMER_REGISTRATION_FLOW_ID_EN?.trim() || process.env.WHATSAPP_VLE_FARMER_REGISTRATION_FLOW_ID?.trim(),
-            kn: process.env.WHATSAPP_VLE_FARMER_REGISTRATION_FLOW_ID_KN?.trim() || process.env.WHATSAPP_VLE_FARMER_REGISTRATION_FLOW_ID?.trim(),
-        };
-        const flowId = flowIdMap[language] || flowIdMap.en;
+        const variablesBeforeForm = session.variables || {};
+        const selectedLanguage = String(data.attributes?.language || variablesBeforeForm.native_language ||
+            variablesBeforeForm.primary_language || variablesBeforeForm.farmer_language || 'en').trim().toLowerCase();
+        const language = /^(te|telugu|తెలుగు)$/.test(selectedLanguage) ? 'te'
+            : /^(hi|hindi|हिंदी)$/.test(selectedLanguage) ? 'hi'
+                : /^(kn|kannada|ಕನ್ನಡ)$/.test(selectedLanguage) ? 'kn' : 'en';
+        const withRequirement = data.attributes?.registrationWithRequirement === true;
+        const configKey = withRequirement
+            ? 'WHATSAPP_VLE_FARMER_REGISTRATION_REQUIREMENT_FLOW_ID'
+            : 'WHATSAPP_VLE_FARMER_REGISTRATION_FLOW_ID';
+        const flowId = process.env[`${configKey}_${language.toUpperCase()}`]?.trim() || process.env[configKey]?.trim();
         if (!flowId) {
             console.error("WhatsApp farmer registration Flow ID is not configured for language:", language);
             return {
@@ -61,7 +57,12 @@ const executeNode = async ({ bot, session, currentNode }) => {
                           language === 'te' ? 'రైతు నమోదు' :
                           language === 'hi' ? 'किसान पंजीकरण' :
                           'Farmer Registration';
-        const bodyText = language === 'kn' ? 'ರೈತರ ವಿವರಗಳನ್ನು ನಮೂದಿಸಿ ಮತ್ತು ಫಾರ್ಮ್ ಸಲ್ಲಿಸಿ.' :
+        const bodyText = withRequirement ? {
+            en: 'Enter the farmer details and optionally add a requirement before submitting.',
+            hi: 'किसान का विवरण दर्ज करें और चाहें तो आवश्यकता जोड़कर फॉर्म जमा करें।',
+            te: 'రైతు వివరాలను నమోదు చేసి, అవసరమైతే అవసరాన్ని జోడించి సమర్పించండి.',
+            kn: 'ರೈತರ ವಿವರಗಳನ್ನು ನಮೂದಿಸಿ, ಬೇಕಿದ್ದರೆ ಅವಶ್ಯಕತೆಯನ್ನು ಸೇರಿಸಿ ಸಲ್ಲಿಸಿ.',
+        }[language] : language === 'kn' ? 'ರೈತರ ವಿವರಗಳನ್ನು ನಮೂದಿಸಿ ಮತ್ತು ಫಾರ್ಮ್ ಸಲ್ಲಿಸಿ.' :
                         language === 'te' ? 'రైతు వివరాలను నమోదు చేసి ఫారమ్‌ను సమర్పించండి.' :
                         language === 'hi' ? 'किसान का विवरण दर्ज करें और फॉर्म जमा करें।' :
                         'Enter the farmer details and submit the form.';
@@ -83,7 +84,7 @@ const executeNode = async ({ bot, session, currentNode }) => {
                         flow_id: flowId,
                         flow_cta: ctaText,
                         flow_action: "navigate",
-                        flow_action_payload: { screen: "FARMER_REGISTRATION" },
+                        flow_action_payload: { screen: withRequirement ? "FARMER_REGISTRATION_REQUIREMENT" : "FARMER_REGISTRATION" },
                     },
                 },
             },
@@ -382,6 +383,20 @@ const executeNode = async ({ bot, session, currentNode }) => {
             await chatSession_model_1.default.update(session.id, {
                 variables: updatedVariables
             });
+            // Optional follow-up writes can report a partial result and return to
+            // their menu even when the service times out or returns a server error.
+            if (data?.attributes?.continueOnRequestError === true) {
+                const edge = bot.edges.find(item => item.source === currentNode.id);
+                const nextNode = edge && bot.nodes.find(item => item.id === edge.target);
+                if (nextNode) {
+                    updatedVariables.http_response = { success: false };
+                    await chatSession_model_1.default.update(session.id, {
+                        current_node_id: nextNode.id, variables: updatedVariables,
+                    });
+                    return (0, exports.executeNode)({ bot, currentNode: nextNode,
+                        session: { ...session, current_node_id: nextNode.id, variables: updatedVariables } });
+                }
+            }
             return {
                 type: "text",
                 text: error.response?.status >= 500

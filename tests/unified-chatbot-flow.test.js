@@ -21,6 +21,7 @@ function loadModule(file, mocks) {
     exports, URL, process: { env: {
       KRISHIVAN_INTERNAL_API_KEY: 'test-internal-key',
       WHATSAPP_VLE_FARMER_REGISTRATION_FLOW_ID: 'test-farmer-registration-flow',
+      WHATSAPP_VLE_FARMER_REGISTRATION_REQUIREMENT_FLOW_ID: 'test-farmer-requirement-flow',
     } }, console: { log() {}, info() {}, error() {} },
     require: createRequire(file, mocks),
   });
@@ -141,6 +142,7 @@ function runtime({ registered = true, override, bot = flow, dashboardRole } = {}
     '../trigger.logic': require('../src/app/services/chatbot/trigger.logic'),
     '../i18n': require('../src/app/services/chatbot/i18n'),
     './farmerRegistration': require('../src/app/services/chatbot/flows/farmerRegistration'),
+    './farmerRegistrationRequirement': require('../src/app/services/chatbot/flows/farmerRegistrationRequirement'),
   });
   const { resumeAfterFpoLeadImport } = loadModule('src/app/services/chatbot/fpoImport.flow.js', {
     '../../models/chatSession.model': model,
@@ -267,7 +269,7 @@ test('previously saved service edges with only sourceHandle also follow the clic
 test('stored flow is reproducible, uses one number, and has complete branch and button connections', () => {
   assert.deepEqual(flow, buildUnifiedFlow());
   assert.deepEqual(flow.phoneNumberIds, ['760184003848443']);
-  assert.equal(flow.nodes.filter(n => n.data.key === '@whatsapp/send-business-flow').length, 4);
+  assert.equal(flow.nodes.filter(n => n.data.key === '@whatsapp/send-business-flow').length, 8);
   assert.equal(flow.nodes.filter(n => n.data.key === '@whatsapp/ask-question' &&
     ['farmer_name', 'farmer_mobile', 'farmer_village'].includes(n.data.attributes?.variable)).length, 0);
   const trigger = flow.nodes.find(n => n.type === 'trigger');
@@ -745,11 +747,11 @@ test('each dashboard role gets its translated upload option and VLE farmer menu 
       const response = await rt.receive({ type: 'interactive', interactive: { button_reply: button } });
       if (role === 'vle') {
         assert.equal(rt.current().data.attributes.variable, 'vle_action');
-        assert.deepEqual(response.interactive.action.buttons.map(item => item.reply.title), {
-          en: ['Register Farmer', 'Add Farmer Req.', 'View VLE Farmers'],
-          hi: ['किसान पंजीकरण', 'आवश्यकता जोड़ें', 'मेरे किसान देखें'],
-          te: ['రైతు నమోదు', 'రైతు అవసరం', 'నా రైతులను చూడండి'],
-          kn: ['ರೈತರ ನೋಂದಣಿ', 'ಅವಶ್ಯಕತೆ ಸೇರಿಸಿ', 'ನನ್ನ ರೈತರನ್ನು ನೋಡಿ'],
+        assert.deepEqual(response.interactive.action.sections.flatMap(section => section.rows.map(row => row.title)), {
+          en: ['Register Farmer', 'Register + requirement', 'Add Farmer Req.', 'View VLE Farmers'],
+          hi: ['किसान पंजीकरण', 'पंजीकरण + आवश्यकता', 'आवश्यकता जोड़ें', 'मेरे किसान देखें'],
+          te: ['రైతు నమోదు', 'నమోదు + అవసరం', 'రైతు అవసరం', 'నా రైతులను చూడండి'],
+          kn: ['ರೈತರ ನೋಂದಣಿ', 'ನೋಂದಣಿ + ಅವಶ್ಯಕತೆ', 'ಅವಶ್ಯಕತೆ ಸೇರಿಸಿ', 'ನನ್ನ ರೈತರನ್ನು ನೋಡಿ'],
         }[language]);
       } else {
         assert.equal(response.text, importPrompt(language, language === 'kn' ? 'FPO' : 'fpo'));
@@ -765,8 +767,8 @@ test('VLE farmer menu registers farmers, saves requirements idempotently and lis
   await rt.click('en');
   const actionMenu = await rt.click('import');
   assert.equal(rt.current().data.attributes.variable, 'vle_action');
-  assert.deepEqual(actionMenu.interactive.action.buttons.map(item => item.reply.title),
-    ['Register Farmer', 'Add Farmer Req.', 'View VLE Farmers']);
+  assert.deepEqual(actionMenu.interactive.action.sections.flatMap(section => section.rows.map(row => row.title)),
+    ['Register Farmer', 'Register + requirement', 'Add Farmer Req.', 'View VLE Farmers']);
   const registrationPrompt = await rt.click('register');
   assert.equal(rt.current().data.key, '@whatsapp/send-business-flow');
   assert.equal(registrationPrompt.interactive.type, 'flow');
@@ -781,8 +783,8 @@ test('VLE farmer menu registers farmers, saves requirements idempotently and lis
   assert(messages(registrationResult).some(message => message?.text?.includes('FR12345678')));
   assert.match(rt.current().data.attributes.message.interactive.body.text, /Namaste!/);
   assert.match(rt.current().data.attributes.message.interactive.body.text, /How can I assist you today\?/);
-  assert.deepEqual(rt.current().data.attributes.message.interactive.action.buttons.map(item => item.reply.title),
-    ['Register Farmer', 'Add Farmer Req.', 'View VLE Farmers']);
+  assert.deepEqual(rt.current().data.attributes.message.interactive.action.sections.flatMap(section => section.rows.map(row => row.title)),
+    ['Register Farmer', 'Register + requirement', 'Add Farmer Req.', 'View VLE Farmers']);
 
   const registration = rt.requests.find(request => request.url.endsWith('/api/vle/farmers') && request.method === 'POST');
   assert.deepEqual(JSON.parse(JSON.stringify(registration.data)), {
@@ -993,8 +995,8 @@ test('previously published upload IDs still route to the current dashboard role'
     button_reply: { id: oldButton.id, title: 'FPO / VLE upload' },
   } });
   assert.equal(rt.current().data.attributes.variable, 'vle_action');
-  assert.deepEqual(prompt.interactive.action.buttons.map(item => item.reply.title),
-    ['Register Farmer', 'Add Farmer Req.', 'View VLE Farmers']);
+  assert.deepEqual(prompt.interactive.action.sections.flatMap(section => section.rows.map(row => row.title)),
+    ['Register Farmer', 'Register + requirement', 'Add Farmer Req.', 'View VLE Farmers']);
 });
 
 test('no upload access or a failed dashboard lookup leaves booking and AI available', async () => {
@@ -1152,5 +1154,94 @@ test('Kannada failures stay localized through registration, catalog and AI error
     else { await rt.click('booking'); result = await rt.answer('GSM'); }
     assert(messages(result).some(message => /ನೋಂದಣಿಯನ್ನು ಪೂರ್ಣಗೊಳಿಸಲಾಗಲಿಲ್ಲ|ಸೇವೆ ಸದ್ಯಕ್ಕೆ ಲಭ್ಯವಿಲ್ಲ/.test(message?.text)));
     assert(!messages(result).some(message => /successfully|Service unavailable/.test(message?.text)));
+  }
+});
+
+test('both native forms work in all four languages and combined requirements use the registered farmer', async () => {
+  for (const language of ['en', 'te', 'hi', 'kn']) {
+    const rt = runtime({ dashboardRole: 'vle' });
+    await rt.start(); await rt.click(language); await rt.click('import');
+    const prompt = await rt.click('register-requirement');
+    assert.equal(prompt.interactive.action.parameters.flow_id, 'test-farmer-requirement-flow');
+    assert.equal(prompt.interactive.action.parameters.flow_action_payload.screen, 'FARMER_REGISTRATION_REQUIREMENT');
+    assert.equal(prompt.interactive.header.text, { en: 'Farmer Registration', te: 'రైతు నమోదు', hi: 'किसान पंजीकरण', kn: 'ರೈತರ ನೋಂದಣಿ' }[language]);
+    rt.session.variables.farmer_id = 'STALE-FARMER';
+    const result = await rt.submitFlow({ farmer_name: 'New Farmer', mobile: '9876543210', village: 'Test Village', primary_language: language,
+      requirement_category: 'seeds', requirement_product_name: 'Paddy', requirement_quantity: '2.5', requirement_unit: 'kg', requirement_description: 'For this season' });
+    const calls = rt.requests.filter(request => request.url.includes('/api/vle/farmers'));
+    assert.equal(calls.length, 2);
+    assert.equal(calls[0].data.primary_language, language);
+    assert(calls[1].url.endsWith('/FR12345678/requirements'));
+    assert.deepEqual(JSON.parse(JSON.stringify(calls[1].data)), { requirements: [{ category: 'seeds', product_name: 'Paddy', quantity: 2.5, unit: 'kg', description: 'For this season' }] });
+    assert.equal(calls[0].headers['Idempotency-Key'].replace(/:register$/, ''), calls[1].headers['Idempotency-Key'].replace(/:requirements$/, ''));
+    assert.equal(calls[1].headers['X-WhatsApp-Sender'], '919372597458');
+    assert(messages(result).some(message => message?.text?.includes('FR12345678')));
+    assert.equal(rt.current().data.attributes.variable, 'vle_action');
+    const registration = await rt.click('register');
+    assert.equal(registration.interactive.action.parameters.flow_id, 'test-farmer-registration-flow');
+    await rt.submitFlow({ farmer_name: 'Second Farmer', mobile: '9876543211', village: 'Next Village', primary_language: language });
+    assert.equal(rt.requests.filter(request => request.url.endsWith('/requirements')).length, 1);
+    assert.equal(rt.session.variables.requirement_category, '');
+  }
+});
+
+test('combined registration without a requirement never reuses old requirement fields', async () => {
+  const rt = runtime({ dashboardRole: 'vle' });
+  await rt.start(); await rt.click('en'); await rt.click('import'); await rt.click('register-requirement');
+  Object.assign(rt.session.variables, { requirement_category: 'seeds', requirement_quantity: '50' });
+  await rt.submitFlow({ farmer_name: 'No Requirement', mobile: '9876543210', village: 'Village', primary_language: 'kn' });
+  assert.equal(rt.requests.filter(request => request.url.includes('/api/vle/farmers')).length, 1);
+  assert.equal(rt.session.variables.requirement_category, '');
+});
+
+test('combined form validates requirements before registration and rejects expired tokens', async () => {
+  const { parseFarmerRegistrationRequirementSubmission: parse } = require('../src/app/services/chatbot/flows/farmerRegistrationRequirement');
+  const valid = { farmer_name: 'Farmer', mobile: '9876543210', village: 'Village', primary_language: 'kn' };
+  const message = values => ({ interactive: { nfm_reply: { name: 'flow', response_json: JSON.stringify({ flow_token: 'active', data: { ...valid, ...values } }) } } });
+  assert.match(parse(message({}), 'expired').error, /expired/);
+  for (const invalid of [
+    { requirement_category: 'invalid' }, { requirement_description: 'Missing category' },
+    { requirement_category: 'seeds', requirement_quantity: '-1' }, { requirement_category: 'seeds', requirement_quantity: 'abc' },
+    { requirement_category: 'seeds', requirement_quantity: 0 }, { requirement_category: 'seeds', requirement_quantity: 1000000001 },
+    { requirement_category: 'seeds', requirement_quantity: true }, { requirement_category: 'seeds', requirement_unit: 'x'.repeat(21) },
+    { requirement_category: 'seeds', requirement_description: 'x'.repeat(501) },
+  ]) assert(parse(message(invalid), 'active').error);
+  const rt = runtime({ dashboardRole: 'vle' });
+  await rt.start(); await rt.click('en'); await rt.click('import'); await rt.click('register-requirement');
+  const result = await rt.submitFlow({ ...valid, requirement_quantity: '10' });
+  assert.equal(rt.requests.filter(request => request.url.includes('/api/vle/farmers')).length, 0);
+  assert(messages(result).some(message => message?.text?.includes('Choose a requirement category')));
+  assert.equal(rt.current().data.attributes.registrationWithRequirement, true);
+});
+
+test('combined registration handles existing farmers and does not save requirements after registration failures', async () => {
+  for (const succeeds of [true, false]) {
+    const rt = runtime({ dashboardRole: 'vle', override: request => request.url.endsWith('/api/vle/farmers') && request.method === 'POST'
+      ? { status: succeeds ? 200 : 409, data: succeeds ? { success: true, data: { farmer_id: 'FR-EXISTING', registration_status: 'already_registered' } } : { success: false, message: 'Not accessible' } } : undefined });
+    await rt.start(); await rt.click('en'); await rt.click('import'); await rt.click('register-requirement');
+    await rt.submitFlow({ farmer_name: 'Farmer', mobile: '9876543210', village: 'Village', primary_language: 'en', requirement_category: 'crop_advisory' });
+    const calls = rt.requests.filter(request => request.url.endsWith('/requirements'));
+    assert.equal(calls.length, succeeds ? 1 : 0);
+    if (succeeds) {
+      assert(calls[0].url.endsWith('/FR-EXISTING/requirements'));
+      assert.deepEqual(JSON.parse(JSON.stringify(calls[0].data)), { requirements: [{ category: 'crop_advisory' }] });
+    }
+  }
+});
+
+test('requirement failure reports the saved farmer and failure separately', async () => {
+  for (const timeout of [false, true]) {
+    const rt = runtime({ dashboardRole: 'vle', override: request => {
+      if (!request.url.endsWith('/requirements')) return undefined;
+      if (timeout) throw Object.assign(new Error('Timed out'), { code: 'ECONNABORTED' });
+      return { status: 503, data: { success: false, message: 'Temporarily unavailable' } };
+    } });
+    await rt.start(); await rt.click('en'); await rt.click('import'); await rt.click('register-requirement');
+    const result = await rt.submitFlow({ farmer_name: 'Farmer', mobile: '9876543210', village: 'Village', primary_language: 'en', requirement_category: 'seeds' });
+    const texts = messages(result).map(message => message?.text || '').join('\n');
+    assert.match(texts, /Farmer registered\. Farmer ID: FR12345678/);
+    assert.match(texts, /could not confirm the requirement was saved/);
+    assert(!texts.includes('requirement added successfully'));
+    assert.equal(rt.current().data.attributes.variable, 'vle_action');
   }
 });

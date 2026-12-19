@@ -10,6 +10,7 @@ const executeNode_1 = require("../engine/executeNode.js");
 const utils_1 = require("../../../../utils.js");
 const trigger_logic_1 = require("../trigger.logic");
 const farmerRegistration_1 = require("./farmerRegistration");
+const { parseFarmerRegistrationRequirementSubmission } = require("./farmerRegistrationRequirement");
 const menuFlow = async ({ bot, session, incomingId, incomingText, message }) => {
     console.log("Menu Incoming ID", incomingId, incomingText);
     // =========================================
@@ -25,7 +26,9 @@ const menuFlow = async ({ bot, session, incomingId, incomingText, message }) => 
     console.log("📍 Current Node:", currentNode.data?.title);
     const nodeKey = currentNode.data?.key;
     if (nodeKey === "@whatsapp/send-business-flow" && message?.interactive?.nfm_reply) {
-        const submission = (0, farmerRegistration_1.parseFarmerRegistrationSubmission)(
+        const withRequirement = currentNode.data.attributes?.registrationWithRequirement === true;
+        const parseSubmission = withRequirement ? parseFarmerRegistrationRequirementSubmission : farmerRegistration_1.parseFarmerRegistrationSubmission;
+        const submission = parseSubmission(
             message,
             session.variables?.farmer_registration_flow_token,
         );
@@ -50,6 +53,9 @@ const menuFlow = async ({ bot, session, incomingId, incomingText, message }) => 
         }
         const updatedVariables = {
             ...(session.variables || {}),
+            farmer_registration_with_requirement: withRequirement,
+            requirement_category: '', requirement_product_name: '', requirement_quantity: '',
+            requirement_unit: '', requirement_description: '',
             ...submission.data,
             farmer_registration_flow_token: null,
             whatsapp_message_id: message.id,

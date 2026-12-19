@@ -3,7 +3,7 @@
   "screens": [
     {
       "id": "FARMER_REGISTRATION_REQUIREMENT",
-      "title": "Farmer Registration & Requirement",
+      "title": "Farmer & Requirement",
       "terminal": true,
       "layout": {
         "type": "SingleColumnLayout",
@@ -64,7 +64,7 @@
               {
                 "type": "Dropdown",
                 "name": "requirement_category",
-                "label": "Requirement Category (Optional)",
+                "label": "Requirement category",
                 "required": false,
                 "data-source": [
                   {
@@ -116,7 +116,7 @@
               {
                 "type": "TextInput",
                 "name": "requirement_product_name",
-                "label": "Product Name (Optional)",
+                "label": "Product name",
                 "input-type": "text",
                 "required": false,
                 "max-chars": 100
@@ -124,7 +124,7 @@
               {
                 "type": "TextInput",
                 "name": "requirement_quantity",
-                "label": "Quantity (Optional)",
+                "label": "Quantity",
                 "input-type": "text",
                 "required": false,
                 "max-chars": 50
@@ -132,7 +132,7 @@
               {
                 "type": "TextInput",
                 "name": "requirement_unit",
-                "label": "Unit (Optional, e.g. kg)",
+                "label": "Unit (e.g. kg)",
                 "input-type": "text",
                 "required": false,
                 "max-chars": 20
@@ -140,7 +140,7 @@
               {
                 "type": "TextInput",
                 "name": "requirement_description",
-                "label": "Description (Optional)",
+                "label": "Description",
                 "input-type": "text",
                 "required": false,
                 "max-chars": 500
