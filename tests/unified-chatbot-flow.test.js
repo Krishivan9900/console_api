@@ -916,7 +916,7 @@ test('farmer registration Flow asset contains all required fields and a single s
   assert.equal(fields[1]['input-type'], 'number');
   assert.equal(fields[1].pattern, '^[6-9][0-9]{9}$');
   assert.deepEqual(fields[3]['data-source'].map(option => [option.id, option.title]),
-    [['te', 'Telugu'], ['hi', 'Hindi'], ['en', 'English']]);
+    [['te', 'Telugu'], ['hi', 'Hindi'], ['en', 'English'], ['kn', 'Kannada']]);
   const footer = form.children.filter(child => child.type === 'Footer');
   assert.equal(footer.length, 1);
   assert.equal(footer[0].label, 'Submit');

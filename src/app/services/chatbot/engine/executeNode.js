@@ -29,9 +29,23 @@ const executeNode = async ({ bot, session, currentNode }) => {
     const key = data?.key;
     console.log("EXECUTING NODE:", key, data?.title, session?.id);
     if (key === "@whatsapp/send-business-flow") {
-        const flowId = process.env.WHATSAPP_VLE_FARMER_REGISTRATION_FLOW_ID?.trim();
+        const getLanguage = () => {
+            const variables = session.variables || {};
+            return variables.native_language ||
+                   variables.primary_language ||
+                   variables.farmer_language ||
+                   'en';
+        };
+        const language = getLanguage();
+        const flowIdMap = {
+            te: process.env.WHATSAPP_VLE_FARMER_REGISTRATION_FLOW_ID_TE?.trim() || process.env.WHATSAPP_VLE_FARMER_REGISTRATION_FLOW_ID?.trim(),
+            hi: process.env.WHATSAPP_VLE_FARMER_REGISTRATION_FLOW_ID_HI?.trim() || process.env.WHATSAPP_VLE_FARMER_REGISTRATION_FLOW_ID?.trim(),
+            en: process.env.WHATSAPP_VLE_FARMER_REGISTRATION_FLOW_ID_EN?.trim() || process.env.WHATSAPP_VLE_FARMER_REGISTRATION_FLOW_ID?.trim(),
+            kn: process.env.WHATSAPP_VLE_FARMER_REGISTRATION_FLOW_ID_KN?.trim() || process.env.WHATSAPP_VLE_FARMER_REGISTRATION_FLOW_ID?.trim(),
+        };
+        const flowId = flowIdMap[language] || flowIdMap.en;
         if (!flowId) {
-            console.error("WhatsApp farmer registration Flow ID is not configured.");
+            console.error("WhatsApp farmer registration Flow ID is not configured for language:", language);
             return {
                 type: "text",
                 text: "Farmer registration is temporarily unavailable. Please try again later.",
@@ -43,19 +57,31 @@ const executeNode = async ({ bot, session, currentNode }) => {
             farmer_registration_flow_token: flowToken,
         };
         await chatSession_model_1.default.update(session.id, { variables });
+        const headerText = language === 'kn' ? 'ರೈತರ ನೋಂದಣಿ' :
+                          language === 'te' ? 'రైతు నమోదు' :
+                          language === 'hi' ? 'किसान पंजीकरण' :
+                          'Farmer Registration';
+        const bodyText = language === 'kn' ? 'ರೈತರ ವಿವರಗಳನ್ನು ನಮೂದಿಸಿ ಮತ್ತು ಫಾರ್ಮ್ ಸಲ್ಲಿಸಿ.' :
+                        language === 'te' ? 'రైతు వివరాలను నమోదు చేసి ఫారమ్‌ను సమర్పించండి.' :
+                        language === 'hi' ? 'किसान का विवरण दर्ज करें और फॉर्म जमा करें।' :
+                        'Enter the farmer details and submit the form.';
+        const ctaText = language === 'kn' ? 'ಫಾರ್ಮ್ ತೆರೆಯಿರಿ' :
+                       language === 'te' ? 'ఫారమ్ తెరవండి' :
+                       language === 'hi' ? 'फॉर्म खोलें' :
+                       'Open form';
         return {
             type: "interactive",
             interactive: {
                 type: "flow",
-                header: { type: "text", text: "Farmer Registration" },
-                body: { text: "Enter the farmer details and submit the form." },
+                header: { type: "text", text: headerText },
+                body: { text: bodyText },
                 action: {
                     name: "flow",
                     parameters: {
                         flow_message_version: "3",
                         flow_token: flowToken,
                         flow_id: flowId,
-                        flow_cta: "Open form",
+                        flow_cta: ctaText,
                         flow_action: "navigate",
                         flow_action_payload: { screen: "FARMER_REGISTRATION" },
                     },

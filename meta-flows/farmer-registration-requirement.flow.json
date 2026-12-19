@@ -1,0 +1,172 @@
+{
+  "version": "7.2",
+  "screens": [
+    {
+      "id": "FARMER_REGISTRATION_REQUIREMENT",
+      "title": "Farmer Registration & Requirement",
+      "terminal": true,
+      "layout": {
+        "type": "SingleColumnLayout",
+        "children": [
+          {
+            "type": "Form",
+            "name": "farmer_registration_requirement_form",
+            "children": [
+              {
+                "type": "TextInput",
+                "name": "farmer_name",
+                "label": "Farmer Name",
+                "input-type": "text",
+                "required": true,
+                "max-chars": 80
+              },
+              {
+                "type": "TextInput",
+                "name": "mobile",
+                "label": "Mobile Number",
+                "input-type": "number",
+                "required": true,
+                "pattern": "^[6-9][0-9]{9}$",
+                "helper-text": "Enter a valid 10-digit mobile number"
+              },
+              {
+                "type": "TextInput",
+                "name": "village",
+                "label": "Village",
+                "input-type": "text",
+                "required": true,
+                "max-chars": 80
+              },
+              {
+                "type": "Dropdown",
+                "name": "preferred_language",
+                "label": "Preferred Language",
+                "required": true,
+                "data-source": [
+                  {
+                    "id": "te",
+                    "title": "Telugu"
+                  },
+                  {
+                    "id": "hi",
+                    "title": "Hindi"
+                  },
+                  {
+                    "id": "en",
+                    "title": "English"
+                  },
+                  {
+                    "id": "kn",
+                    "title": "Kannada"
+                  }
+                ]
+              },
+              {
+                "type": "Dropdown",
+                "name": "requirement_category",
+                "label": "Requirement Category (Optional)",
+                "required": false,
+                "data-source": [
+                  {
+                    "id": "seeds",
+                    "title": "Seeds"
+                  },
+                  {
+                    "id": "fertilisers",
+                    "title": "Fertilisers"
+                  },
+                  {
+                    "id": "pesticides",
+                    "title": "Pesticides"
+                  },
+                  {
+                    "id": "farm_equipment",
+                    "title": "Farm Equipment"
+                  },
+                  {
+                    "id": "sell_produce",
+                    "title": "Sell Produce"
+                  },
+                  {
+                    "id": "crop_advisory",
+                    "title": "Crop Advisory"
+                  },
+                  {
+                    "id": "financial_assistance",
+                    "title": "Financial Assistance"
+                  },
+                  {
+                    "id": "government_schemes",
+                    "title": "Government Schemes"
+                  },
+                  {
+                    "id": "irrigation",
+                    "title": "Irrigation"
+                  },
+                  {
+                    "id": "soil_testing",
+                    "title": "Soil Testing"
+                  },
+                  {
+                    "id": "other",
+                    "title": "Other"
+                  }
+                ]
+              },
+              {
+                "type": "TextInput",
+                "name": "requirement_product_name",
+                "label": "Product Name (Optional)",
+                "input-type": "text",
+                "required": false,
+                "max-chars": 100
+              },
+              {
+                "type": "TextInput",
+                "name": "requirement_quantity",
+                "label": "Quantity (Optional)",
+                "input-type": "text",
+                "required": false,
+                "max-chars": 50
+              },
+              {
+                "type": "TextInput",
+                "name": "requirement_unit",
+                "label": "Unit (Optional, e.g. kg)",
+                "input-type": "text",
+                "required": false,
+                "max-chars": 20
+              },
+              {
+                "type": "TextInput",
+                "name": "requirement_description",
+                "label": "Description (Optional)",
+                "input-type": "text",
+                "required": false,
+                "max-chars": 500
+              },
+              {
+                "type": "Footer",
+                "label": "Submit",
+                "on-click-action": {
+                  "name": "complete",
+                  "payload": {
+                    "farmer_name": "${form.farmer_name}",
+                    "mobile": "${form.mobile}",
+                    "village": "${form.village}",
+                    "primary_language": "${form.preferred_language}",
+                    "requirement_category": "${form.requirement_category}",
+                    "requirement_product_name": "${form.requirement_product_name}",
+                    "requirement_quantity": "${form.requirement_quantity}",
+                    "requirement_unit": "${form.requirement_unit}",
+                    "requirement_description": "${form.requirement_description}"
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

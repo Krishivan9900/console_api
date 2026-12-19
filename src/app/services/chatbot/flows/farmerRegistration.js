@@ -45,8 +45,8 @@ function parseFarmerRegistrationSubmission(message, expectedFlowToken) {
   if (!village || village.length > 80) {
     return { error: 'Enter a village name of 1 to 80 characters.' };
   }
-  if (!['te', 'hi', 'en'].includes(primaryLanguage)) {
-    return { error: 'Choose Telugu, Hindi, or English as the preferred language.' };
+  if (!['te', 'hi', 'en', 'kn'].includes(primaryLanguage)) {
+    return { error: 'Choose Telugu, Hindi, English, or Kannada as the preferred language.' };
   }
 
   return {
