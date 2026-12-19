@@ -43,14 +43,16 @@ const menuFlow = async ({ bot, session, incomingId, incomingText, message }) => 
             if (globalEdge.data?.action === 'skip-question') {
                 variable = sourceNode?.data?.attributes?.variable;
                 if (sourceNode?.id !== currentNodeId || sourceNode?.data?.key !== '@whatsapp/ask-question' ||
-                    !['email', 'photo'].includes(variable) || sourceNode.data.attributes.skipButton?.id !== incomingId) {
+                    sourceNode.data.attributes.skipButton?.id !== incomingId) {
                     return { ignoreMessage: true };
                 }
                 updatedVariables = {
                     ...(session.variables || {}),
                     [variable]: null,
-                    details: { ...session.variables?.details, [variable]: null },
-                    skipped_fields: { ...session.variables?.skipped_fields, [variable]: true },
+                    ...(['email', 'photo'].includes(variable) ? {
+                        details: { ...session.variables?.details, [variable]: null },
+                        skipped_fields: { ...session.variables?.skipped_fields, [variable]: true },
+                    } : {}),
                     ...(message?.id ? { whatsapp_message_id: message.id } : {}),
                 };
             }
@@ -161,7 +163,8 @@ const menuFlow = async ({ bot, session, incomingId, incomingText, message }) => 
         const existingVariables = session?.variables || {};
         console.log("Existing Variable", existingVariables);
         let answer = message?.type === 'text' && typeof message?.text?.body === 'string' &&
-            ['farmer_id', 'farmer_name', 'farmer_village', 'requirement_description'].includes(variable)
+            ['farmer_id', 'farmer_name', 'farmer_village', 'requirement_product_name',
+                'requirement_unit', 'requirement_description'].includes(variable)
             ? message.text.body
             : incomingText;
         // location support

@@ -53,6 +53,20 @@ function buildUnifiedFlow({
   const question = (name, title, body, variable, type = 'text') => add(name, '@whatsapp/ask-question', title, {
     variable, message: { type: 'text', text: { body, preview_url: false } }, format: { type },
   });
+  const optionalQuestion = (name, title, body, variable, skipTitle) => {
+    const nodeId = question(name, title, body, variable);
+    const skipButton = { id: `${name}/skip`, title: skipTitle };
+    node(nodeId).data.attributes.skipButton = skipButton;
+    return {
+      nodeId,
+      connect: target => {
+        edge(nodeId, target);
+        const skip = edge(nodeId, target, skipButton.id);
+        skip.data.action = 'skip-question';
+        skip.data.button_id = skipButton.id;
+      },
+    };
+  };
   const http = (name, title, endpoint, body, method = 'POST', params = []) => add(name, '@http/http-request', title, {
     method, url: `${endpoint.startsWith('/api/vle/farmers') ? farmerApi : api}${endpoint}`,
     headers: [{ key: 'Content-Type', value: 'application/json' }],
@@ -180,13 +194,17 @@ function buildUnifiedFlow({
       registerFarmer: 'Register Farmer', addRequirement: 'Add Farmer Req.',
       viewFarmers: 'View VLE Farmers', chooseAction: 'Choose an action',
       farmerName: 'Please enter the farmer name.', farmerMobile: 'Enter the farmer mobile number.',
-      farmerVillage: 'Enter the farmer village.', farmerLanguage: 'Choose the farmer preferred language.',
+      farmerVillage: 'Enter the farmer village.',
       farmerSaved: 'Farmer registered. Farmer ID: {{http_response.data.farmer_id}}',
       farmerSaveFailed: 'We could not register this farmer. Please check the mobile number and try again.',
       requirementFarmer: 'Enter the farmer ID to add a requirement.',
       requirementCategory: 'Choose the requirement category.',
       moreCategories: 'More categories',
-      requirementDescription: 'Describe the farmer requirement.',
+      requirementProduct: 'Enter the product name (optional). Tap Skip to leave it blank.',
+      requirementQuantity: 'Enter the quantity (optional). Tap Skip to leave it blank.',
+      requirementUnit: 'Enter the unit (optional, e.g. kg). Tap Skip to leave it blank.',
+      requirementDescription: 'Describe the requirement (optional). Tap Skip to leave it blank.',
+      skip: 'Skip',
       requirementSaved: 'Farmer requirement added successfully.',
       requirementSaveFailed: 'We could not add this requirement. Please check the farmer ID and try again.',
       farmerList: '{{vle_farmers_summary}}',
@@ -202,13 +220,17 @@ function buildUnifiedFlow({
       registerFarmer: 'किसान पंजीकरण', addRequirement: 'आवश्यकता जोड़ें',
       viewFarmers: 'मेरे किसान देखें', chooseAction: 'एक सेवा चुनें',
       farmerName: 'किसान का नाम दर्ज करें।', farmerMobile: 'किसान का मोबाइल नंबर दर्ज करें।',
-      farmerVillage: 'किसान का गाँव दर्ज करें।', farmerLanguage: 'किसान की पसंदीदा भाषा चुनें।',
+      farmerVillage: 'किसान का गाँव दर्ज करें।',
       farmerSaved: 'किसान पंजीकृत है। किसान ID: {{http_response.data.farmer_id}}',
       farmerSaveFailed: 'किसान पंजीकृत नहीं हो सका। मोबाइल नंबर जाँचकर फिर कोशिश करें।',
       requirementFarmer: 'आवश्यकता जोड़ने के लिए किसान ID दर्ज करें।',
       requirementCategory: 'आवश्यकता की श्रेणी चुनें।',
       moreCategories: 'और श्रेणियाँ',
-      requirementDescription: 'किसान की आवश्यकता का विवरण दें।',
+      requirementProduct: 'उत्पाद का नाम लिखें (वैकल्पिक)। खाली छोड़ने के लिए Skip दबाएँ।',
+      requirementQuantity: 'मात्रा लिखें (वैकल्पिक)। खाली छोड़ने के लिए Skip दबाएँ।',
+      requirementUnit: 'इकाई लिखें (वैकल्पिक, जैसे kg)। खाली छोड़ने के लिए Skip दबाएँ।',
+      requirementDescription: 'आवश्यकता का विवरण लिखें (वैकल्पिक)। खाली छोड़ने के लिए Skip दबाएँ।',
+      skip: 'छोड़ें',
       requirementSaved: 'किसान की आवश्यकता जोड़ दी गई है।',
       requirementSaveFailed: 'आवश्यकता नहीं जोड़ी जा सकी। किसान ID जाँचकर फिर कोशिश करें।',
       farmerList: '{{vle_farmers_summary}}',
@@ -224,13 +246,17 @@ function buildUnifiedFlow({
       registerFarmer: 'రైతు నమోదు', addRequirement: 'రైతు అవసరం',
       viewFarmers: 'నా రైతులను చూడండి', chooseAction: 'ఒక సేవను ఎంచుకోండి',
       farmerName: 'రైతు పేరును నమోదు చేయండి.', farmerMobile: 'రైతు మొబైల్ నంబర్ నమోదు చేయండి.',
-      farmerVillage: 'రైతు గ్రామాన్ని నమోదు చేయండి.', farmerLanguage: 'రైతు ఇష్టమైన భాషను ఎంచుకోండి.',
+      farmerVillage: 'రైతు గ్రామాన్ని నమోదు చేయండి.',
       farmerSaved: 'రైతు నమోదు అయ్యారు. రైతు ID: {{http_response.data.farmer_id}}',
       farmerSaveFailed: 'రైతును నమోదు చేయలేకపోయాము. మొబైల్ నంబర్ తనిఖీ చేసి మళ్లీ ప్రయత్నించండి.',
       requirementFarmer: 'అవసరాన్ని జోడించడానికి రైతు ID నమోదు చేయండి.',
       requirementCategory: 'అవసరపు వర్గాన్ని ఎంచుకోండి.',
       moreCategories: 'మరిన్ని వర్గాలు',
-      requirementDescription: 'రైతు అవసరాన్ని వివరించండి.',
+      requirementProduct: 'ఉత్పత్తి పేరును నమోదు చేయండి (ఐచ్ఛికం). ఖాళీగా ఉంచడానికి Skip నొక్కండి.',
+      requirementQuantity: 'పరిమాణాన్ని నమోదు చేయండి (ఐచ్ఛికం). ఖాళీగా ఉంచడానికి Skip నొక్కండి.',
+      requirementUnit: 'యూనిట్‌ను నమోదు చేయండి (ఐచ్ఛికం, ఉదా. kg). ఖాళీగా ఉంచడానికి Skip నొక్కండి.',
+      requirementDescription: 'అవసరాన్ని వివరించండి (ఐచ్ఛికం). ఖాళీగా ఉంచడానికి Skip నొక్కండి.',
+      skip: 'దాటవేయి',
       requirementSaved: 'రైతు అవసరం విజయవంతంగా జోడించబడింది.',
       requirementSaveFailed: 'అవసరాన్ని జోడించలేకపోయాము. రైతు ID తనిఖీ చేసి మళ్లీ ప్రయత్నించండి.',
       farmerList: '{{vle_farmers_summary}}',
@@ -247,13 +273,17 @@ function buildUnifiedFlow({
     registerFarmer: 'ರೈತರ ನೋಂದಣಿ', addRequirement: 'ಅವಶ್ಯಕತೆ ಸೇರಿಸಿ',
     viewFarmers: 'ನನ್ನ ರೈತರನ್ನು ನೋಡಿ', chooseAction: 'ಒಂದು ಸೇವೆಯನ್ನು ಆಯ್ಕೆಮಾಡಿ',
     farmerName: 'ರೈತರ ಹೆಸರನ್ನು ನಮೂದಿಸಿ.', farmerMobile: 'ರೈತರ ಮೊಬೈಲ್ ಸಂಖ್ಯೆಯನ್ನು ನಮೂದಿಸಿ.',
-    farmerVillage: 'ರೈತರ ಹಳ್ಳಿಯನ್ನು ನಮೂದಿಸಿ.', farmerLanguage: 'ರೈತರ ಆದ್ಯತೆಯ ಭಾಷೆಯನ್ನು ಆಯ್ಕೆಮಾಡಿ.',
+    farmerVillage: 'ರೈತರ ಹಳ್ಳಿಯನ್ನು ನಮೂದಿಸಿ.',
     farmerSaved: 'ರೈತರನ್ನು ನೋಂದಾಯಿಸಲಾಗಿದೆ. ರೈತ ID: {{http_response.data.farmer_id}}',
     farmerSaveFailed: 'ರೈತರನ್ನು ನೋಂದಾಯಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ಮೊಬೈಲ್ ಸಂಖ್ಯೆಯನ್ನು ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
     requirementFarmer: 'ಅವಶ್ಯಕತೆಯನ್ನು ಸೇರಿಸಲು ರೈತರ ID ನಮೂದಿಸಿ.',
     requirementCategory: 'ಅವಶ್ಯಕತೆಯ ವರ್ಗವನ್ನು ಆಯ್ಕೆಮಾಡಿ.',
     moreCategories: 'ಇನ್ನಷ್ಟು ವರ್ಗಗಳು',
-    requirementDescription: 'ರೈತರ ಅವಶ್ಯಕತೆಯನ್ನು ವಿವರಿಸಿ.',
+    requirementProduct: 'ಉತ್ಪನ್ನದ ಹೆಸರನ್ನು ನಮೂದಿಸಿ (ಐಚ್ಛಿಕ). ಖಾಲಿ ಬಿಡಲು Skip ಒತ್ತಿರಿ.',
+    requirementQuantity: 'ಪ್ರಮಾಣವನ್ನು ನಮೂದಿಸಿ (ಐಚ್ಛಿಕ). ಖಾಲಿ ಬಿಡಲು Skip ಒತ್ತಿರಿ.',
+    requirementUnit: 'ಘಟಕವನ್ನು ನಮೂದಿಸಿ (ಐಚ್ಛಿಕ, ಉದಾ. kg). ಖಾಲಿ ಬಿಡಲು Skip ಒತ್ತಿರಿ.',
+    requirementDescription: 'ಅವಶ್ಯಕತೆಯನ್ನು ವಿವರಿಸಿ (ಐಚ್ಛಿಕ). ಖಾಲಿ ಬಿಡಲು Skip ಒತ್ತಿರಿ.',
+    skip: 'ಬಿಟ್ಟುಬಿಡಿ',
     requirementSaved: 'ರೈತರ ಅವಶ್ಯಕತೆಯನ್ನು ಯಶಸ್ವಿಯಾಗಿ ಸೇರಿಸಲಾಗಿದೆ.',
     requirementSaveFailed: 'ಅವಶ್ಯಕತೆಯನ್ನು ಸೇರಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ರೈತರ ID ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
     farmerList: '{{vle_farmers_summary}}',
@@ -361,14 +391,9 @@ function buildUnifiedFlow({
       t.farmerMobile, 'farmer_mobile');
     const farmerVillage = question(`vle/${language}/register/village`, `Farmer village (${language})`,
       t.farmerVillage, 'farmer_village');
-    const farmerLanguage = list(`vle/${language}/register/language`, `Farmer language (${language})`,
-      t.farmerLanguage, t.chooseAction, t.farmerLanguage, [
-        ['en', 'English'], ['hi', 'हिंदी'], ['te', 'తెలుగు'], ['kn', 'ಕನ್ನಡ'],
-      ], 'farmer_language');
     const registerFarmer = http(`vle/${language}/register/save`, 'Register VLE farmer',
       '/api/vle/farmers', {
         name: '{{farmer_name}}', mobile: '{{farmer_mobile}}', village: '{{farmer_village}}',
-        primary_language: '{{farmer_language}}',
       });
     const registrationSaved = condition(`vle/${language}/register/saved`, 'Farmer registered?', [
       equals('http_response.success', true), notEmpty('http_response.data.farmer_id'),
@@ -380,11 +405,7 @@ function buildUnifiedFlow({
     vleMenu.connect('register', farmerName);
     edge(farmerName, farmerMobile);
     edge(farmerMobile, farmerVillage);
-    edge(farmerVillage, farmerLanguage.nodeId);
-    farmerLanguage.connect('en', registerFarmer);
-    farmerLanguage.connect('hi', registerFarmer);
-    farmerLanguage.connect('te', registerFarmer);
-    farmerLanguage.connect('kn', registerFarmer);
+    edge(farmerVillage, registerFarmer);
     edge(registerFarmer, registrationSaved);
     edge(registrationSaved, farmerSaved, undefined, true);
     edge(registrationSaved, farmerFailed, undefined, false);
@@ -401,11 +422,21 @@ function buildUnifiedFlow({
     const moreRequirementCategories = list(`vle/${language}/requirement/category-more`,
       `More requirement categories (${language})`, t.requirementCategory, t.chooseAction,
       t.requirementCategory, categories.slice(9), 'requirement_category');
-    const requirementDescription = question(`vle/${language}/requirement/description`,
-      `Requirement description (${language})`, t.requirementDescription, 'requirement_description');
+    const requirementProduct = optionalQuestion(`vle/${language}/requirement/product`,
+      `Requirement product (${language})`, t.requirementProduct, 'requirement_product_name', t.skip);
+    const requirementQuantity = optionalQuestion(`vle/${language}/requirement/quantity`,
+      `Requirement quantity (${language})`, t.requirementQuantity, 'requirement_quantity', t.skip);
+    const requirementUnit = optionalQuestion(`vle/${language}/requirement/unit`,
+      `Requirement unit (${language})`, t.requirementUnit, 'requirement_unit', t.skip);
+    const requirementDescription = optionalQuestion(`vle/${language}/requirement/description`,
+      `Requirement description (${language})`, t.requirementDescription, 'requirement_description', t.skip);
     const saveRequirement = http(`vle/${language}/requirement/save`, 'Save farmer requirement',
       '/api/vle/farmers/{{farmer_id}}/requirements', {
-        requirements: [{ category: '{{requirement_category}}', description: '{{requirement_description}}' }],
+        requirements: [{
+          category: '{{requirement_category}}', product_name: '{{requirement_product_name}}',
+          quantity: '{{requirement_quantity}}', unit: '{{requirement_unit}}',
+          description: '{{requirement_description}}',
+        }],
       });
     const requirementSaved = condition(`vle/${language}/requirement/saved`, 'Requirement saved?', [
       equals('http_response.success', true), notEmpty('http_response.data.requirement_ids'),
@@ -416,10 +447,13 @@ function buildUnifiedFlow({
       t.requirementSaveFailed);
     vleMenu.connect('requirement', requirementFarmer);
     edge(requirementFarmer, requirementCategory.nodeId);
-    for (const [value] of categories.slice(0, 9)) requirementCategory.connect(value, requirementDescription);
+    for (const [value] of categories.slice(0, 9)) requirementCategory.connect(value, requirementProduct.nodeId);
     requirementCategory.connect('more', moreRequirementCategories.nodeId);
-    for (const [value] of categories.slice(9)) moreRequirementCategories.connect(value, requirementDescription);
-    edge(requirementDescription, saveRequirement);
+    for (const [value] of categories.slice(9)) moreRequirementCategories.connect(value, requirementProduct.nodeId);
+    requirementProduct.connect(requirementQuantity.nodeId);
+    requirementQuantity.connect(requirementUnit.nodeId);
+    requirementUnit.connect(requirementDescription.nodeId);
+    requirementDescription.connect(saveRequirement);
     edge(saveRequirement, requirementSaved);
     edge(requirementSaved, requirementAdded, undefined, true);
     edge(requirementSaved, requirementFailed, undefined, false);
@@ -427,7 +461,10 @@ function buildUnifiedFlow({
     edge(requirementFailed, vleMenu.nodeId);
 
     const listFarmers = http(`vle/${language}/farmers/list`, 'View VLE farmers',
-      '/api/vle/farmers', {}, 'GET');
+      '/api/vle/farmers', {}, 'GET', [
+        { key: 'page', value: '1' },
+        { key: 'limit', value: '10' },
+      ]);
     const farmerList = text(`vle/${language}/farmers/result`, 'VLE farmers', t.farmerList);
     vleMenu.connect('farmers', listFarmers);
     edge(listFarmers, farmerList);

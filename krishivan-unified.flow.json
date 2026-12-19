@@ -4736,66 +4736,10 @@
       }
     },
     {
-      "id": "9b9bb7d8-1856-5b60-afa6-bbdf403f3615",
-      "type": "action",
-      "position": {
-        "x": 7900,
-        "y": 7800
-      },
-      "data": {
-        "key": "@whatsapp/send-list-message",
-        "title": "Farmer language (en)",
-        "type": "action",
-        "nextHandle": true,
-        "attributes": {
-          "variable": "farmer_language",
-          "message": {
-            "type": "interactive",
-            "interactive": {
-              "type": "list",
-              "body": {
-                "text": "Choose the farmer preferred language."
-              },
-              "action": {
-                "button": "Choose an action",
-                "sections": [
-                  {
-                    "title": "Choose the farmer preferred language.",
-                    "rows": [
-                      {
-                        "id": "vle/en/register/language/en",
-                        "title": "English",
-                        "description": ""
-                      },
-                      {
-                        "id": "vle/en/register/language/hi",
-                        "title": "हिंदी",
-                        "description": ""
-                      },
-                      {
-                        "id": "vle/en/register/language/te",
-                        "title": "తెలుగు",
-                        "description": ""
-                      },
-                      {
-                        "id": "vle/en/register/language/kn",
-                        "title": "ಕನ್ನಡ",
-                        "description": ""
-                      }
-                    ]
-                  }
-                ]
-              }
-            }
-          }
-        }
-      }
-    },
-    {
       "id": "670fb4cc-c9cb-53df-b57a-698c2a248c72",
       "type": "action",
       "position": {
-        "x": 8400,
+        "x": 7900,
         "y": 7800
       },
       "data": {
@@ -4813,7 +4757,7 @@
             }
           ],
           "params": [],
-          "body": "{\n  \"name\": \"{{farmer_name}}\",\n  \"mobile\": \"{{farmer_mobile}}\",\n  \"village\": \"{{farmer_village}}\",\n  \"primary_language\": \"{{farmer_language}}\"\n}",
+          "body": "{\n  \"name\": \"{{farmer_name}}\",\n  \"mobile\": \"{{farmer_mobile}}\",\n  \"village\": \"{{farmer_village}}\"\n}",
           "continueOnHttpError": true
         }
       }
@@ -4822,8 +4766,8 @@
       "id": "b6e167f5-bdd3-5fd0-a0ce-4ce5fedaed26",
       "type": "action",
       "position": {
-        "x": 6400,
-        "y": 8100
+        "x": 8400,
+        "y": 7800
       },
       "data": {
         "key": "@condition/condition-action",
@@ -4850,7 +4794,7 @@
       "id": "f9686f3a-4689-537f-a8f5-c9ff4a5e97d0",
       "type": "action",
       "position": {
-        "x": 6900,
+        "x": 6400,
         "y": 8100
       },
       "data": {
@@ -4873,7 +4817,7 @@
       "id": "0ce8f6aa-d56f-519d-9db9-c70d1e293d5f",
       "type": "action",
       "position": {
-        "x": 7400,
+        "x": 6900,
         "y": 8100
       },
       "data": {
@@ -4896,7 +4840,7 @@
       "id": "d4adb8c9-e20c-5797-84af-21c54ec32f00",
       "type": "action",
       "position": {
-        "x": 7900,
+        "x": 7400,
         "y": 8100
       },
       "data": {
@@ -4923,7 +4867,7 @@
       "id": "3e4ff916-9115-524d-9c1f-0407fb72cbc7",
       "type": "action",
       "position": {
-        "x": 8400,
+        "x": 7900,
         "y": 8100
       },
       "data": {
@@ -5009,8 +4953,8 @@
       "id": "14f6dad5-4892-5d52-a980-7f6dff232451",
       "type": "action",
       "position": {
-        "x": 6400,
-        "y": 8400
+        "x": 8400,
+        "y": 8100
       },
       "data": {
         "key": "@whatsapp/send-list-message",
@@ -5052,10 +4996,103 @@
       }
     },
     {
-      "id": "1dde3d90-ee77-5e57-876b-726366b33b0f",
+      "id": "3d1d04f8-a244-5ff5-8712-6fc2b633b9a4",
+      "type": "action",
+      "position": {
+        "x": 6400,
+        "y": 8400
+      },
+      "data": {
+        "key": "@whatsapp/ask-question",
+        "title": "Requirement product (en)",
+        "type": "action",
+        "nextHandle": true,
+        "attributes": {
+          "variable": "requirement_product_name",
+          "message": {
+            "type": "text",
+            "text": {
+              "body": "Enter the product name (optional). Tap Skip to leave it blank.",
+              "preview_url": false
+            }
+          },
+          "format": {
+            "type": "text"
+          },
+          "skipButton": {
+            "id": "vle/en/requirement/product/skip",
+            "title": "Skip"
+          }
+        }
+      }
+    },
+    {
+      "id": "1db8ff81-e5e6-584b-9329-e55f166cd927",
       "type": "action",
       "position": {
         "x": 6900,
+        "y": 8400
+      },
+      "data": {
+        "key": "@whatsapp/ask-question",
+        "title": "Requirement quantity (en)",
+        "type": "action",
+        "nextHandle": true,
+        "attributes": {
+          "variable": "requirement_quantity",
+          "message": {
+            "type": "text",
+            "text": {
+              "body": "Enter the quantity (optional). Tap Skip to leave it blank.",
+              "preview_url": false
+            }
+          },
+          "format": {
+            "type": "text"
+          },
+          "skipButton": {
+            "id": "vle/en/requirement/quantity/skip",
+            "title": "Skip"
+          }
+        }
+      }
+    },
+    {
+      "id": "050675c6-1604-52e8-911a-8e8a7b9f43cc",
+      "type": "action",
+      "position": {
+        "x": 7400,
+        "y": 8400
+      },
+      "data": {
+        "key": "@whatsapp/ask-question",
+        "title": "Requirement unit (en)",
+        "type": "action",
+        "nextHandle": true,
+        "attributes": {
+          "variable": "requirement_unit",
+          "message": {
+            "type": "text",
+            "text": {
+              "body": "Enter the unit (optional, e.g. kg). Tap Skip to leave it blank.",
+              "preview_url": false
+            }
+          },
+          "format": {
+            "type": "text"
+          },
+          "skipButton": {
+            "id": "vle/en/requirement/unit/skip",
+            "title": "Skip"
+          }
+        }
+      }
+    },
+    {
+      "id": "1dde3d90-ee77-5e57-876b-726366b33b0f",
+      "type": "action",
+      "position": {
+        "x": 7900,
         "y": 8400
       },
       "data": {
@@ -5068,12 +5105,16 @@
           "message": {
             "type": "text",
             "text": {
-              "body": "Describe the farmer requirement.",
+              "body": "Describe the requirement (optional). Tap Skip to leave it blank.",
               "preview_url": false
             }
           },
           "format": {
             "type": "text"
+          },
+          "skipButton": {
+            "id": "vle/en/requirement/description/skip",
+            "title": "Skip"
           }
         }
       }
@@ -5082,7 +5123,7 @@
       "id": "4c864ad0-1dea-5ccc-a8d9-0ebfefa4b8a7",
       "type": "action",
       "position": {
-        "x": 7400,
+        "x": 8400,
         "y": 8400
       },
       "data": {
@@ -5100,7 +5141,7 @@
             }
           ],
           "params": [],
-          "body": "{\n  \"requirements\": [\n    {\n      \"category\": \"{{requirement_category}}\",\n      \"description\": \"{{requirement_description}}\"\n    }\n  ]\n}",
+          "body": "{\n  \"requirements\": [\n    {\n      \"category\": \"{{requirement_category}}\",\n      \"product_name\": \"{{requirement_product_name}}\",\n      \"quantity\": \"{{requirement_quantity}}\",\n      \"unit\": \"{{requirement_unit}}\",\n      \"description\": \"{{requirement_description}}\"\n    }\n  ]\n}",
           "continueOnHttpError": true
         }
       }
@@ -5109,8 +5150,8 @@
       "id": "7696d5e9-23b1-5935-8947-8437d259ea34",
       "type": "action",
       "position": {
-        "x": 7900,
-        "y": 8400
+        "x": 6400,
+        "y": 8700
       },
       "data": {
         "key": "@condition/condition-action",
@@ -5137,8 +5178,8 @@
       "id": "816ef4ab-a5d2-5e0a-abbb-fab3072ce100",
       "type": "action",
       "position": {
-        "x": 8400,
-        "y": 8400
+        "x": 6900,
+        "y": 8700
       },
       "data": {
         "key": "@whatsapp/send-text-message",
@@ -5160,7 +5201,7 @@
       "id": "719f7c0e-11b1-5b02-8885-45a8598df5c0",
       "type": "action",
       "position": {
-        "x": 6400,
+        "x": 7400,
         "y": 8700
       },
       "data": {
@@ -5183,7 +5224,7 @@
       "id": "5259342c-9b24-5741-a117-063195169573",
       "type": "action",
       "position": {
-        "x": 6900,
+        "x": 7900,
         "y": 8700
       },
       "data": {
@@ -5200,7 +5241,16 @@
               "value": "application/json"
             }
           ],
-          "params": [],
+          "params": [
+            {
+              "key": "page",
+              "value": "1"
+            },
+            {
+              "key": "limit",
+              "value": "10"
+            }
+          ],
           "body": "{}",
           "continueOnHttpError": true
         }
@@ -5210,7 +5260,7 @@
       "id": "c812fa90-000c-51a4-b7c0-7db499aa0aef",
       "type": "action",
       "position": {
-        "x": 7400,
+        "x": 8400,
         "y": 8700
       },
       "data": {
@@ -5233,8 +5283,8 @@
       "id": "d3b003f1-f47a-5e62-933a-f5c8e91be7aa",
       "type": "action",
       "position": {
-        "x": 7900,
-        "y": 8700
+        "x": 6400,
+        "y": 9000
       },
       "data": {
         "key": "@whatsapp/send-button-message",
@@ -5284,8 +5334,8 @@
       "id": "7ef03a74-c8a6-52a4-a91f-3741cc17b0b5",
       "type": "action",
       "position": {
-        "x": 8400,
-        "y": 8700
+        "x": 6900,
+        "y": 9000
       },
       "data": {
         "key": "@whatsapp/send-button-message",
@@ -5335,7 +5385,7 @@
       "id": "42129f01-38fc-5f70-aea8-11eeae2f4b4d",
       "type": "action",
       "position": {
-        "x": 6400,
+        "x": 7400,
         "y": 9000
       },
       "data": {
@@ -5364,7 +5414,7 @@
       "id": "07a9405a-0f49-5adc-b3fc-e8dc1b067a03",
       "type": "action",
       "position": {
-        "x": 6900,
+        "x": 7900,
         "y": 9000
       },
       "data": {
@@ -5392,7 +5442,7 @@
       "id": "49054299-9898-5dd6-99df-de44bdf41da8",
       "type": "action",
       "position": {
-        "x": 7400,
+        "x": 8400,
         "y": 9000
       },
       "data": {
@@ -5419,8 +5469,8 @@
       "id": "1fd74f20-f153-5398-a5dc-7f829fe3d02d",
       "type": "action",
       "position": {
-        "x": 7900,
-        "y": 9000
+        "x": 6400,
+        "y": 9300
       },
       "data": {
         "key": "@condition/condition-action",
@@ -5451,8 +5501,8 @@
       "id": "1ed623da-d2bb-5867-a706-eeb89ec8d9fa",
       "type": "action",
       "position": {
-        "x": 8400,
-        "y": 9000
+        "x": 6900,
+        "y": 9300
       },
       "data": {
         "key": "@whatsapp/send-text-message",
@@ -5474,7 +5524,7 @@
       "id": "6f1ad9e6-6837-5761-8580-e0a1d8cd26d1",
       "type": "action",
       "position": {
-        "x": 6400,
+        "x": 7400,
         "y": 9300
       },
       "data": {
@@ -5525,7 +5575,7 @@
       "id": "04e03c90-4412-5cbe-9d38-9f73f64d60a2",
       "type": "action",
       "position": {
-        "x": 6900,
+        "x": 7900,
         "y": 9300
       },
       "data": {
@@ -5552,7 +5602,7 @@
       "id": "6326bcdd-feb5-51de-9ba2-f0515b4c3d41",
       "type": "action",
       "position": {
-        "x": 7400,
+        "x": 8400,
         "y": 9300
       },
       "data": {
@@ -5579,8 +5629,8 @@
       "id": "cea45a14-d367-5a22-a5d1-dbedc1e7bb8d",
       "type": "action",
       "position": {
-        "x": 7900,
-        "y": 9300
+        "x": 6400,
+        "y": 9600
       },
       "data": {
         "key": "@condition/condition-action",
@@ -5611,8 +5661,8 @@
       "id": "60a8ffe6-c2bd-5987-9d63-7e5779bb1441",
       "type": "action",
       "position": {
-        "x": 8400,
-        "y": 9300
+        "x": 6900,
+        "y": 9600
       },
       "data": {
         "key": "@http/http-request",
@@ -5638,7 +5688,7 @@
       "id": "e3311e45-3589-5fe7-833f-743f3116cfe6",
       "type": "action",
       "position": {
-        "x": 6400,
+        "x": 7400,
         "y": 9600
       },
       "data": {
@@ -5666,7 +5716,7 @@
       "id": "191a91de-a9fd-513f-904e-b1084dbad6f8",
       "type": "action",
       "position": {
-        "x": 6900,
+        "x": 7900,
         "y": 9600
       },
       "data": {
@@ -5691,7 +5741,7 @@
       "id": "0c8db976-ff5c-5df5-b1cc-5123366e8721",
       "type": "action",
       "position": {
-        "x": 7400,
+        "x": 8400,
         "y": 9600
       },
       "data": {
@@ -5720,8 +5770,8 @@
       "id": "b1efc395-6c2b-51eb-9470-e63ef4518d69",
       "type": "action",
       "position": {
-        "x": 7900,
-        "y": 9600
+        "x": 6400,
+        "y": 9900
       },
       "data": {
         "key": "@whatsapp/ask-question",
@@ -5747,8 +5797,8 @@
       "id": "5dd1fd9f-6ff9-5ce4-a9ba-fbe1e91b0caf",
       "type": "action",
       "position": {
-        "x": 8400,
-        "y": 9600
+        "x": 6900,
+        "y": 9900
       },
       "data": {
         "key": "@whatsapp/ask-question",
@@ -5774,7 +5824,7 @@
       "id": "71c498fb-5c39-5302-9999-4dbf8b34d4b0",
       "type": "action",
       "position": {
-        "x": 6400,
+        "x": 7400,
         "y": 9900
       },
       "data": {
@@ -5801,7 +5851,7 @@
       "id": "ba5c94ec-44e6-542f-b229-e7adae663234",
       "type": "action",
       "position": {
-        "x": 6900,
+        "x": 7900,
         "y": 9900
       },
       "data": {
@@ -5833,7 +5883,7 @@
       "id": "d710aff2-d34f-5aea-8746-a263e82b51e6",
       "type": "action",
       "position": {
-        "x": 7400,
+        "x": 8400,
         "y": 9900
       },
       "data": {
@@ -5860,8 +5910,8 @@
       "id": "b8272374-6b5e-5ced-b846-e0c77bb57d85",
       "type": "action",
       "position": {
-        "x": 7900,
-        "y": 9900
+        "x": 6400,
+        "y": 10200
       },
       "data": {
         "key": "@condition/condition-action",
@@ -5888,8 +5938,8 @@
       "id": "dd849a91-2c50-558e-9df0-3ad1d29842ea",
       "type": "action",
       "position": {
-        "x": 8400,
-        "y": 9900
+        "x": 6900,
+        "y": 10200
       },
       "data": {
         "key": "@whatsapp/send-text-message",
@@ -5911,7 +5961,7 @@
       "id": "8c78255a-2035-55ed-807e-300040047dc2",
       "type": "action",
       "position": {
-        "x": 6400,
+        "x": 7400,
         "y": 10200
       },
       "data": {
@@ -5938,7 +5988,7 @@
       "id": "7e98ed80-0e27-5884-97ad-a0017b578556",
       "type": "action",
       "position": {
-        "x": 6900,
+        "x": 7900,
         "y": 10200
       },
       "data": {
@@ -5965,7 +6015,7 @@
       "id": "0852ba30-5732-5dcf-bbce-753ba4772d26",
       "type": "action",
       "position": {
-        "x": 7400,
+        "x": 8400,
         "y": 10200
       },
       "data": {
@@ -5997,8 +6047,8 @@
       "id": "4a8a642f-d34f-559f-9116-11a5c8a2fb64",
       "type": "action",
       "position": {
-        "x": 7900,
-        "y": 10200
+        "x": 6400,
+        "y": 10500
       },
       "data": {
         "key": "@http/http-request",
@@ -6024,8 +6074,8 @@
       "id": "9507b195-e91e-5527-90e2-4e5fc155eeaa",
       "type": "action",
       "position": {
-        "x": 8400,
-        "y": 10200
+        "x": 6900,
+        "y": 10500
       },
       "data": {
         "key": "@condition/condition-action",
@@ -6052,7 +6102,7 @@
       "id": "264edd64-58be-58b8-9bd1-ac2f0d602ea6",
       "type": "action",
       "position": {
-        "x": 6400,
+        "x": 7400,
         "y": 10500
       },
       "data": {
@@ -6075,7 +6125,7 @@
       "id": "e3fe46e9-e223-5601-a781-ff26de2085d5",
       "type": "action",
       "position": {
-        "x": 6900,
+        "x": 7900,
         "y": 10500
       },
       "data": {
@@ -6102,7 +6152,7 @@
       "id": "dffd5953-c311-5264-883b-4da6cdc80d96",
       "type": "action",
       "position": {
-        "x": 7400,
+        "x": 8400,
         "y": 10500
       },
       "data": {
@@ -6129,8 +6179,8 @@
       "id": "70f9e6c1-715a-50e4-8609-1e00e027a0cf",
       "type": "action",
       "position": {
-        "x": 7900,
-        "y": 10500
+        "x": 6400,
+        "y": 10800
       },
       "data": {
         "key": "@whatsapp/ask-question",
@@ -6153,66 +6203,10 @@
       }
     },
     {
-      "id": "e24afad1-dfa1-5ac5-ba40-555c76eba722",
-      "type": "action",
-      "position": {
-        "x": 8400,
-        "y": 10500
-      },
-      "data": {
-        "key": "@whatsapp/send-list-message",
-        "title": "Farmer language (hi)",
-        "type": "action",
-        "nextHandle": true,
-        "attributes": {
-          "variable": "farmer_language",
-          "message": {
-            "type": "interactive",
-            "interactive": {
-              "type": "list",
-              "body": {
-                "text": "किसान की पसंदीदा भाषा चुनें।"
-              },
-              "action": {
-                "button": "एक सेवा चुनें",
-                "sections": [
-                  {
-                    "title": "किसान की पसंदीदा भाषा चुनें।",
-                    "rows": [
-                      {
-                        "id": "vle/hi/register/language/en",
-                        "title": "English",
-                        "description": ""
-                      },
-                      {
-                        "id": "vle/hi/register/language/hi",
-                        "title": "हिंदी",
-                        "description": ""
-                      },
-                      {
-                        "id": "vle/hi/register/language/te",
-                        "title": "తెలుగు",
-                        "description": ""
-                      },
-                      {
-                        "id": "vle/hi/register/language/kn",
-                        "title": "ಕನ್ನಡ",
-                        "description": ""
-                      }
-                    ]
-                  }
-                ]
-              }
-            }
-          }
-        }
-      }
-    },
-    {
       "id": "b41efb75-f947-535e-a1f9-878adf779ac4",
       "type": "action",
       "position": {
-        "x": 6400,
+        "x": 6900,
         "y": 10800
       },
       "data": {
@@ -6230,7 +6224,7 @@
             }
           ],
           "params": [],
-          "body": "{\n  \"name\": \"{{farmer_name}}\",\n  \"mobile\": \"{{farmer_mobile}}\",\n  \"village\": \"{{farmer_village}}\",\n  \"primary_language\": \"{{farmer_language}}\"\n}",
+          "body": "{\n  \"name\": \"{{farmer_name}}\",\n  \"mobile\": \"{{farmer_mobile}}\",\n  \"village\": \"{{farmer_village}}\"\n}",
           "continueOnHttpError": true
         }
       }
@@ -6239,7 +6233,7 @@
       "id": "89489abb-16b3-5b77-8ba7-f4e2c60765df",
       "type": "action",
       "position": {
-        "x": 6900,
+        "x": 7400,
         "y": 10800
       },
       "data": {
@@ -6267,7 +6261,7 @@
       "id": "18e6c74e-4071-5aa5-8d45-ecc0671b2db5",
       "type": "action",
       "position": {
-        "x": 7400,
+        "x": 7900,
         "y": 10800
       },
       "data": {
@@ -6290,7 +6284,7 @@
       "id": "bd4cba3c-41c2-5ba5-9b32-0a69836af817",
       "type": "action",
       "position": {
-        "x": 7900,
+        "x": 8400,
         "y": 10800
       },
       "data": {
@@ -6313,8 +6307,8 @@
       "id": "1266ae4b-039c-5288-a395-5eda5ed11a4b",
       "type": "action",
       "position": {
-        "x": 8400,
-        "y": 10800
+        "x": 6400,
+        "y": 11100
       },
       "data": {
         "key": "@whatsapp/ask-question",
@@ -6340,7 +6334,7 @@
       "id": "b0c9291f-c24a-569f-8c39-68994cb3f608",
       "type": "action",
       "position": {
-        "x": 6400,
+        "x": 6900,
         "y": 11100
       },
       "data": {
@@ -6426,7 +6420,7 @@
       "id": "5c0dd7b6-cab1-526c-948a-bbaf487f7c09",
       "type": "action",
       "position": {
-        "x": 6900,
+        "x": 7400,
         "y": 11100
       },
       "data": {
@@ -6469,11 +6463,104 @@
       }
     },
     {
+      "id": "47fbb519-511b-5416-8ff5-7a793320c67b",
+      "type": "action",
+      "position": {
+        "x": 7900,
+        "y": 11100
+      },
+      "data": {
+        "key": "@whatsapp/ask-question",
+        "title": "Requirement product (hi)",
+        "type": "action",
+        "nextHandle": true,
+        "attributes": {
+          "variable": "requirement_product_name",
+          "message": {
+            "type": "text",
+            "text": {
+              "body": "उत्पाद का नाम लिखें (वैकल्पिक)। खाली छोड़ने के लिए Skip दबाएँ।",
+              "preview_url": false
+            }
+          },
+          "format": {
+            "type": "text"
+          },
+          "skipButton": {
+            "id": "vle/hi/requirement/product/skip",
+            "title": "छोड़ें"
+          }
+        }
+      }
+    },
+    {
+      "id": "2f818822-ece4-5a53-a69d-de956324e297",
+      "type": "action",
+      "position": {
+        "x": 8400,
+        "y": 11100
+      },
+      "data": {
+        "key": "@whatsapp/ask-question",
+        "title": "Requirement quantity (hi)",
+        "type": "action",
+        "nextHandle": true,
+        "attributes": {
+          "variable": "requirement_quantity",
+          "message": {
+            "type": "text",
+            "text": {
+              "body": "मात्रा लिखें (वैकल्पिक)। खाली छोड़ने के लिए Skip दबाएँ।",
+              "preview_url": false
+            }
+          },
+          "format": {
+            "type": "text"
+          },
+          "skipButton": {
+            "id": "vle/hi/requirement/quantity/skip",
+            "title": "छोड़ें"
+          }
+        }
+      }
+    },
+    {
+      "id": "5a159965-cc4b-55bc-aaef-f700cf90dad9",
+      "type": "action",
+      "position": {
+        "x": 6400,
+        "y": 11400
+      },
+      "data": {
+        "key": "@whatsapp/ask-question",
+        "title": "Requirement unit (hi)",
+        "type": "action",
+        "nextHandle": true,
+        "attributes": {
+          "variable": "requirement_unit",
+          "message": {
+            "type": "text",
+            "text": {
+              "body": "इकाई लिखें (वैकल्पिक, जैसे kg)। खाली छोड़ने के लिए Skip दबाएँ।",
+              "preview_url": false
+            }
+          },
+          "format": {
+            "type": "text"
+          },
+          "skipButton": {
+            "id": "vle/hi/requirement/unit/skip",
+            "title": "छोड़ें"
+          }
+        }
+      }
+    },
+    {
       "id": "e6413a54-6592-5a9d-a7ae-fbb7e7e9306f",
       "type": "action",
       "position": {
-        "x": 7400,
-        "y": 11100
+        "x": 6900,
+        "y": 11400
       },
       "data": {
         "key": "@whatsapp/ask-question",
@@ -6485,12 +6572,16 @@
           "message": {
             "type": "text",
             "text": {
-              "body": "किसान की आवश्यकता का विवरण दें।",
+              "body": "आवश्यकता का विवरण लिखें (वैकल्पिक)। खाली छोड़ने के लिए Skip दबाएँ।",
               "preview_url": false
             }
           },
           "format": {
             "type": "text"
+          },
+          "skipButton": {
+            "id": "vle/hi/requirement/description/skip",
+            "title": "छोड़ें"
           }
         }
       }
@@ -6499,8 +6590,8 @@
       "id": "0ef2ad0b-b6ad-512d-9c20-b57da208c8c3",
       "type": "action",
       "position": {
-        "x": 7900,
-        "y": 11100
+        "x": 7400,
+        "y": 11400
       },
       "data": {
         "key": "@http/http-request",
@@ -6517,7 +6608,7 @@
             }
           ],
           "params": [],
-          "body": "{\n  \"requirements\": [\n    {\n      \"category\": \"{{requirement_category}}\",\n      \"description\": \"{{requirement_description}}\"\n    }\n  ]\n}",
+          "body": "{\n  \"requirements\": [\n    {\n      \"category\": \"{{requirement_category}}\",\n      \"product_name\": \"{{requirement_product_name}}\",\n      \"quantity\": \"{{requirement_quantity}}\",\n      \"unit\": \"{{requirement_unit}}\",\n      \"description\": \"{{requirement_description}}\"\n    }\n  ]\n}",
           "continueOnHttpError": true
         }
       }
@@ -6526,8 +6617,8 @@
       "id": "7b222b86-e2c8-5747-b0cd-07a5faa98b6b",
       "type": "action",
       "position": {
-        "x": 8400,
-        "y": 11100
+        "x": 7900,
+        "y": 11400
       },
       "data": {
         "key": "@condition/condition-action",
@@ -6554,7 +6645,7 @@
       "id": "97f71629-0377-51a4-a2b4-382debc8862c",
       "type": "action",
       "position": {
-        "x": 6400,
+        "x": 8400,
         "y": 11400
       },
       "data": {
@@ -6577,8 +6668,8 @@
       "id": "7b72df0d-4d03-558a-ba99-e86348fe20d4",
       "type": "action",
       "position": {
-        "x": 6900,
-        "y": 11400
+        "x": 6400,
+        "y": 11700
       },
       "data": {
         "key": "@whatsapp/send-text-message",
@@ -6600,8 +6691,8 @@
       "id": "8f2b633f-5773-5748-8e91-5237e117ff62",
       "type": "action",
       "position": {
-        "x": 7400,
-        "y": 11400
+        "x": 6900,
+        "y": 11700
       },
       "data": {
         "key": "@http/http-request",
@@ -6617,7 +6708,16 @@
               "value": "application/json"
             }
           ],
-          "params": [],
+          "params": [
+            {
+              "key": "page",
+              "value": "1"
+            },
+            {
+              "key": "limit",
+              "value": "10"
+            }
+          ],
           "body": "{}",
           "continueOnHttpError": true
         }
@@ -6627,8 +6727,8 @@
       "id": "6c31f174-6c02-54cf-bf66-a50c9f6184f8",
       "type": "action",
       "position": {
-        "x": 7900,
-        "y": 11400
+        "x": 7400,
+        "y": 11700
       },
       "data": {
         "key": "@whatsapp/send-text-message",
@@ -6650,8 +6750,8 @@
       "id": "c2c124e8-7fb1-5927-9ccc-45fdfa1d1797",
       "type": "action",
       "position": {
-        "x": 8400,
-        "y": 11400
+        "x": 7900,
+        "y": 11700
       },
       "data": {
         "key": "@whatsapp/send-button-message",
@@ -6701,7 +6801,7 @@
       "id": "06205368-a6a1-575a-a4c6-e5e77efb8e79",
       "type": "action",
       "position": {
-        "x": 6400,
+        "x": 8400,
         "y": 11700
       },
       "data": {
@@ -6752,8 +6852,8 @@
       "id": "06cd7421-c056-572b-a025-b0c215f39754",
       "type": "action",
       "position": {
-        "x": 6900,
-        "y": 11700
+        "x": 6400,
+        "y": 12000
       },
       "data": {
         "key": "@condition/condition-action",
@@ -6781,8 +6881,8 @@
       "id": "59f58ec6-313d-5fec-b73b-e5ffd580364a",
       "type": "action",
       "position": {
-        "x": 7400,
-        "y": 11700
+        "x": 6900,
+        "y": 12000
       },
       "data": {
         "key": "@whatsapp/ask-question",
@@ -6809,8 +6909,8 @@
       "id": "223425bb-206f-504d-854e-1f9526c9735b",
       "type": "action",
       "position": {
-        "x": 7900,
-        "y": 11700
+        "x": 7400,
+        "y": 12000
       },
       "data": {
         "key": "@http/http-request",
@@ -6836,8 +6936,8 @@
       "id": "8e58b771-2429-5efb-9e83-4b71ed45b19e",
       "type": "action",
       "position": {
-        "x": 8400,
-        "y": 11700
+        "x": 7900,
+        "y": 12000
       },
       "data": {
         "key": "@condition/condition-action",
@@ -6868,7 +6968,7 @@
       "id": "a5a2401d-f286-5363-8853-65b1bccf840c",
       "type": "action",
       "position": {
-        "x": 6400,
+        "x": 8400,
         "y": 12000
       },
       "data": {
@@ -6891,8 +6991,8 @@
       "id": "2e0242a3-4cb2-54ef-a6b0-106ad96cd91a",
       "type": "action",
       "position": {
-        "x": 6900,
-        "y": 12000
+        "x": 6400,
+        "y": 12300
       },
       "data": {
         "key": "@whatsapp/send-button-message",
@@ -6942,8 +7042,8 @@
       "id": "5a6605dd-7a52-56bd-a50f-86f0f1ce5274",
       "type": "action",
       "position": {
-        "x": 7400,
-        "y": 12000
+        "x": 6900,
+        "y": 12300
       },
       "data": {
         "key": "@whatsapp/ask-question",
@@ -6969,8 +7069,8 @@
       "id": "44e043d4-024d-58ad-8ea5-8cef96fe0939",
       "type": "action",
       "position": {
-        "x": 7900,
-        "y": 12000
+        "x": 7400,
+        "y": 12300
       },
       "data": {
         "key": "@http/http-request",
@@ -6996,8 +7096,8 @@
       "id": "59b6fe06-854a-57f5-8d09-8427d0a40fd5",
       "type": "action",
       "position": {
-        "x": 8400,
-        "y": 12000
+        "x": 7900,
+        "y": 12300
       },
       "data": {
         "key": "@condition/condition-action",
@@ -7028,7 +7128,7 @@
       "id": "d769adce-6995-5a79-bf6f-fc142761082d",
       "type": "action",
       "position": {
-        "x": 6400,
+        "x": 8400,
         "y": 12300
       },
       "data": {
@@ -7055,8 +7155,8 @@
       "id": "9266510d-d0e2-5832-9935-f138fd8031de",
       "type": "action",
       "position": {
-        "x": 6900,
-        "y": 12300
+        "x": 6400,
+        "y": 12600
       },
       "data": {
         "key": "@condition/condition-action",
@@ -7083,8 +7183,8 @@
       "id": "1ac60063-0d1d-5251-bda6-98d7f6ff39cb",
       "type": "action",
       "position": {
-        "x": 7400,
-        "y": 12300
+        "x": 6900,
+        "y": 12600
       },
       "data": {
         "key": "@whatsapp/send-product-message",
@@ -7108,8 +7208,8 @@
       "id": "0815bda8-4ff7-58b3-a36c-48eb3b7422d8",
       "type": "action",
       "position": {
-        "x": 7900,
-        "y": 12300
+        "x": 7400,
+        "y": 12600
       },
       "data": {
         "key": "@condition/condition-action",
@@ -7137,8 +7237,8 @@
       "id": "a1115e1d-662f-5074-90d6-44aa0aaa020c",
       "type": "action",
       "position": {
-        "x": 8400,
-        "y": 12300
+        "x": 7900,
+        "y": 12600
       },
       "data": {
         "key": "@whatsapp/ask-question",
@@ -7164,7 +7264,7 @@
       "id": "fa5344b1-52fc-5109-b50d-01c798b2ed1c",
       "type": "action",
       "position": {
-        "x": 6400,
+        "x": 8400,
         "y": 12600
       },
       "data": {
@@ -7191,8 +7291,8 @@
       "id": "5d13a9e7-0d9d-57e1-8d04-11caf2d9af7b",
       "type": "action",
       "position": {
-        "x": 6900,
-        "y": 12600
+        "x": 6400,
+        "y": 12900
       },
       "data": {
         "key": "@http/http-request",
@@ -7218,8 +7318,8 @@
       "id": "c0bbc1ba-26d0-5a18-803c-1673b2ecbbcb",
       "type": "action",
       "position": {
-        "x": 7400,
-        "y": 12600
+        "x": 6900,
+        "y": 12900
       },
       "data": {
         "key": "@condition/condition-action",
@@ -7250,8 +7350,8 @@
       "id": "2e77e40d-51ab-54f8-ac3d-35a4043f4907",
       "type": "action",
       "position": {
-        "x": 7900,
-        "y": 12600
+        "x": 7400,
+        "y": 12900
       },
       "data": {
         "key": "@http/http-request",
@@ -7277,8 +7377,8 @@
       "id": "e44b86b2-fcdd-5315-b7f4-f43a403f61f8",
       "type": "action",
       "position": {
-        "x": 8400,
-        "y": 12600
+        "x": 7900,
+        "y": 12900
       },
       "data": {
         "key": "@condition/condition-action",
@@ -7305,7 +7405,7 @@
       "id": "864d7d5c-d5c5-5ed6-b3a5-f50f93bb3b98",
       "type": "action",
       "position": {
-        "x": 6400,
+        "x": 8400,
         "y": 12900
       },
       "data": {
@@ -7328,8 +7428,8 @@
       "id": "f2d044fd-b79d-54a6-8646-6b150c94998f",
       "type": "action",
       "position": {
-        "x": 6900,
-        "y": 12900
+        "x": 6400,
+        "y": 13200
       },
       "data": {
         "key": "@whatsapp/ask-question",
@@ -7355,8 +7455,8 @@
       "id": "4f92c2f8-db30-5b49-8414-90f32b198bba",
       "type": "action",
       "position": {
-        "x": 7400,
-        "y": 12900
+        "x": 6900,
+        "y": 13200
       },
       "data": {
         "key": "@http/http-request",
@@ -7382,8 +7482,8 @@
       "id": "0013c1c8-97ad-54d1-8ba2-a47e97089395",
       "type": "action",
       "position": {
-        "x": 7900,
-        "y": 12900
+        "x": 7400,
+        "y": 13200
       },
       "data": {
         "key": "@condition/condition-action",
@@ -7414,8 +7514,8 @@
       "id": "bcaf5ea2-5bf4-5c33-9150-d53db45ff69c",
       "type": "action",
       "position": {
-        "x": 8400,
-        "y": 12900
+        "x": 7900,
+        "y": 13200
       },
       "data": {
         "key": "@http/http-request",
@@ -7441,7 +7541,7 @@
       "id": "1efb1494-f126-53fe-a818-6517d3ea2b58",
       "type": "action",
       "position": {
-        "x": 6400,
+        "x": 8400,
         "y": 13200
       },
       "data": {
@@ -7469,8 +7569,8 @@
       "id": "06127994-7132-56b9-8827-dca381832eaf",
       "type": "action",
       "position": {
-        "x": 6900,
-        "y": 13200
+        "x": 6400,
+        "y": 13500
       },
       "data": {
         "key": "@whatsapp/send-text-message",
@@ -7492,8 +7592,8 @@
       "id": "aeda5266-fd2d-5a37-aee1-aebbc724dce2",
       "type": "action",
       "position": {
-        "x": 7400,
-        "y": 13200
+        "x": 6900,
+        "y": 13500
       },
       "data": {
         "key": "@whatsapp/ask-question",
@@ -7519,8 +7619,8 @@
       "id": "b49a7513-5832-5d60-98ce-85f189b40546",
       "type": "action",
       "position": {
-        "x": 7900,
-        "y": 13200
+        "x": 7400,
+        "y": 13500
       },
       "data": {
         "key": "@whatsapp/ask-question",
@@ -7546,8 +7646,8 @@
       "id": "00a62203-6aa3-57d0-9e9a-a37224a4a914",
       "type": "action",
       "position": {
-        "x": 8400,
-        "y": 13200
+        "x": 7900,
+        "y": 13500
       },
       "data": {
         "key": "@whatsapp/ask-question",
@@ -7570,66 +7670,10 @@
       }
     },
     {
-      "id": "7470f47d-aa39-51bd-81fc-eaaef4a8c398",
-      "type": "action",
-      "position": {
-        "x": 6400,
-        "y": 13500
-      },
-      "data": {
-        "key": "@whatsapp/send-list-message",
-        "title": "Farmer language (te)",
-        "type": "action",
-        "nextHandle": true,
-        "attributes": {
-          "variable": "farmer_language",
-          "message": {
-            "type": "interactive",
-            "interactive": {
-              "type": "list",
-              "body": {
-                "text": "రైతు ఇష్టమైన భాషను ఎంచుకోండి."
-              },
-              "action": {
-                "button": "ఒక సేవను ఎంచుకోండి",
-                "sections": [
-                  {
-                    "title": "రైతు ఇష్టమైన భాషను ఎంచుకోండి.",
-                    "rows": [
-                      {
-                        "id": "vle/te/register/language/en",
-                        "title": "English",
-                        "description": ""
-                      },
-                      {
-                        "id": "vle/te/register/language/hi",
-                        "title": "हिंदी",
-                        "description": ""
-                      },
-                      {
-                        "id": "vle/te/register/language/te",
-                        "title": "తెలుగు",
-                        "description": ""
-                      },
-                      {
-                        "id": "vle/te/register/language/kn",
-                        "title": "ಕನ್ನಡ",
-                        "description": ""
-                      }
-                    ]
-                  }
-                ]
-              }
-            }
-          }
-        }
-      }
-    },
-    {
       "id": "9e22c09c-52a9-5e8d-8a07-66baf81bc9cd",
       "type": "action",
       "position": {
-        "x": 6900,
+        "x": 8400,
         "y": 13500
       },
       "data": {
@@ -7647,7 +7691,7 @@
             }
           ],
           "params": [],
-          "body": "{\n  \"name\": \"{{farmer_name}}\",\n  \"mobile\": \"{{farmer_mobile}}\",\n  \"village\": \"{{farmer_village}}\",\n  \"primary_language\": \"{{farmer_language}}\"\n}",
+          "body": "{\n  \"name\": \"{{farmer_name}}\",\n  \"mobile\": \"{{farmer_mobile}}\",\n  \"village\": \"{{farmer_village}}\"\n}",
           "continueOnHttpError": true
         }
       }
@@ -7656,8 +7700,8 @@
       "id": "0f9e244a-84c5-5d6c-a0ac-be63172b1b84",
       "type": "action",
       "position": {
-        "x": 7400,
-        "y": 13500
+        "x": 6400,
+        "y": 13800
       },
       "data": {
         "key": "@condition/condition-action",
@@ -7684,8 +7728,8 @@
       "id": "e9df05eb-c4da-57d6-acf3-d49241f1cd6d",
       "type": "action",
       "position": {
-        "x": 7900,
-        "y": 13500
+        "x": 6900,
+        "y": 13800
       },
       "data": {
         "key": "@whatsapp/send-text-message",
@@ -7707,8 +7751,8 @@
       "id": "7a8df380-74c7-5fd6-b329-06da002ca899",
       "type": "action",
       "position": {
-        "x": 8400,
-        "y": 13500
+        "x": 7400,
+        "y": 13800
       },
       "data": {
         "key": "@whatsapp/send-text-message",
@@ -7730,7 +7774,7 @@
       "id": "d08dd964-bd84-5c6c-98f4-3c56c90b1e1b",
       "type": "action",
       "position": {
-        "x": 6400,
+        "x": 7900,
         "y": 13800
       },
       "data": {
@@ -7757,7 +7801,7 @@
       "id": "f70a1427-0141-5e45-9030-907d944d9e85",
       "type": "action",
       "position": {
-        "x": 6900,
+        "x": 8400,
         "y": 13800
       },
       "data": {
@@ -7843,8 +7887,8 @@
       "id": "c8dcfef5-140d-5366-80c7-1347e8e4c18d",
       "type": "action",
       "position": {
-        "x": 7400,
-        "y": 13800
+        "x": 6400,
+        "y": 14100
       },
       "data": {
         "key": "@whatsapp/send-list-message",
@@ -7886,11 +7930,104 @@
       }
     },
     {
-      "id": "c56fceea-eb15-50dc-ad17-2d017c136642",
+      "id": "c2153479-ab77-520c-b683-52d2f4906946",
+      "type": "action",
+      "position": {
+        "x": 6900,
+        "y": 14100
+      },
+      "data": {
+        "key": "@whatsapp/ask-question",
+        "title": "Requirement product (te)",
+        "type": "action",
+        "nextHandle": true,
+        "attributes": {
+          "variable": "requirement_product_name",
+          "message": {
+            "type": "text",
+            "text": {
+              "body": "ఉత్పత్తి పేరును నమోదు చేయండి (ఐచ్ఛికం). ఖాళీగా ఉంచడానికి Skip నొక్కండి.",
+              "preview_url": false
+            }
+          },
+          "format": {
+            "type": "text"
+          },
+          "skipButton": {
+            "id": "vle/te/requirement/product/skip",
+            "title": "దాటవేయి"
+          }
+        }
+      }
+    },
+    {
+      "id": "e3b1a347-4d7a-54e2-af59-eb365399b5d5",
+      "type": "action",
+      "position": {
+        "x": 7400,
+        "y": 14100
+      },
+      "data": {
+        "key": "@whatsapp/ask-question",
+        "title": "Requirement quantity (te)",
+        "type": "action",
+        "nextHandle": true,
+        "attributes": {
+          "variable": "requirement_quantity",
+          "message": {
+            "type": "text",
+            "text": {
+              "body": "పరిమాణాన్ని నమోదు చేయండి (ఐచ్ఛికం). ఖాళీగా ఉంచడానికి Skip నొక్కండి.",
+              "preview_url": false
+            }
+          },
+          "format": {
+            "type": "text"
+          },
+          "skipButton": {
+            "id": "vle/te/requirement/quantity/skip",
+            "title": "దాటవేయి"
+          }
+        }
+      }
+    },
+    {
+      "id": "d1dd5f79-dbaf-5583-be23-69a38ba83911",
       "type": "action",
       "position": {
         "x": 7900,
-        "y": 13800
+        "y": 14100
+      },
+      "data": {
+        "key": "@whatsapp/ask-question",
+        "title": "Requirement unit (te)",
+        "type": "action",
+        "nextHandle": true,
+        "attributes": {
+          "variable": "requirement_unit",
+          "message": {
+            "type": "text",
+            "text": {
+              "body": "యూనిట్‌ను నమోదు చేయండి (ఐచ్ఛికం, ఉదా. kg). ఖాళీగా ఉంచడానికి Skip నొక్కండి.",
+              "preview_url": false
+            }
+          },
+          "format": {
+            "type": "text"
+          },
+          "skipButton": {
+            "id": "vle/te/requirement/unit/skip",
+            "title": "దాటవేయి"
+          }
+        }
+      }
+    },
+    {
+      "id": "c56fceea-eb15-50dc-ad17-2d017c136642",
+      "type": "action",
+      "position": {
+        "x": 8400,
+        "y": 14100
       },
       "data": {
         "key": "@whatsapp/ask-question",
@@ -7902,12 +8039,16 @@
           "message": {
             "type": "text",
             "text": {
-              "body": "రైతు అవసరాన్ని వివరించండి.",
+              "body": "అవసరాన్ని వివరించండి (ఐచ్ఛికం). ఖాళీగా ఉంచడానికి Skip నొక్కండి.",
               "preview_url": false
             }
           },
           "format": {
             "type": "text"
+          },
+          "skipButton": {
+            "id": "vle/te/requirement/description/skip",
+            "title": "దాటవేయి"
           }
         }
       }
@@ -7916,8 +8057,8 @@
       "id": "b95f5b66-2e49-58ec-8e86-70547e37c04f",
       "type": "action",
       "position": {
-        "x": 8400,
-        "y": 13800
+        "x": 6400,
+        "y": 14400
       },
       "data": {
         "key": "@http/http-request",
@@ -7934,7 +8075,7 @@
             }
           ],
           "params": [],
-          "body": "{\n  \"requirements\": [\n    {\n      \"category\": \"{{requirement_category}}\",\n      \"description\": \"{{requirement_description}}\"\n    }\n  ]\n}",
+          "body": "{\n  \"requirements\": [\n    {\n      \"category\": \"{{requirement_category}}\",\n      \"product_name\": \"{{requirement_product_name}}\",\n      \"quantity\": \"{{requirement_quantity}}\",\n      \"unit\": \"{{requirement_unit}}\",\n      \"description\": \"{{requirement_description}}\"\n    }\n  ]\n}",
           "continueOnHttpError": true
         }
       }
@@ -7943,8 +8084,8 @@
       "id": "15447825-4617-5951-85ed-2ffdbc536105",
       "type": "action",
       "position": {
-        "x": 6400,
-        "y": 14100
+        "x": 6900,
+        "y": 14400
       },
       "data": {
         "key": "@condition/condition-action",
@@ -7971,8 +8112,8 @@
       "id": "1fb93305-e9c0-5b0e-871c-e30dfb8b288b",
       "type": "action",
       "position": {
-        "x": 6900,
-        "y": 14100
+        "x": 7400,
+        "y": 14400
       },
       "data": {
         "key": "@whatsapp/send-text-message",
@@ -7994,8 +8135,8 @@
       "id": "b268bf8c-12cf-5869-9434-674dbc67b295",
       "type": "action",
       "position": {
-        "x": 7400,
-        "y": 14100
+        "x": 7900,
+        "y": 14400
       },
       "data": {
         "key": "@whatsapp/send-text-message",
@@ -8017,8 +8158,8 @@
       "id": "daa5374a-c306-5a4e-a054-55d361de20bf",
       "type": "action",
       "position": {
-        "x": 7900,
-        "y": 14100
+        "x": 8400,
+        "y": 14400
       },
       "data": {
         "key": "@http/http-request",
@@ -8034,7 +8175,16 @@
               "value": "application/json"
             }
           ],
-          "params": [],
+          "params": [
+            {
+              "key": "page",
+              "value": "1"
+            },
+            {
+              "key": "limit",
+              "value": "10"
+            }
+          ],
           "body": "{}",
           "continueOnHttpError": true
         }
@@ -8044,8 +8194,8 @@
       "id": "4239a526-0996-5a28-a249-ae72cd508920",
       "type": "action",
       "position": {
-        "x": 8400,
-        "y": 14100
+        "x": 6400,
+        "y": 14700
       },
       "data": {
         "key": "@whatsapp/send-text-message",
@@ -8067,8 +8217,8 @@
       "id": "054605ec-d76b-5446-8fca-2edd6a3e668a",
       "type": "action",
       "position": {
-        "x": 6400,
-        "y": 14400
+        "x": 6900,
+        "y": 14700
       },
       "data": {
         "key": "@whatsapp/send-button-message",
@@ -8119,8 +8269,8 @@
       "id": "b27bbada-453f-5a38-aab1-e5a410a1ddcb",
       "type": "action",
       "position": {
-        "x": 6900,
-        "y": 14400
+        "x": 7400,
+        "y": 14700
       },
       "data": {
         "key": "@whatsapp/send-button-message",
@@ -8171,8 +8321,8 @@
       "id": "36c8a5f3-8159-5270-9389-ee0e7e20c417",
       "type": "action",
       "position": {
-        "x": 7400,
-        "y": 14400
+        "x": 7900,
+        "y": 14700
       },
       "data": {
         "key": "@condition/condition-action",
@@ -8201,8 +8351,8 @@
       "id": "e1190247-253e-5912-9d22-9ea2a493f195",
       "type": "action",
       "position": {
-        "x": 7900,
-        "y": 14400
+        "x": 8400,
+        "y": 14700
       },
       "data": {
         "key": "@whatsapp/ask-question",
@@ -8231,8 +8381,8 @@
       "id": "a97ea4e9-5032-5db8-9c0d-6b641b26cea9",
       "type": "action",
       "position": {
-        "x": 8400,
-        "y": 14400
+        "x": 6400,
+        "y": 15000
       },
       "data": {
         "key": "@http/http-request",
@@ -8259,8 +8409,8 @@
       "id": "4814caa8-3ac7-573b-82cb-e53e0a87ee88",
       "type": "action",
       "position": {
-        "x": 6400,
-        "y": 14700
+        "x": 6900,
+        "y": 15000
       },
       "data": {
         "key": "@condition/condition-action",
@@ -8292,8 +8442,8 @@
       "id": "a410dfc9-05a6-57af-a61c-84822a8b9839",
       "type": "action",
       "position": {
-        "x": 6900,
-        "y": 14700
+        "x": 7400,
+        "y": 15000
       },
       "data": {
         "key": "@whatsapp/send-text-message",
@@ -8316,8 +8466,8 @@
       "id": "25b96cd4-3e9a-5eab-8335-6e791e7566ca",
       "type": "action",
       "position": {
-        "x": 7400,
-        "y": 14700
+        "x": 7900,
+        "y": 15000
       },
       "data": {
         "key": "@whatsapp/send-button-message",
@@ -8368,8 +8518,8 @@
       "id": "f8ca5a31-a562-5b9e-8a31-53e1290c7b7e",
       "type": "action",
       "position": {
-        "x": 7900,
-        "y": 14700
+        "x": 8400,
+        "y": 15000
       },
       "data": {
         "key": "@whatsapp/ask-question",
@@ -8396,8 +8546,8 @@
       "id": "38509c76-1ba0-52a4-9ca0-c90416286d75",
       "type": "action",
       "position": {
-        "x": 8400,
-        "y": 14700
+        "x": 6400,
+        "y": 15300
       },
       "data": {
         "key": "@http/http-request",
@@ -8424,8 +8574,8 @@
       "id": "208fb47f-d69a-5d54-a763-37ec05ced0a1",
       "type": "action",
       "position": {
-        "x": 6400,
-        "y": 15000
+        "x": 6900,
+        "y": 15300
       },
       "data": {
         "key": "@condition/condition-action",
@@ -8457,8 +8607,8 @@
       "id": "3b2c0d93-cf14-5f07-9527-8e5073b2510a",
       "type": "action",
       "position": {
-        "x": 6900,
-        "y": 15000
+        "x": 7400,
+        "y": 15300
       },
       "data": {
         "key": "@http/http-request",
@@ -8485,8 +8635,8 @@
       "id": "ba23159d-cf5a-5499-8acf-71a06dcef67c",
       "type": "action",
       "position": {
-        "x": 7400,
-        "y": 15000
+        "x": 7900,
+        "y": 15300
       },
       "data": {
         "key": "@condition/condition-action",
@@ -8514,8 +8664,8 @@
       "id": "29d66e2e-2ae8-567a-af68-c5a94ac0e6c0",
       "type": "action",
       "position": {
-        "x": 7900,
-        "y": 15000
+        "x": 8400,
+        "y": 15300
       },
       "data": {
         "key": "@whatsapp/send-product-message",
@@ -8540,8 +8690,8 @@
       "id": "4950715a-0eb5-5241-94f7-7ad6a6076e74",
       "type": "action",
       "position": {
-        "x": 8400,
-        "y": 15000
+        "x": 6400,
+        "y": 15600
       },
       "data": {
         "key": "@condition/condition-action",
@@ -8570,8 +8720,8 @@
       "id": "82f7fae9-60e3-5439-b30c-c21c2fa119ff",
       "type": "action",
       "position": {
-        "x": 6400,
-        "y": 15300
+        "x": 6900,
+        "y": 15600
       },
       "data": {
         "key": "@whatsapp/ask-question",
@@ -8598,8 +8748,8 @@
       "id": "04a976ea-4bee-53ee-a77d-b40ed129a376",
       "type": "action",
       "position": {
-        "x": 6900,
-        "y": 15300
+        "x": 7400,
+        "y": 15600
       },
       "data": {
         "key": "@whatsapp/ask-question",
@@ -8626,8 +8776,8 @@
       "id": "3e69b897-b73a-54e1-b6bb-055f417db021",
       "type": "action",
       "position": {
-        "x": 7400,
-        "y": 15300
+        "x": 7900,
+        "y": 15600
       },
       "data": {
         "key": "@http/http-request",
@@ -8654,8 +8804,8 @@
       "id": "d1a1e68f-da23-5496-a89b-22934ba5bc2d",
       "type": "action",
       "position": {
-        "x": 7900,
-        "y": 15300
+        "x": 8400,
+        "y": 15600
       },
       "data": {
         "key": "@condition/condition-action",
@@ -8687,8 +8837,8 @@
       "id": "006dc56f-6383-5277-ad8a-7d2591c95de5",
       "type": "action",
       "position": {
-        "x": 8400,
-        "y": 15300
+        "x": 6400,
+        "y": 15900
       },
       "data": {
         "key": "@http/http-request",
@@ -8715,8 +8865,8 @@
       "id": "ceaa2268-ec72-5e3f-acbc-41a09384554a",
       "type": "action",
       "position": {
-        "x": 6400,
-        "y": 15600
+        "x": 6900,
+        "y": 15900
       },
       "data": {
         "key": "@condition/condition-action",
@@ -8744,8 +8894,8 @@
       "id": "83f51180-7f0e-52bd-b370-e9565f758351",
       "type": "action",
       "position": {
-        "x": 6900,
-        "y": 15600
+        "x": 7400,
+        "y": 15900
       },
       "data": {
         "key": "@whatsapp/send-text-message",
@@ -8768,8 +8918,8 @@
       "id": "362a0819-f5a9-52eb-9cc0-0c919cf4baec",
       "type": "action",
       "position": {
-        "x": 7400,
-        "y": 15600
+        "x": 7900,
+        "y": 15900
       },
       "data": {
         "key": "@whatsapp/ask-question",
@@ -8796,8 +8946,8 @@
       "id": "deeab0f3-3aec-58d4-9f70-62a9254d5eda",
       "type": "action",
       "position": {
-        "x": 7900,
-        "y": 15600
+        "x": 8400,
+        "y": 15900
       },
       "data": {
         "key": "@http/http-request",
@@ -8824,8 +8974,8 @@
       "id": "0c861cbb-87ee-52d1-8441-2efc17ad095c",
       "type": "action",
       "position": {
-        "x": 8400,
-        "y": 15600
+        "x": 6400,
+        "y": 16200
       },
       "data": {
         "key": "@condition/condition-action",
@@ -8857,8 +9007,8 @@
       "id": "d66cb5d3-ee88-5380-b5a1-af94573aafea",
       "type": "action",
       "position": {
-        "x": 6400,
-        "y": 15900
+        "x": 6900,
+        "y": 16200
       },
       "data": {
         "key": "@http/http-request",
@@ -8885,8 +9035,8 @@
       "id": "97ac40bc-6c68-54a6-ace3-406fed3b7219",
       "type": "action",
       "position": {
-        "x": 6900,
-        "y": 15900
+        "x": 7400,
+        "y": 16200
       },
       "data": {
         "key": "@condition/condition-action",
@@ -8914,8 +9064,8 @@
       "id": "fc42d592-2594-5cd3-9869-83f669bdb4e4",
       "type": "action",
       "position": {
-        "x": 7400,
-        "y": 15900
+        "x": 7900,
+        "y": 16200
       },
       "data": {
         "key": "@whatsapp/send-text-message",
@@ -8938,8 +9088,8 @@
       "id": "04100b50-5d9c-59de-a915-6953314dd987",
       "type": "action",
       "position": {
-        "x": 7900,
-        "y": 15900
+        "x": 8400,
+        "y": 16200
       },
       "data": {
         "key": "@whatsapp/ask-question",
@@ -8966,8 +9116,8 @@
       "id": "7e73a4ea-2e87-5364-aa6c-760174de816f",
       "type": "action",
       "position": {
-        "x": 8400,
-        "y": 15900
+        "x": 6400,
+        "y": 16500
       },
       "data": {
         "key": "@whatsapp/ask-question",
@@ -8994,8 +9144,8 @@
       "id": "9eb08e8f-b6b8-5d21-87e5-bde77a2dc29e",
       "type": "action",
       "position": {
-        "x": 6400,
-        "y": 16200
+        "x": 6900,
+        "y": 16500
       },
       "data": {
         "key": "@whatsapp/ask-question",
@@ -9019,68 +9169,11 @@
       }
     },
     {
-      "id": "899ffacb-a0e4-5b1c-844d-fe09f934756a",
-      "type": "action",
-      "position": {
-        "x": 6900,
-        "y": 16200
-      },
-      "data": {
-        "key": "@whatsapp/send-list-message",
-        "title": "Farmer language (kn)",
-        "type": "action",
-        "locale": "kn",
-        "nextHandle": true,
-        "attributes": {
-          "variable": "farmer_language",
-          "message": {
-            "type": "interactive",
-            "interactive": {
-              "type": "list",
-              "body": {
-                "text": "ರೈತರ ಆದ್ಯತೆಯ ಭಾಷೆಯನ್ನು ಆಯ್ಕೆಮಾಡಿ."
-              },
-              "action": {
-                "button": "ಒಂದು ಸೇವೆಯನ್ನು ಆಯ್ಕೆಮಾಡಿ",
-                "sections": [
-                  {
-                    "title": "ರೈತರ ಆದ್ಯತೆಯ ಭಾಷೆಯನ್ನು ಆಯ್ಕೆಮಾಡಿ.",
-                    "rows": [
-                      {
-                        "id": "vle/kn/register/language/en",
-                        "title": "English",
-                        "description": ""
-                      },
-                      {
-                        "id": "vle/kn/register/language/hi",
-                        "title": "हिंदी",
-                        "description": ""
-                      },
-                      {
-                        "id": "vle/kn/register/language/te",
-                        "title": "తెలుగు",
-                        "description": ""
-                      },
-                      {
-                        "id": "vle/kn/register/language/kn",
-                        "title": "ಕನ್ನಡ",
-                        "description": ""
-                      }
-                    ]
-                  }
-                ]
-              }
-            }
-          }
-        }
-      }
-    },
-    {
       "id": "9f16ab9d-c9af-50ea-93de-b53943334874",
       "type": "action",
       "position": {
         "x": 7400,
-        "y": 16200
+        "y": 16500
       },
       "data": {
         "key": "@http/http-request",
@@ -9098,7 +9191,7 @@
             }
           ],
           "params": [],
-          "body": "{\n  \"name\": \"{{farmer_name}}\",\n  \"mobile\": \"{{farmer_mobile}}\",\n  \"village\": \"{{farmer_village}}\",\n  \"primary_language\": \"{{farmer_language}}\"\n}",
+          "body": "{\n  \"name\": \"{{farmer_name}}\",\n  \"mobile\": \"{{farmer_mobile}}\",\n  \"village\": \"{{farmer_village}}\"\n}",
           "continueOnHttpError": true
         }
       }
@@ -9108,7 +9201,7 @@
       "type": "action",
       "position": {
         "x": 7900,
-        "y": 16200
+        "y": 16500
       },
       "data": {
         "key": "@condition/condition-action",
@@ -9137,7 +9230,7 @@
       "type": "action",
       "position": {
         "x": 8400,
-        "y": 16200
+        "y": 16500
       },
       "data": {
         "key": "@whatsapp/send-text-message",
@@ -9161,7 +9254,7 @@
       "type": "action",
       "position": {
         "x": 6400,
-        "y": 16500
+        "y": 16800
       },
       "data": {
         "key": "@whatsapp/send-text-message",
@@ -9185,7 +9278,7 @@
       "type": "action",
       "position": {
         "x": 6900,
-        "y": 16500
+        "y": 16800
       },
       "data": {
         "key": "@whatsapp/ask-question",
@@ -9213,7 +9306,7 @@
       "type": "action",
       "position": {
         "x": 7400,
-        "y": 16500
+        "y": 16800
       },
       "data": {
         "key": "@whatsapp/send-list-message",
@@ -9300,7 +9393,7 @@
       "type": "action",
       "position": {
         "x": 7900,
-        "y": 16500
+        "y": 16800
       },
       "data": {
         "key": "@whatsapp/send-list-message",
@@ -9343,11 +9436,107 @@
       }
     },
     {
-      "id": "42cf4cac-74e7-5fb8-8259-995badf93f18",
+      "id": "4e94992c-df2c-5f55-82ad-90742163cb09",
       "type": "action",
       "position": {
         "x": 8400,
-        "y": 16500
+        "y": 16800
+      },
+      "data": {
+        "key": "@whatsapp/ask-question",
+        "title": "Requirement product (kn)",
+        "type": "action",
+        "locale": "kn",
+        "nextHandle": true,
+        "attributes": {
+          "variable": "requirement_product_name",
+          "message": {
+            "type": "text",
+            "text": {
+              "body": "ಉತ್ಪನ್ನದ ಹೆಸರನ್ನು ನಮೂದಿಸಿ (ಐಚ್ಛಿಕ). ಖಾಲಿ ಬಿಡಲು Skip ಒತ್ತಿರಿ.",
+              "preview_url": false
+            }
+          },
+          "format": {
+            "type": "text"
+          },
+          "skipButton": {
+            "id": "vle/kn/requirement/product/skip",
+            "title": "ಬಿಟ್ಟುಬಿಡಿ"
+          }
+        }
+      }
+    },
+    {
+      "id": "cb125e7d-117e-5c90-9e7b-00ce3b1f315f",
+      "type": "action",
+      "position": {
+        "x": 6400,
+        "y": 17100
+      },
+      "data": {
+        "key": "@whatsapp/ask-question",
+        "title": "Requirement quantity (kn)",
+        "type": "action",
+        "locale": "kn",
+        "nextHandle": true,
+        "attributes": {
+          "variable": "requirement_quantity",
+          "message": {
+            "type": "text",
+            "text": {
+              "body": "ಪ್ರಮಾಣವನ್ನು ನಮೂದಿಸಿ (ಐಚ್ಛಿಕ). ಖಾಲಿ ಬಿಡಲು Skip ಒತ್ತಿರಿ.",
+              "preview_url": false
+            }
+          },
+          "format": {
+            "type": "text"
+          },
+          "skipButton": {
+            "id": "vle/kn/requirement/quantity/skip",
+            "title": "ಬಿಟ್ಟುಬಿಡಿ"
+          }
+        }
+      }
+    },
+    {
+      "id": "50eeb405-dfb4-5c57-9616-5c8737926a15",
+      "type": "action",
+      "position": {
+        "x": 6900,
+        "y": 17100
+      },
+      "data": {
+        "key": "@whatsapp/ask-question",
+        "title": "Requirement unit (kn)",
+        "type": "action",
+        "locale": "kn",
+        "nextHandle": true,
+        "attributes": {
+          "variable": "requirement_unit",
+          "message": {
+            "type": "text",
+            "text": {
+              "body": "ಘಟಕವನ್ನು ನಮೂದಿಸಿ (ಐಚ್ಛಿಕ, ಉದಾ. kg). ಖಾಲಿ ಬಿಡಲು Skip ಒತ್ತಿರಿ.",
+              "preview_url": false
+            }
+          },
+          "format": {
+            "type": "text"
+          },
+          "skipButton": {
+            "id": "vle/kn/requirement/unit/skip",
+            "title": "ಬಿಟ್ಟುಬಿಡಿ"
+          }
+        }
+      }
+    },
+    {
+      "id": "42cf4cac-74e7-5fb8-8259-995badf93f18",
+      "type": "action",
+      "position": {
+        "x": 7400,
+        "y": 17100
       },
       "data": {
         "key": "@whatsapp/ask-question",
@@ -9360,12 +9549,16 @@
           "message": {
             "type": "text",
             "text": {
-              "body": "ರೈತರ ಅವಶ್ಯಕತೆಯನ್ನು ವಿವರಿಸಿ.",
+              "body": "ಅವಶ್ಯಕತೆಯನ್ನು ವಿವರಿಸಿ (ಐಚ್ಛಿಕ). ಖಾಲಿ ಬಿಡಲು Skip ಒತ್ತಿರಿ.",
               "preview_url": false
             }
           },
           "format": {
             "type": "text"
+          },
+          "skipButton": {
+            "id": "vle/kn/requirement/description/skip",
+            "title": "ಬಿಟ್ಟುಬಿಡಿ"
           }
         }
       }
@@ -9374,8 +9567,8 @@
       "id": "b8f01c79-d11e-58ad-b0ec-8a418e33fa79",
       "type": "action",
       "position": {
-        "x": 6400,
-        "y": 16800
+        "x": 7900,
+        "y": 17100
       },
       "data": {
         "key": "@http/http-request",
@@ -9393,7 +9586,7 @@
             }
           ],
           "params": [],
-          "body": "{\n  \"requirements\": [\n    {\n      \"category\": \"{{requirement_category}}\",\n      \"description\": \"{{requirement_description}}\"\n    }\n  ]\n}",
+          "body": "{\n  \"requirements\": [\n    {\n      \"category\": \"{{requirement_category}}\",\n      \"product_name\": \"{{requirement_product_name}}\",\n      \"quantity\": \"{{requirement_quantity}}\",\n      \"unit\": \"{{requirement_unit}}\",\n      \"description\": \"{{requirement_description}}\"\n    }\n  ]\n}",
           "continueOnHttpError": true
         }
       }
@@ -9402,8 +9595,8 @@
       "id": "725cb5c0-57b4-5bbd-80d0-b9d3cdb6d98a",
       "type": "action",
       "position": {
-        "x": 6900,
-        "y": 16800
+        "x": 8400,
+        "y": 17100
       },
       "data": {
         "key": "@condition/condition-action",
@@ -9431,8 +9624,8 @@
       "id": "41617e3b-b4b6-5f85-a455-6eb432666a7a",
       "type": "action",
       "position": {
-        "x": 7400,
-        "y": 16800
+        "x": 6400,
+        "y": 17400
       },
       "data": {
         "key": "@whatsapp/send-text-message",
@@ -9455,8 +9648,8 @@
       "id": "665cb729-06a7-582b-ae30-f69f3026d18b",
       "type": "action",
       "position": {
-        "x": 7900,
-        "y": 16800
+        "x": 6900,
+        "y": 17400
       },
       "data": {
         "key": "@whatsapp/send-text-message",
@@ -9479,8 +9672,8 @@
       "id": "1b6a1f95-69e4-52ed-82c1-066956627321",
       "type": "action",
       "position": {
-        "x": 8400,
-        "y": 16800
+        "x": 7400,
+        "y": 17400
       },
       "data": {
         "key": "@http/http-request",
@@ -9497,7 +9690,16 @@
               "value": "application/json"
             }
           ],
-          "params": [],
+          "params": [
+            {
+              "key": "page",
+              "value": "1"
+            },
+            {
+              "key": "limit",
+              "value": "10"
+            }
+          ],
           "body": "{}",
           "continueOnHttpError": true
         }
@@ -9507,8 +9709,8 @@
       "id": "7d93e5ce-11ca-53fc-ae93-54d45e753934",
       "type": "action",
       "position": {
-        "x": 6400,
-        "y": 17100
+        "x": 7900,
+        "y": 17400
       },
       "data": {
         "key": "@whatsapp/send-text-message",
@@ -9531,8 +9733,8 @@
       "id": "087158f9-e69d-58e4-a1be-d6f25019c958",
       "type": "action",
       "position": {
-        "x": 6900,
-        "y": 17100
+        "x": 8400,
+        "y": 17400
       },
       "data": {
         "key": "@condition/condition-action",
@@ -9560,8 +9762,8 @@
       "id": "369103f4-3809-5ba2-8398-4bc62ea3cb0e",
       "type": "action",
       "position": {
-        "x": 7400,
-        "y": 17100
+        "x": 6400,
+        "y": 17700
       },
       "data": {
         "key": "@condition/condition-action",
@@ -9589,8 +9791,8 @@
       "id": "9a8bb4d4-8f56-57c1-b2b7-f29eeaefcba6",
       "type": "action",
       "position": {
-        "x": 7900,
-        "y": 17100
+        "x": 6900,
+        "y": 17700
       },
       "data": {
         "key": "@condition/condition-action",
@@ -9618,8 +9820,8 @@
       "id": "e09e6fc2-1cd3-5e13-829d-b2698d40a695",
       "type": "action",
       "position": {
-        "x": 8400,
-        "y": 17100
+        "x": 7400,
+        "y": 17700
       },
       "data": {
         "key": "@condition/condition-action",
@@ -9647,8 +9849,8 @@
       "id": "5826bd9c-a303-51e7-a962-450506d7226f",
       "type": "action",
       "position": {
-        "x": 6400,
-        "y": 17400
+        "x": 7900,
+        "y": 17700
       },
       "data": {
         "key": "@condition/condition-action",
@@ -9676,8 +9878,8 @@
       "id": "0f40ab26-654a-57bb-aafd-e59668e6a1dc",
       "type": "action",
       "position": {
-        "x": 6900,
-        "y": 17400
+        "x": 8400,
+        "y": 17700
       },
       "data": {
         "key": "@condition/condition-action",
@@ -12133,62 +12335,14 @@
       }
     },
     {
-      "id": "4b7db1fd-f16a-5541-b22d-6b49b52e3281",
+      "id": "5536bbfa-b6b5-584a-be7c-3f6329dde590",
       "source": "c48feb06-7eb3-5094-8dc8-e043e8ca5e6e",
-      "target": "9b9bb7d8-1856-5b60-afa6-bbdf403f3615",
+      "target": "670fb4cc-c9cb-53df-b57a-698c2a248c72",
       "sourceHandle": "default",
       "targetHandle": "in",
       "data": {
         "sourceHandle": "default",
         "targetHandle": "in"
-      }
-    },
-    {
-      "id": "3f86e07b-5102-5b5d-965e-6b95a77be386",
-      "source": "9b9bb7d8-1856-5b60-afa6-bbdf403f3615",
-      "target": "670fb4cc-c9cb-53df-b57a-698c2a248c72",
-      "sourceHandle": "vle/en/register/language/en",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "vle/en/register/language/en",
-        "targetHandle": "in",
-        "button_id": "vle/en/register/language/en"
-      }
-    },
-    {
-      "id": "ccd9722e-b1ff-5475-a4a6-e6b872bdda1b",
-      "source": "9b9bb7d8-1856-5b60-afa6-bbdf403f3615",
-      "target": "670fb4cc-c9cb-53df-b57a-698c2a248c72",
-      "sourceHandle": "vle/en/register/language/hi",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "vle/en/register/language/hi",
-        "targetHandle": "in",
-        "button_id": "vle/en/register/language/hi"
-      }
-    },
-    {
-      "id": "e87a8e7e-a4f3-57bf-9b19-25d16d87a35a",
-      "source": "9b9bb7d8-1856-5b60-afa6-bbdf403f3615",
-      "target": "670fb4cc-c9cb-53df-b57a-698c2a248c72",
-      "sourceHandle": "vle/en/register/language/te",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "vle/en/register/language/te",
-        "targetHandle": "in",
-        "button_id": "vle/en/register/language/te"
-      }
-    },
-    {
-      "id": "6fceaaf0-e889-5455-9884-52e8222bbb8d",
-      "source": "9b9bb7d8-1856-5b60-afa6-bbdf403f3615",
-      "target": "670fb4cc-c9cb-53df-b57a-698c2a248c72",
-      "sourceHandle": "vle/en/register/language/kn",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "vle/en/register/language/kn",
-        "targetHandle": "in",
-        "button_id": "vle/en/register/language/kn"
       }
     },
     {
@@ -12274,9 +12428,9 @@
       }
     },
     {
-      "id": "508efa20-c4f5-5bf1-aa74-1e9c55f48891",
+      "id": "0ed5bd1c-5ad3-5161-ad96-fca95bac8f30",
       "source": "3e4ff916-9115-524d-9c1f-0407fb72cbc7",
-      "target": "1dde3d90-ee77-5e57-876b-726366b33b0f",
+      "target": "3d1d04f8-a244-5ff5-8712-6fc2b633b9a4",
       "sourceHandle": "vle/en/requirement/category/seeds",
       "targetHandle": "in",
       "data": {
@@ -12286,9 +12440,9 @@
       }
     },
     {
-      "id": "67e5484d-756c-5013-9a43-8da72af48561",
+      "id": "d2b415d4-7f3a-5c7f-b1d4-1c2cb840dabc",
       "source": "3e4ff916-9115-524d-9c1f-0407fb72cbc7",
-      "target": "1dde3d90-ee77-5e57-876b-726366b33b0f",
+      "target": "3d1d04f8-a244-5ff5-8712-6fc2b633b9a4",
       "sourceHandle": "vle/en/requirement/category/fertilisers",
       "targetHandle": "in",
       "data": {
@@ -12298,9 +12452,9 @@
       }
     },
     {
-      "id": "9287bf08-39d8-5190-96ad-c5a743fef4c3",
+      "id": "ffb399f5-2736-5020-a4b0-e60b6defb4f3",
       "source": "3e4ff916-9115-524d-9c1f-0407fb72cbc7",
-      "target": "1dde3d90-ee77-5e57-876b-726366b33b0f",
+      "target": "3d1d04f8-a244-5ff5-8712-6fc2b633b9a4",
       "sourceHandle": "vle/en/requirement/category/pesticides",
       "targetHandle": "in",
       "data": {
@@ -12310,9 +12464,9 @@
       }
     },
     {
-      "id": "a2ac1ead-d1b0-5655-b786-e29bb007d49e",
+      "id": "9145cfdb-0161-5c71-a06d-7fb38cce9e94",
       "source": "3e4ff916-9115-524d-9c1f-0407fb72cbc7",
-      "target": "1dde3d90-ee77-5e57-876b-726366b33b0f",
+      "target": "3d1d04f8-a244-5ff5-8712-6fc2b633b9a4",
       "sourceHandle": "vle/en/requirement/category/farm_equipment",
       "targetHandle": "in",
       "data": {
@@ -12322,9 +12476,9 @@
       }
     },
     {
-      "id": "6ef2471c-c7da-522d-b9e2-87349b4d9b8c",
+      "id": "5b83c65d-643d-58b1-adf5-31a23e395666",
       "source": "3e4ff916-9115-524d-9c1f-0407fb72cbc7",
-      "target": "1dde3d90-ee77-5e57-876b-726366b33b0f",
+      "target": "3d1d04f8-a244-5ff5-8712-6fc2b633b9a4",
       "sourceHandle": "vle/en/requirement/category/sell_produce",
       "targetHandle": "in",
       "data": {
@@ -12334,9 +12488,9 @@
       }
     },
     {
-      "id": "16eafc02-68d1-5df9-8229-a0f935354602",
+      "id": "21f49b89-694f-55e9-a0a8-b15b3edda441",
       "source": "3e4ff916-9115-524d-9c1f-0407fb72cbc7",
-      "target": "1dde3d90-ee77-5e57-876b-726366b33b0f",
+      "target": "3d1d04f8-a244-5ff5-8712-6fc2b633b9a4",
       "sourceHandle": "vle/en/requirement/category/crop_advisory",
       "targetHandle": "in",
       "data": {
@@ -12346,9 +12500,9 @@
       }
     },
     {
-      "id": "35940725-4a01-5fa9-b231-7ea6c07ebe5d",
+      "id": "cb514230-2f11-5c9d-a1b6-8ac33cef1e61",
       "source": "3e4ff916-9115-524d-9c1f-0407fb72cbc7",
-      "target": "1dde3d90-ee77-5e57-876b-726366b33b0f",
+      "target": "3d1d04f8-a244-5ff5-8712-6fc2b633b9a4",
       "sourceHandle": "vle/en/requirement/category/financial_assistance",
       "targetHandle": "in",
       "data": {
@@ -12358,9 +12512,9 @@
       }
     },
     {
-      "id": "ac263842-88e8-5955-8085-b25d92256c04",
+      "id": "74dd122e-34ee-5fe8-9a65-3d7daa196b65",
       "source": "3e4ff916-9115-524d-9c1f-0407fb72cbc7",
-      "target": "1dde3d90-ee77-5e57-876b-726366b33b0f",
+      "target": "3d1d04f8-a244-5ff5-8712-6fc2b633b9a4",
       "sourceHandle": "vle/en/requirement/category/government_schemes",
       "targetHandle": "in",
       "data": {
@@ -12370,9 +12524,9 @@
       }
     },
     {
-      "id": "e37e7def-e418-54e8-adf6-67fba4412d63",
+      "id": "3aae67e0-5e6c-5250-9141-3093cb18dd74",
       "source": "3e4ff916-9115-524d-9c1f-0407fb72cbc7",
-      "target": "1dde3d90-ee77-5e57-876b-726366b33b0f",
+      "target": "3d1d04f8-a244-5ff5-8712-6fc2b633b9a4",
       "sourceHandle": "vle/en/requirement/category/irrigation",
       "targetHandle": "in",
       "data": {
@@ -12394,9 +12548,9 @@
       }
     },
     {
-      "id": "fb772521-f63d-507d-bd14-f52dabfba302",
+      "id": "092b0d27-f353-5591-8ce8-65fc3eac3cd0",
       "source": "14f6dad5-4892-5d52-a980-7f6dff232451",
-      "target": "1dde3d90-ee77-5e57-876b-726366b33b0f",
+      "target": "3d1d04f8-a244-5ff5-8712-6fc2b633b9a4",
       "sourceHandle": "vle/en/requirement/category-more/soil_testing",
       "targetHandle": "in",
       "data": {
@@ -12406,15 +12560,87 @@
       }
     },
     {
-      "id": "d5b9175e-6257-524e-a8c5-6b19c41f4c92",
+      "id": "72590288-15e3-59aa-ab30-9344c7eb6af1",
       "source": "14f6dad5-4892-5d52-a980-7f6dff232451",
-      "target": "1dde3d90-ee77-5e57-876b-726366b33b0f",
+      "target": "3d1d04f8-a244-5ff5-8712-6fc2b633b9a4",
       "sourceHandle": "vle/en/requirement/category-more/other",
       "targetHandle": "in",
       "data": {
         "sourceHandle": "vle/en/requirement/category-more/other",
         "targetHandle": "in",
         "button_id": "vle/en/requirement/category-more/other"
+      }
+    },
+    {
+      "id": "27f86e04-0ab3-520e-a26f-4a124a833463",
+      "source": "3d1d04f8-a244-5ff5-8712-6fc2b633b9a4",
+      "target": "1db8ff81-e5e6-584b-9329-e55f166cd927",
+      "sourceHandle": "default",
+      "targetHandle": "in",
+      "data": {
+        "sourceHandle": "default",
+        "targetHandle": "in"
+      }
+    },
+    {
+      "id": "39218021-f49f-57e2-82e0-43a6587db56a",
+      "source": "3d1d04f8-a244-5ff5-8712-6fc2b633b9a4",
+      "target": "1db8ff81-e5e6-584b-9329-e55f166cd927",
+      "sourceHandle": "vle/en/requirement/product/skip",
+      "targetHandle": "in",
+      "data": {
+        "sourceHandle": "vle/en/requirement/product/skip",
+        "targetHandle": "in",
+        "action": "skip-question",
+        "button_id": "vle/en/requirement/product/skip"
+      }
+    },
+    {
+      "id": "cc223d23-4c6c-5eef-a23d-c322ebd71840",
+      "source": "1db8ff81-e5e6-584b-9329-e55f166cd927",
+      "target": "050675c6-1604-52e8-911a-8e8a7b9f43cc",
+      "sourceHandle": "default",
+      "targetHandle": "in",
+      "data": {
+        "sourceHandle": "default",
+        "targetHandle": "in"
+      }
+    },
+    {
+      "id": "5efa90a4-a58c-56d9-b33a-7690cbc131c9",
+      "source": "1db8ff81-e5e6-584b-9329-e55f166cd927",
+      "target": "050675c6-1604-52e8-911a-8e8a7b9f43cc",
+      "sourceHandle": "vle/en/requirement/quantity/skip",
+      "targetHandle": "in",
+      "data": {
+        "sourceHandle": "vle/en/requirement/quantity/skip",
+        "targetHandle": "in",
+        "action": "skip-question",
+        "button_id": "vle/en/requirement/quantity/skip"
+      }
+    },
+    {
+      "id": "b073a575-93f6-5c48-a8db-74e268609487",
+      "source": "050675c6-1604-52e8-911a-8e8a7b9f43cc",
+      "target": "1dde3d90-ee77-5e57-876b-726366b33b0f",
+      "sourceHandle": "default",
+      "targetHandle": "in",
+      "data": {
+        "sourceHandle": "default",
+        "targetHandle": "in"
+      }
+    },
+    {
+      "id": "d9d80bd2-a08f-5cda-b791-5910538b40db",
+      "source": "050675c6-1604-52e8-911a-8e8a7b9f43cc",
+      "target": "1dde3d90-ee77-5e57-876b-726366b33b0f",
+      "sourceHandle": "vle/en/requirement/unit/skip",
+      "targetHandle": "in",
+      "data": {
+        "sourceHandle": "vle/en/requirement/unit/skip",
+        "targetHandle": "in",
+        "action": "skip-question",
+        "button_id": "vle/en/requirement/unit/skip"
       }
     },
     {
@@ -12426,6 +12652,19 @@
       "data": {
         "sourceHandle": "default",
         "targetHandle": "in"
+      }
+    },
+    {
+      "id": "4d2cd8a0-04dd-5824-8d4a-b874ba408cbd",
+      "source": "1dde3d90-ee77-5e57-876b-726366b33b0f",
+      "target": "4c864ad0-1dea-5ccc-a8d9-0ebfefa4b8a7",
+      "sourceHandle": "vle/en/requirement/description/skip",
+      "targetHandle": "in",
+      "data": {
+        "sourceHandle": "vle/en/requirement/description/skip",
+        "targetHandle": "in",
+        "action": "skip-question",
+        "button_id": "vle/en/requirement/description/skip"
       }
     },
     {
@@ -13039,62 +13278,14 @@
       }
     },
     {
-      "id": "dcb1bbae-af98-5ed2-a7b3-c953766f1ccb",
+      "id": "18456a9e-ab20-557d-9171-e249afc3145b",
       "source": "70f9e6c1-715a-50e4-8609-1e00e027a0cf",
-      "target": "e24afad1-dfa1-5ac5-ba40-555c76eba722",
+      "target": "b41efb75-f947-535e-a1f9-878adf779ac4",
       "sourceHandle": "default",
       "targetHandle": "in",
       "data": {
         "sourceHandle": "default",
         "targetHandle": "in"
-      }
-    },
-    {
-      "id": "a121d25a-ee57-5b6a-a398-ef180ad7dc9a",
-      "source": "e24afad1-dfa1-5ac5-ba40-555c76eba722",
-      "target": "b41efb75-f947-535e-a1f9-878adf779ac4",
-      "sourceHandle": "vle/hi/register/language/en",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "vle/hi/register/language/en",
-        "targetHandle": "in",
-        "button_id": "vle/hi/register/language/en"
-      }
-    },
-    {
-      "id": "2b8a047f-2145-5f54-932e-ddbd6f42bd2a",
-      "source": "e24afad1-dfa1-5ac5-ba40-555c76eba722",
-      "target": "b41efb75-f947-535e-a1f9-878adf779ac4",
-      "sourceHandle": "vle/hi/register/language/hi",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "vle/hi/register/language/hi",
-        "targetHandle": "in",
-        "button_id": "vle/hi/register/language/hi"
-      }
-    },
-    {
-      "id": "17d350ff-4780-56a0-b8ed-4b7dbbc50a80",
-      "source": "e24afad1-dfa1-5ac5-ba40-555c76eba722",
-      "target": "b41efb75-f947-535e-a1f9-878adf779ac4",
-      "sourceHandle": "vle/hi/register/language/te",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "vle/hi/register/language/te",
-        "targetHandle": "in",
-        "button_id": "vle/hi/register/language/te"
-      }
-    },
-    {
-      "id": "5b8a018f-223b-51ad-ad6e-79534645983d",
-      "source": "e24afad1-dfa1-5ac5-ba40-555c76eba722",
-      "target": "b41efb75-f947-535e-a1f9-878adf779ac4",
-      "sourceHandle": "vle/hi/register/language/kn",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "vle/hi/register/language/kn",
-        "targetHandle": "in",
-        "button_id": "vle/hi/register/language/kn"
       }
     },
     {
@@ -13180,9 +13371,9 @@
       }
     },
     {
-      "id": "6f6ff890-8441-5ad7-b812-bd73b3ea9bf3",
+      "id": "7b7b2469-8518-5441-abcd-b9c74cde8c0d",
       "source": "b0c9291f-c24a-569f-8c39-68994cb3f608",
-      "target": "e6413a54-6592-5a9d-a7ae-fbb7e7e9306f",
+      "target": "47fbb519-511b-5416-8ff5-7a793320c67b",
       "sourceHandle": "vle/hi/requirement/category/seeds",
       "targetHandle": "in",
       "data": {
@@ -13192,9 +13383,9 @@
       }
     },
     {
-      "id": "315ceb8e-9403-5800-b18e-695f9d5a25ba",
+      "id": "ce687e7c-bdce-5cdb-971f-ac96f69c4045",
       "source": "b0c9291f-c24a-569f-8c39-68994cb3f608",
-      "target": "e6413a54-6592-5a9d-a7ae-fbb7e7e9306f",
+      "target": "47fbb519-511b-5416-8ff5-7a793320c67b",
       "sourceHandle": "vle/hi/requirement/category/fertilisers",
       "targetHandle": "in",
       "data": {
@@ -13204,9 +13395,9 @@
       }
     },
     {
-      "id": "08f70966-e28b-5610-90a5-9ee334a4064e",
+      "id": "b139a7f7-016f-50b0-a7c1-a7fa29de8f9c",
       "source": "b0c9291f-c24a-569f-8c39-68994cb3f608",
-      "target": "e6413a54-6592-5a9d-a7ae-fbb7e7e9306f",
+      "target": "47fbb519-511b-5416-8ff5-7a793320c67b",
       "sourceHandle": "vle/hi/requirement/category/pesticides",
       "targetHandle": "in",
       "data": {
@@ -13216,9 +13407,9 @@
       }
     },
     {
-      "id": "cc6b0e25-7713-570d-8a21-345b2802261d",
+      "id": "ad6f2c33-49bb-5f74-948f-9e19877c1568",
       "source": "b0c9291f-c24a-569f-8c39-68994cb3f608",
-      "target": "e6413a54-6592-5a9d-a7ae-fbb7e7e9306f",
+      "target": "47fbb519-511b-5416-8ff5-7a793320c67b",
       "sourceHandle": "vle/hi/requirement/category/farm_equipment",
       "targetHandle": "in",
       "data": {
@@ -13228,9 +13419,9 @@
       }
     },
     {
-      "id": "f733938d-8ef9-559e-949e-cfd594a56cba",
+      "id": "66b55c5e-090a-5c34-963f-48aa0f4b2e81",
       "source": "b0c9291f-c24a-569f-8c39-68994cb3f608",
-      "target": "e6413a54-6592-5a9d-a7ae-fbb7e7e9306f",
+      "target": "47fbb519-511b-5416-8ff5-7a793320c67b",
       "sourceHandle": "vle/hi/requirement/category/sell_produce",
       "targetHandle": "in",
       "data": {
@@ -13240,9 +13431,9 @@
       }
     },
     {
-      "id": "7ceb4811-b8a8-519a-8a3b-d78cfb72aa7c",
+      "id": "df2a9647-6823-5f75-b2bc-d5c82b008b7b",
       "source": "b0c9291f-c24a-569f-8c39-68994cb3f608",
-      "target": "e6413a54-6592-5a9d-a7ae-fbb7e7e9306f",
+      "target": "47fbb519-511b-5416-8ff5-7a793320c67b",
       "sourceHandle": "vle/hi/requirement/category/crop_advisory",
       "targetHandle": "in",
       "data": {
@@ -13252,9 +13443,9 @@
       }
     },
     {
-      "id": "7a18aa94-e737-53d3-93c6-8351da2a0a81",
+      "id": "a7f5ef36-0277-5511-b184-07744131a39c",
       "source": "b0c9291f-c24a-569f-8c39-68994cb3f608",
-      "target": "e6413a54-6592-5a9d-a7ae-fbb7e7e9306f",
+      "target": "47fbb519-511b-5416-8ff5-7a793320c67b",
       "sourceHandle": "vle/hi/requirement/category/financial_assistance",
       "targetHandle": "in",
       "data": {
@@ -13264,9 +13455,9 @@
       }
     },
     {
-      "id": "d64f7fbd-ea0c-5f07-930c-9b8c838b141a",
+      "id": "cf5ce613-53d7-5638-b1fe-97452dee228d",
       "source": "b0c9291f-c24a-569f-8c39-68994cb3f608",
-      "target": "e6413a54-6592-5a9d-a7ae-fbb7e7e9306f",
+      "target": "47fbb519-511b-5416-8ff5-7a793320c67b",
       "sourceHandle": "vle/hi/requirement/category/government_schemes",
       "targetHandle": "in",
       "data": {
@@ -13276,9 +13467,9 @@
       }
     },
     {
-      "id": "0d8a11b1-f411-5e75-bf7e-40afbf03fa2f",
+      "id": "3a39f879-7438-57ce-b394-49892badb095",
       "source": "b0c9291f-c24a-569f-8c39-68994cb3f608",
-      "target": "e6413a54-6592-5a9d-a7ae-fbb7e7e9306f",
+      "target": "47fbb519-511b-5416-8ff5-7a793320c67b",
       "sourceHandle": "vle/hi/requirement/category/irrigation",
       "targetHandle": "in",
       "data": {
@@ -13300,9 +13491,9 @@
       }
     },
     {
-      "id": "abdb0d7e-b13f-588b-a0f7-f2866c0b9387",
+      "id": "72d88d32-eb55-5afc-860c-1d2905afa7d3",
       "source": "5c0dd7b6-cab1-526c-948a-bbaf487f7c09",
-      "target": "e6413a54-6592-5a9d-a7ae-fbb7e7e9306f",
+      "target": "47fbb519-511b-5416-8ff5-7a793320c67b",
       "sourceHandle": "vle/hi/requirement/category-more/soil_testing",
       "targetHandle": "in",
       "data": {
@@ -13312,15 +13503,87 @@
       }
     },
     {
-      "id": "182fd18d-9fc1-5d90-acd7-fb6beca6a3f7",
+      "id": "d370f7ed-463b-5b6d-a5fa-f283b2fad5a2",
       "source": "5c0dd7b6-cab1-526c-948a-bbaf487f7c09",
-      "target": "e6413a54-6592-5a9d-a7ae-fbb7e7e9306f",
+      "target": "47fbb519-511b-5416-8ff5-7a793320c67b",
       "sourceHandle": "vle/hi/requirement/category-more/other",
       "targetHandle": "in",
       "data": {
         "sourceHandle": "vle/hi/requirement/category-more/other",
         "targetHandle": "in",
         "button_id": "vle/hi/requirement/category-more/other"
+      }
+    },
+    {
+      "id": "efafc242-00c8-5776-862e-84cd3a82dc9a",
+      "source": "47fbb519-511b-5416-8ff5-7a793320c67b",
+      "target": "2f818822-ece4-5a53-a69d-de956324e297",
+      "sourceHandle": "default",
+      "targetHandle": "in",
+      "data": {
+        "sourceHandle": "default",
+        "targetHandle": "in"
+      }
+    },
+    {
+      "id": "36a22984-ff73-5170-8859-0149aa07d3b8",
+      "source": "47fbb519-511b-5416-8ff5-7a793320c67b",
+      "target": "2f818822-ece4-5a53-a69d-de956324e297",
+      "sourceHandle": "vle/hi/requirement/product/skip",
+      "targetHandle": "in",
+      "data": {
+        "sourceHandle": "vle/hi/requirement/product/skip",
+        "targetHandle": "in",
+        "action": "skip-question",
+        "button_id": "vle/hi/requirement/product/skip"
+      }
+    },
+    {
+      "id": "7408ffd8-497a-57b4-9124-329c92d3e4d5",
+      "source": "2f818822-ece4-5a53-a69d-de956324e297",
+      "target": "5a159965-cc4b-55bc-aaef-f700cf90dad9",
+      "sourceHandle": "default",
+      "targetHandle": "in",
+      "data": {
+        "sourceHandle": "default",
+        "targetHandle": "in"
+      }
+    },
+    {
+      "id": "36cdd365-a285-5469-bd1f-60ace9dd27f4",
+      "source": "2f818822-ece4-5a53-a69d-de956324e297",
+      "target": "5a159965-cc4b-55bc-aaef-f700cf90dad9",
+      "sourceHandle": "vle/hi/requirement/quantity/skip",
+      "targetHandle": "in",
+      "data": {
+        "sourceHandle": "vle/hi/requirement/quantity/skip",
+        "targetHandle": "in",
+        "action": "skip-question",
+        "button_id": "vle/hi/requirement/quantity/skip"
+      }
+    },
+    {
+      "id": "bd80ae32-8d24-55c4-bea4-035a9f746e75",
+      "source": "5a159965-cc4b-55bc-aaef-f700cf90dad9",
+      "target": "e6413a54-6592-5a9d-a7ae-fbb7e7e9306f",
+      "sourceHandle": "default",
+      "targetHandle": "in",
+      "data": {
+        "sourceHandle": "default",
+        "targetHandle": "in"
+      }
+    },
+    {
+      "id": "3ccec70c-68c6-5e31-a448-c33e1787ef95",
+      "source": "5a159965-cc4b-55bc-aaef-f700cf90dad9",
+      "target": "e6413a54-6592-5a9d-a7ae-fbb7e7e9306f",
+      "sourceHandle": "vle/hi/requirement/unit/skip",
+      "targetHandle": "in",
+      "data": {
+        "sourceHandle": "vle/hi/requirement/unit/skip",
+        "targetHandle": "in",
+        "action": "skip-question",
+        "button_id": "vle/hi/requirement/unit/skip"
       }
     },
     {
@@ -13332,6 +13595,19 @@
       "data": {
         "sourceHandle": "default",
         "targetHandle": "in"
+      }
+    },
+    {
+      "id": "5f6060c0-a1f2-57c7-be81-5ec813866698",
+      "source": "e6413a54-6592-5a9d-a7ae-fbb7e7e9306f",
+      "target": "0ef2ad0b-b6ad-512d-9c20-b57da208c8c3",
+      "sourceHandle": "vle/hi/requirement/description/skip",
+      "targetHandle": "in",
+      "data": {
+        "sourceHandle": "vle/hi/requirement/description/skip",
+        "targetHandle": "in",
+        "action": "skip-question",
+        "button_id": "vle/hi/requirement/description/skip"
       }
     },
     {
@@ -13945,62 +14221,14 @@
       }
     },
     {
-      "id": "df4ee878-5b1e-5a4c-874b-8228f43f55f9",
+      "id": "80284adc-cf21-573d-8afe-68bbc5ce89bb",
       "source": "00a62203-6aa3-57d0-9e9a-a37224a4a914",
-      "target": "7470f47d-aa39-51bd-81fc-eaaef4a8c398",
+      "target": "9e22c09c-52a9-5e8d-8a07-66baf81bc9cd",
       "sourceHandle": "default",
       "targetHandle": "in",
       "data": {
         "sourceHandle": "default",
         "targetHandle": "in"
-      }
-    },
-    {
-      "id": "30baced4-38c3-5891-a48e-9dc01e895c89",
-      "source": "7470f47d-aa39-51bd-81fc-eaaef4a8c398",
-      "target": "9e22c09c-52a9-5e8d-8a07-66baf81bc9cd",
-      "sourceHandle": "vle/te/register/language/en",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "vle/te/register/language/en",
-        "targetHandle": "in",
-        "button_id": "vle/te/register/language/en"
-      }
-    },
-    {
-      "id": "1eac5e04-ce73-59ad-93f1-9cd08ac75d9d",
-      "source": "7470f47d-aa39-51bd-81fc-eaaef4a8c398",
-      "target": "9e22c09c-52a9-5e8d-8a07-66baf81bc9cd",
-      "sourceHandle": "vle/te/register/language/hi",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "vle/te/register/language/hi",
-        "targetHandle": "in",
-        "button_id": "vle/te/register/language/hi"
-      }
-    },
-    {
-      "id": "0c9dffe7-8a9b-5a67-836e-5492372fcf85",
-      "source": "7470f47d-aa39-51bd-81fc-eaaef4a8c398",
-      "target": "9e22c09c-52a9-5e8d-8a07-66baf81bc9cd",
-      "sourceHandle": "vle/te/register/language/te",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "vle/te/register/language/te",
-        "targetHandle": "in",
-        "button_id": "vle/te/register/language/te"
-      }
-    },
-    {
-      "id": "87f974c2-46d0-527c-a8c4-9c75b73b3a37",
-      "source": "7470f47d-aa39-51bd-81fc-eaaef4a8c398",
-      "target": "9e22c09c-52a9-5e8d-8a07-66baf81bc9cd",
-      "sourceHandle": "vle/te/register/language/kn",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "vle/te/register/language/kn",
-        "targetHandle": "in",
-        "button_id": "vle/te/register/language/kn"
       }
     },
     {
@@ -14086,9 +14314,9 @@
       }
     },
     {
-      "id": "5f81d9f3-3709-5216-8c4f-ec5c9cbe9c8f",
+      "id": "cb47f2d6-bf3f-5f6b-92f5-5ca1938734b1",
       "source": "f70a1427-0141-5e45-9030-907d944d9e85",
-      "target": "c56fceea-eb15-50dc-ad17-2d017c136642",
+      "target": "c2153479-ab77-520c-b683-52d2f4906946",
       "sourceHandle": "vle/te/requirement/category/seeds",
       "targetHandle": "in",
       "data": {
@@ -14098,9 +14326,9 @@
       }
     },
     {
-      "id": "ad927209-7907-5800-80c9-9d7d7ae533b9",
+      "id": "dd3daf95-7a3e-56bc-a621-6d3c277ce1cc",
       "source": "f70a1427-0141-5e45-9030-907d944d9e85",
-      "target": "c56fceea-eb15-50dc-ad17-2d017c136642",
+      "target": "c2153479-ab77-520c-b683-52d2f4906946",
       "sourceHandle": "vle/te/requirement/category/fertilisers",
       "targetHandle": "in",
       "data": {
@@ -14110,9 +14338,9 @@
       }
     },
     {
-      "id": "67a8d10b-4900-5b55-98a3-995aa98442fd",
+      "id": "742582de-bb54-519f-af9a-07a6add8dfb0",
       "source": "f70a1427-0141-5e45-9030-907d944d9e85",
-      "target": "c56fceea-eb15-50dc-ad17-2d017c136642",
+      "target": "c2153479-ab77-520c-b683-52d2f4906946",
       "sourceHandle": "vle/te/requirement/category/pesticides",
       "targetHandle": "in",
       "data": {
@@ -14122,9 +14350,9 @@
       }
     },
     {
-      "id": "835bc030-d1fa-561e-aa73-7c8b769b233f",
+      "id": "f265dfd6-867c-5049-9c50-887c877bd577",
       "source": "f70a1427-0141-5e45-9030-907d944d9e85",
-      "target": "c56fceea-eb15-50dc-ad17-2d017c136642",
+      "target": "c2153479-ab77-520c-b683-52d2f4906946",
       "sourceHandle": "vle/te/requirement/category/farm_equipment",
       "targetHandle": "in",
       "data": {
@@ -14134,9 +14362,9 @@
       }
     },
     {
-      "id": "c225d590-d2d7-59e1-af92-01e95f590713",
+      "id": "4d8d0928-6170-5d0e-9af6-76da37921cfa",
       "source": "f70a1427-0141-5e45-9030-907d944d9e85",
-      "target": "c56fceea-eb15-50dc-ad17-2d017c136642",
+      "target": "c2153479-ab77-520c-b683-52d2f4906946",
       "sourceHandle": "vle/te/requirement/category/sell_produce",
       "targetHandle": "in",
       "data": {
@@ -14146,9 +14374,9 @@
       }
     },
     {
-      "id": "714d3432-ae7c-58b6-93d0-36cb8f6d8127",
+      "id": "cf033b28-6f42-5d0d-8c73-105c2dcbb34e",
       "source": "f70a1427-0141-5e45-9030-907d944d9e85",
-      "target": "c56fceea-eb15-50dc-ad17-2d017c136642",
+      "target": "c2153479-ab77-520c-b683-52d2f4906946",
       "sourceHandle": "vle/te/requirement/category/crop_advisory",
       "targetHandle": "in",
       "data": {
@@ -14158,9 +14386,9 @@
       }
     },
     {
-      "id": "cd980f22-f561-513f-a048-7238d925038a",
+      "id": "9f9619d7-2505-5f96-aa7d-614ae6e78ac3",
       "source": "f70a1427-0141-5e45-9030-907d944d9e85",
-      "target": "c56fceea-eb15-50dc-ad17-2d017c136642",
+      "target": "c2153479-ab77-520c-b683-52d2f4906946",
       "sourceHandle": "vle/te/requirement/category/financial_assistance",
       "targetHandle": "in",
       "data": {
@@ -14170,9 +14398,9 @@
       }
     },
     {
-      "id": "d108b584-57ec-5ee0-8f82-1ea013f7c6b1",
+      "id": "e0aa15e2-54ed-5fbf-a030-6aeacd60a45f",
       "source": "f70a1427-0141-5e45-9030-907d944d9e85",
-      "target": "c56fceea-eb15-50dc-ad17-2d017c136642",
+      "target": "c2153479-ab77-520c-b683-52d2f4906946",
       "sourceHandle": "vle/te/requirement/category/government_schemes",
       "targetHandle": "in",
       "data": {
@@ -14182,9 +14410,9 @@
       }
     },
     {
-      "id": "dc1c9e50-7bec-513e-ab49-6cc8c5d27fbe",
+      "id": "a2401e87-9196-59b7-aea0-158cd07bc2cb",
       "source": "f70a1427-0141-5e45-9030-907d944d9e85",
-      "target": "c56fceea-eb15-50dc-ad17-2d017c136642",
+      "target": "c2153479-ab77-520c-b683-52d2f4906946",
       "sourceHandle": "vle/te/requirement/category/irrigation",
       "targetHandle": "in",
       "data": {
@@ -14206,9 +14434,9 @@
       }
     },
     {
-      "id": "e9d19f78-ecd2-5613-9419-8668095145c9",
+      "id": "675c5577-8686-53cd-9739-e34e73bd9885",
       "source": "c8dcfef5-140d-5366-80c7-1347e8e4c18d",
-      "target": "c56fceea-eb15-50dc-ad17-2d017c136642",
+      "target": "c2153479-ab77-520c-b683-52d2f4906946",
       "sourceHandle": "vle/te/requirement/category-more/soil_testing",
       "targetHandle": "in",
       "data": {
@@ -14218,15 +14446,87 @@
       }
     },
     {
-      "id": "b68c3c3b-3c60-5d7c-9453-b14c4f69d6ab",
+      "id": "1b37fde9-946b-5fca-991e-7a1603b7a8a8",
       "source": "c8dcfef5-140d-5366-80c7-1347e8e4c18d",
-      "target": "c56fceea-eb15-50dc-ad17-2d017c136642",
+      "target": "c2153479-ab77-520c-b683-52d2f4906946",
       "sourceHandle": "vle/te/requirement/category-more/other",
       "targetHandle": "in",
       "data": {
         "sourceHandle": "vle/te/requirement/category-more/other",
         "targetHandle": "in",
         "button_id": "vle/te/requirement/category-more/other"
+      }
+    },
+    {
+      "id": "7f5b0103-c2d3-5396-a430-720bea1db490",
+      "source": "c2153479-ab77-520c-b683-52d2f4906946",
+      "target": "e3b1a347-4d7a-54e2-af59-eb365399b5d5",
+      "sourceHandle": "default",
+      "targetHandle": "in",
+      "data": {
+        "sourceHandle": "default",
+        "targetHandle": "in"
+      }
+    },
+    {
+      "id": "f09b67ad-077b-5ccd-80db-116b16b3a73d",
+      "source": "c2153479-ab77-520c-b683-52d2f4906946",
+      "target": "e3b1a347-4d7a-54e2-af59-eb365399b5d5",
+      "sourceHandle": "vle/te/requirement/product/skip",
+      "targetHandle": "in",
+      "data": {
+        "sourceHandle": "vle/te/requirement/product/skip",
+        "targetHandle": "in",
+        "action": "skip-question",
+        "button_id": "vle/te/requirement/product/skip"
+      }
+    },
+    {
+      "id": "0c361063-19c1-59cc-bd7d-cac0cff29a7d",
+      "source": "e3b1a347-4d7a-54e2-af59-eb365399b5d5",
+      "target": "d1dd5f79-dbaf-5583-be23-69a38ba83911",
+      "sourceHandle": "default",
+      "targetHandle": "in",
+      "data": {
+        "sourceHandle": "default",
+        "targetHandle": "in"
+      }
+    },
+    {
+      "id": "6d6e4680-e557-5e0c-90d1-9b374f1c54c7",
+      "source": "e3b1a347-4d7a-54e2-af59-eb365399b5d5",
+      "target": "d1dd5f79-dbaf-5583-be23-69a38ba83911",
+      "sourceHandle": "vle/te/requirement/quantity/skip",
+      "targetHandle": "in",
+      "data": {
+        "sourceHandle": "vle/te/requirement/quantity/skip",
+        "targetHandle": "in",
+        "action": "skip-question",
+        "button_id": "vle/te/requirement/quantity/skip"
+      }
+    },
+    {
+      "id": "4ddf59f2-f5a9-5d44-87e1-e5fa2c0fdcd4",
+      "source": "d1dd5f79-dbaf-5583-be23-69a38ba83911",
+      "target": "c56fceea-eb15-50dc-ad17-2d017c136642",
+      "sourceHandle": "default",
+      "targetHandle": "in",
+      "data": {
+        "sourceHandle": "default",
+        "targetHandle": "in"
+      }
+    },
+    {
+      "id": "5b37db11-7447-5334-b8ea-1706bc447e47",
+      "source": "d1dd5f79-dbaf-5583-be23-69a38ba83911",
+      "target": "c56fceea-eb15-50dc-ad17-2d017c136642",
+      "sourceHandle": "vle/te/requirement/unit/skip",
+      "targetHandle": "in",
+      "data": {
+        "sourceHandle": "vle/te/requirement/unit/skip",
+        "targetHandle": "in",
+        "action": "skip-question",
+        "button_id": "vle/te/requirement/unit/skip"
       }
     },
     {
@@ -14238,6 +14538,19 @@
       "data": {
         "sourceHandle": "default",
         "targetHandle": "in"
+      }
+    },
+    {
+      "id": "29f094dd-cc5a-5dc2-a1ea-e95bfedc54ad",
+      "source": "c56fceea-eb15-50dc-ad17-2d017c136642",
+      "target": "b95f5b66-2e49-58ec-8e86-70547e37c04f",
+      "sourceHandle": "vle/te/requirement/description/skip",
+      "targetHandle": "in",
+      "data": {
+        "sourceHandle": "vle/te/requirement/description/skip",
+        "targetHandle": "in",
+        "action": "skip-question",
+        "button_id": "vle/te/requirement/description/skip"
       }
     },
     {
@@ -14851,62 +15164,14 @@
       }
     },
     {
-      "id": "281c4b18-2197-50e8-bc5a-1183b2a9b3b1",
+      "id": "cd10b7fc-2dd3-5ba8-a2ee-76b668b778f3",
       "source": "9eb08e8f-b6b8-5d21-87e5-bde77a2dc29e",
-      "target": "899ffacb-a0e4-5b1c-844d-fe09f934756a",
+      "target": "9f16ab9d-c9af-50ea-93de-b53943334874",
       "sourceHandle": "default",
       "targetHandle": "in",
       "data": {
         "sourceHandle": "default",
         "targetHandle": "in"
-      }
-    },
-    {
-      "id": "a4bafd32-5027-5710-8d92-f69e25398fe6",
-      "source": "899ffacb-a0e4-5b1c-844d-fe09f934756a",
-      "target": "9f16ab9d-c9af-50ea-93de-b53943334874",
-      "sourceHandle": "vle/kn/register/language/en",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "vle/kn/register/language/en",
-        "targetHandle": "in",
-        "button_id": "vle/kn/register/language/en"
-      }
-    },
-    {
-      "id": "db9f0d30-2df4-54a8-9557-f53f4a211144",
-      "source": "899ffacb-a0e4-5b1c-844d-fe09f934756a",
-      "target": "9f16ab9d-c9af-50ea-93de-b53943334874",
-      "sourceHandle": "vle/kn/register/language/hi",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "vle/kn/register/language/hi",
-        "targetHandle": "in",
-        "button_id": "vle/kn/register/language/hi"
-      }
-    },
-    {
-      "id": "95ca8f7f-929b-5e5f-9765-478768334661",
-      "source": "899ffacb-a0e4-5b1c-844d-fe09f934756a",
-      "target": "9f16ab9d-c9af-50ea-93de-b53943334874",
-      "sourceHandle": "vle/kn/register/language/te",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "vle/kn/register/language/te",
-        "targetHandle": "in",
-        "button_id": "vle/kn/register/language/te"
-      }
-    },
-    {
-      "id": "4841392c-2b33-5936-85f9-2be0c10cfd09",
-      "source": "899ffacb-a0e4-5b1c-844d-fe09f934756a",
-      "target": "9f16ab9d-c9af-50ea-93de-b53943334874",
-      "sourceHandle": "vle/kn/register/language/kn",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "vle/kn/register/language/kn",
-        "targetHandle": "in",
-        "button_id": "vle/kn/register/language/kn"
       }
     },
     {
@@ -14992,9 +15257,9 @@
       }
     },
     {
-      "id": "d367f588-f1ac-57da-a8f9-cfb068feb4ff",
+      "id": "b9f627b1-5f07-5919-938d-f08b28355aa7",
       "source": "3c5d1583-07e9-5242-920f-b8a40406d1b6",
-      "target": "42cf4cac-74e7-5fb8-8259-995badf93f18",
+      "target": "4e94992c-df2c-5f55-82ad-90742163cb09",
       "sourceHandle": "vle/kn/requirement/category/seeds",
       "targetHandle": "in",
       "data": {
@@ -15004,9 +15269,9 @@
       }
     },
     {
-      "id": "206de14d-8f21-541a-8324-e9e57c3e73c1",
+      "id": "e2e31bae-d298-571c-be72-4e65b224aaa5",
       "source": "3c5d1583-07e9-5242-920f-b8a40406d1b6",
-      "target": "42cf4cac-74e7-5fb8-8259-995badf93f18",
+      "target": "4e94992c-df2c-5f55-82ad-90742163cb09",
       "sourceHandle": "vle/kn/requirement/category/fertilisers",
       "targetHandle": "in",
       "data": {
@@ -15016,9 +15281,9 @@
       }
     },
     {
-      "id": "f9ecec8e-2a66-5ee7-b78e-b13fd298df63",
+      "id": "7ec90bc9-4e0c-56e4-8056-842b6df97358",
       "source": "3c5d1583-07e9-5242-920f-b8a40406d1b6",
-      "target": "42cf4cac-74e7-5fb8-8259-995badf93f18",
+      "target": "4e94992c-df2c-5f55-82ad-90742163cb09",
       "sourceHandle": "vle/kn/requirement/category/pesticides",
       "targetHandle": "in",
       "data": {
@@ -15028,9 +15293,9 @@
       }
     },
     {
-      "id": "a1cde2d6-4ddb-594d-873e-59aa78565ea8",
+      "id": "b0de026d-7a7a-5ea3-ad40-201985a9f1bc",
       "source": "3c5d1583-07e9-5242-920f-b8a40406d1b6",
-      "target": "42cf4cac-74e7-5fb8-8259-995badf93f18",
+      "target": "4e94992c-df2c-5f55-82ad-90742163cb09",
       "sourceHandle": "vle/kn/requirement/category/farm_equipment",
       "targetHandle": "in",
       "data": {
@@ -15040,9 +15305,9 @@
       }
     },
     {
-      "id": "2a2e1b9e-4282-5dcd-8a4a-082f4239ecd1",
+      "id": "d0c17993-659a-5708-9b1f-6cac7c490c89",
       "source": "3c5d1583-07e9-5242-920f-b8a40406d1b6",
-      "target": "42cf4cac-74e7-5fb8-8259-995badf93f18",
+      "target": "4e94992c-df2c-5f55-82ad-90742163cb09",
       "sourceHandle": "vle/kn/requirement/category/sell_produce",
       "targetHandle": "in",
       "data": {
@@ -15052,9 +15317,9 @@
       }
     },
     {
-      "id": "5af6784f-ced4-5ed0-9a83-6aa90fbfc7b2",
+      "id": "26b87f15-6534-5a16-9833-a954a66138b4",
       "source": "3c5d1583-07e9-5242-920f-b8a40406d1b6",
-      "target": "42cf4cac-74e7-5fb8-8259-995badf93f18",
+      "target": "4e94992c-df2c-5f55-82ad-90742163cb09",
       "sourceHandle": "vle/kn/requirement/category/crop_advisory",
       "targetHandle": "in",
       "data": {
@@ -15064,9 +15329,9 @@
       }
     },
     {
-      "id": "839f0d32-580a-5cad-ac7d-9b8a2ce707c8",
+      "id": "f6596450-fbc5-554d-a536-2626f3c205db",
       "source": "3c5d1583-07e9-5242-920f-b8a40406d1b6",
-      "target": "42cf4cac-74e7-5fb8-8259-995badf93f18",
+      "target": "4e94992c-df2c-5f55-82ad-90742163cb09",
       "sourceHandle": "vle/kn/requirement/category/financial_assistance",
       "targetHandle": "in",
       "data": {
@@ -15076,9 +15341,9 @@
       }
     },
     {
-      "id": "1a07eec2-362f-57e5-aaef-130c23f540db",
+      "id": "05a1b410-7c94-518c-917e-1c7bddf45fa6",
       "source": "3c5d1583-07e9-5242-920f-b8a40406d1b6",
-      "target": "42cf4cac-74e7-5fb8-8259-995badf93f18",
+      "target": "4e94992c-df2c-5f55-82ad-90742163cb09",
       "sourceHandle": "vle/kn/requirement/category/government_schemes",
       "targetHandle": "in",
       "data": {
@@ -15088,9 +15353,9 @@
       }
     },
     {
-      "id": "8898b853-067e-509b-b82d-62e5bcb8aa58",
+      "id": "79421009-9e5a-5c11-929c-f4fc5bdc74c2",
       "source": "3c5d1583-07e9-5242-920f-b8a40406d1b6",
-      "target": "42cf4cac-74e7-5fb8-8259-995badf93f18",
+      "target": "4e94992c-df2c-5f55-82ad-90742163cb09",
       "sourceHandle": "vle/kn/requirement/category/irrigation",
       "targetHandle": "in",
       "data": {
@@ -15112,9 +15377,9 @@
       }
     },
     {
-      "id": "4fe6768a-bdba-5fd8-90ca-fd94fad537a3",
+      "id": "e6e1c652-4d4d-5f83-82c5-782373c6384e",
       "source": "2ffc88d9-7680-5c01-a0a0-c9dac5167769",
-      "target": "42cf4cac-74e7-5fb8-8259-995badf93f18",
+      "target": "4e94992c-df2c-5f55-82ad-90742163cb09",
       "sourceHandle": "vle/kn/requirement/category-more/soil_testing",
       "targetHandle": "in",
       "data": {
@@ -15124,15 +15389,87 @@
       }
     },
     {
-      "id": "7ee00d79-6c26-5d6c-b750-60d84777bda1",
+      "id": "3fdc8b6a-3064-5df6-81e2-91b8745fa72a",
       "source": "2ffc88d9-7680-5c01-a0a0-c9dac5167769",
-      "target": "42cf4cac-74e7-5fb8-8259-995badf93f18",
+      "target": "4e94992c-df2c-5f55-82ad-90742163cb09",
       "sourceHandle": "vle/kn/requirement/category-more/other",
       "targetHandle": "in",
       "data": {
         "sourceHandle": "vle/kn/requirement/category-more/other",
         "targetHandle": "in",
         "button_id": "vle/kn/requirement/category-more/other"
+      }
+    },
+    {
+      "id": "a56e3ce6-dee4-5907-85ce-9fa2c2400be6",
+      "source": "4e94992c-df2c-5f55-82ad-90742163cb09",
+      "target": "cb125e7d-117e-5c90-9e7b-00ce3b1f315f",
+      "sourceHandle": "default",
+      "targetHandle": "in",
+      "data": {
+        "sourceHandle": "default",
+        "targetHandle": "in"
+      }
+    },
+    {
+      "id": "6cedc9ea-39d5-5bf1-a361-a3e359ba610c",
+      "source": "4e94992c-df2c-5f55-82ad-90742163cb09",
+      "target": "cb125e7d-117e-5c90-9e7b-00ce3b1f315f",
+      "sourceHandle": "vle/kn/requirement/product/skip",
+      "targetHandle": "in",
+      "data": {
+        "sourceHandle": "vle/kn/requirement/product/skip",
+        "targetHandle": "in",
+        "action": "skip-question",
+        "button_id": "vle/kn/requirement/product/skip"
+      }
+    },
+    {
+      "id": "f56ee886-5c2a-5fd4-96a7-90bffcf838b4",
+      "source": "cb125e7d-117e-5c90-9e7b-00ce3b1f315f",
+      "target": "50eeb405-dfb4-5c57-9616-5c8737926a15",
+      "sourceHandle": "default",
+      "targetHandle": "in",
+      "data": {
+        "sourceHandle": "default",
+        "targetHandle": "in"
+      }
+    },
+    {
+      "id": "2d1a99bb-d9bc-5e26-a52e-0139e9f23be6",
+      "source": "cb125e7d-117e-5c90-9e7b-00ce3b1f315f",
+      "target": "50eeb405-dfb4-5c57-9616-5c8737926a15",
+      "sourceHandle": "vle/kn/requirement/quantity/skip",
+      "targetHandle": "in",
+      "data": {
+        "sourceHandle": "vle/kn/requirement/quantity/skip",
+        "targetHandle": "in",
+        "action": "skip-question",
+        "button_id": "vle/kn/requirement/quantity/skip"
+      }
+    },
+    {
+      "id": "4d912833-04e6-5de3-8f0c-570a1fa4e9b6",
+      "source": "50eeb405-dfb4-5c57-9616-5c8737926a15",
+      "target": "42cf4cac-74e7-5fb8-8259-995badf93f18",
+      "sourceHandle": "default",
+      "targetHandle": "in",
+      "data": {
+        "sourceHandle": "default",
+        "targetHandle": "in"
+      }
+    },
+    {
+      "id": "86c4f587-2fdc-51b8-9912-e3ba0b7efd40",
+      "source": "50eeb405-dfb4-5c57-9616-5c8737926a15",
+      "target": "42cf4cac-74e7-5fb8-8259-995badf93f18",
+      "sourceHandle": "vle/kn/requirement/unit/skip",
+      "targetHandle": "in",
+      "data": {
+        "sourceHandle": "vle/kn/requirement/unit/skip",
+        "targetHandle": "in",
+        "action": "skip-question",
+        "button_id": "vle/kn/requirement/unit/skip"
       }
     },
     {
@@ -15144,6 +15481,19 @@
       "data": {
         "sourceHandle": "default",
         "targetHandle": "in"
+      }
+    },
+    {
+      "id": "9e16a6a4-c934-51ba-89a0-b9234bc70aff",
+      "source": "42cf4cac-74e7-5fb8-8259-995badf93f18",
+      "target": "b8f01c79-d11e-58ad-b0ec-8a418e33fa79",
+      "sourceHandle": "vle/kn/requirement/description/skip",
+      "targetHandle": "in",
+      "data": {
+        "sourceHandle": "vle/kn/requirement/description/skip",
+        "targetHandle": "in",
+        "action": "skip-question",
+        "button_id": "vle/kn/requirement/description/skip"
       }
     },
     {

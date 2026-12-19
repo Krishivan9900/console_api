@@ -67,6 +67,27 @@ const executeNode = async ({ bot, session, currentNode }) => {
             }
             // Replace variables
             requestBody = (0, utils_2.replaceVariables)(requestBody, session.variables || {});
+            if (/\/api\/vle\/farmers\/[^/]+\/requirements(?:\?.*)?$/.test(requestUrl) &&
+                requestBody && typeof requestBody === "object" && Array.isArray(requestBody.requirements)) {
+                requestBody = {
+                    ...requestBody,
+                    requirements: requestBody.requirements.map(requirement => {
+                        const normalized = { ...requirement };
+                        for (const field of ['product_name', 'quantity', 'unit', 'description']) {
+                            const value = normalized[field];
+                            if (value === null || value === undefined ||
+                                (typeof value === 'string' && !value.trim())) {
+                                delete normalized[field];
+                            }
+                        }
+                        if (typeof normalized.quantity === 'string' && normalized.quantity.trim()) {
+                            const quantity = Number(normalized.quantity);
+                            if (Number.isFinite(quantity)) normalized.quantity = quantity;
+                        }
+                        return normalized;
+                    }),
+                };
+            }
             // Krishivan's lookup accepts national numbers, while WhatsApp sends 91-prefixed IDs.
             // Keep the session phone unchanged for WhatsApp replies and registration attribution.
             if (/\/farmer-function\/check-user\/?(?:\?.*)?$/.test(data?.attributes?.url || '') &&
@@ -79,6 +100,14 @@ const executeNode = async ({ bot, session, currentNode }) => {
             }
             requestHeaders = (0, utils_2.replaceVariables)(requestHeaders, session.variables || {});
             requestParams = (0, utils_2.replaceVariables)(requestParams, session.variables || {});
+            if (Array.isArray(requestParams)) {
+                requestParams = requestParams.reduce((acc, item) => {
+                    if (item && typeof item.key === "string" && item.key.trim()) {
+                        acc[item.key] = item.value;
+                    }
+                    return acc;
+                }, {});
+            }
             /**
              * Convert
              * [
@@ -154,7 +183,12 @@ const executeNode = async ({ bot, session, currentNode }) => {
                 .find(message => typeof message === 'string' && message.trim());
             const farmerListUrl = /^https:\/\/l07yapr0ub\.execute-api\.ap-south-1\.amazonaws\.com\/prod\/farmer-function\/api\/vle\/farmers(?:\?.*)?$/.test(requestUrl) &&
                 String(data?.attributes?.method || 'GET').toUpperCase() === 'GET';
-            const farmers = response.data?.data;
+            const listData = response.data?.data;
+            const farmers = Array.isArray(listData) ? listData
+                : Array.isArray(listData?.farmers) ? listData.farmers
+                    : Array.isArray(listData?.items) ? listData.items
+                        : Array.isArray(response.data?.farmers) ? response.data.farmers : null;
+            const pagination = response.data?.pagination || listData?.pagination;
             const language = String(session.variables?.native_language || '').trim().toLowerCase();
             const farmerMessages = {
                 en: { empty: 'No farmers were found for your VLE account.', failed: 'We could not load your farmers. Please try again later.' },
@@ -168,7 +202,19 @@ const executeNode = async ({ bot, session, currentNode }) => {
             const listSucceeded = farmerListUrl && response.status >= 200 && response.status < 300 &&
                 response.data?.success === true && Array.isArray(farmers);
             const farmerSummary = listSucceeded && farmers.length
-                ? farmers.map((farmer, index) => `${index + 1}. ${farmer.name || 'Farmer'} — ${farmer.mobile || 'No mobile'} — ${farmer.village || 'No village'}`).join('\n')
+                ? [
+                    ...farmers.map((farmer, index) => {
+                        const requirementCount = farmer.requirement_count ?? farmer.requirements_count ??
+                            farmer.requirementsCount ?? farmer.total_requirements;
+                        const requirementSummary = requirementCount === undefined || requirementCount === null
+                            ? '' : ` — Requirements: ${requirementCount}`;
+                        return `${index + 1}. ${farmer.name || 'Farmer'} — ${farmer.mobile || 'No mobile'} — ${farmer.village || 'No village'}${requirementSummary}`;
+                    }),
+                    ...(pagination ? [`Page ${pagination.page ?? pagination.current_page ?? 1}` +
+                        `${pagination.total_pages ?? pagination.totalPages ? ` of ${pagination.total_pages ?? pagination.totalPages}` : ''}` +
+                        `${pagination.total ?? pagination.total_farmers ?? pagination.total_count
+                            ? ` · ${pagination.total ?? pagination.total_farmers ?? pagination.total_count} farmers` : ''}`] : []),
+                ].join('\n')
                 : farmerMessages[languageKey][listSucceeded ? 'empty' : 'failed'];
             const invalidGstin = /\/farmer-function\/verify-gstin\/?(?:\?.*)?$/.test(data?.attributes?.url || '') &&
                 (response.data?.data?.valid === false || response.data?.success === false);

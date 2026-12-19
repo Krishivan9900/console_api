@@ -111,8 +111,9 @@ function runtime({ registered = true, override, bot = flow, dashboardRole } = {}
         data = { success: true, data: { requirement_ids: ['requirement-1'], total_requirements_added: 1 } };
       }
       else if (request.url.endsWith('/api/vle/farmers') && request.method === 'GET') {
-        data = { success: true, data: [{ farmer_id: 'FR12345678', name: 'Ramesh Kumar',
-          mobile: '9876543210', village: 'Shankarpally' }], pagination: { page: 1, limit: 10, total: 1 } };
+        data = { success: true, data: { farmers: [{ farmer_id: 'FR12345678', name: 'Ramesh Kumar',
+          mobile: '9876543210', village: 'Shankarpally', requirement_count: 2 }],
+        pagination: { page: 1, limit: 10, total: 1, total_pages: 1 } } };
       }
       else if (request.url.includes('/api/ai/')) data = { success: true, data: { answer: 'Example AI answer' } };
       else throw new Error(`Unexpected endpoint: ${request.url}`);
@@ -184,10 +185,10 @@ function runtime({ registered = true, override, bot = flow, dashboardRole } = {}
     skip: () => {
       const skip = current().data.attributes.skipButton;
       assert(skip, `Missing Skip button on ${current().data.attributes.variable}`);
-      return handleIncomingMessageChatBot(session.phoneNumberId, {
+      return handleIncomingMessageChatBot(session.phoneNumberId, withMessageId({
         from: session.variables.phone_number,
         type: 'interactive', interactive: { button_reply: skip },
-      }, 'Customer');
+      }), 'Customer');
     },
     image: () => reply('', null, { from: session.variables.phone_number, type: 'image', image: { id: 'uploaded-image' } }),
     location: () => reply('', null, { from: session.variables.phone_number, type: 'location', location: { latitude: 17.48, longitude: 78.53 } }),
@@ -740,8 +741,8 @@ test('VLE farmer menu registers farmers, saves requirements idempotently and lis
   assert.equal(registrationPrompt.text, 'Please enter the farmer name.');
   await rt.answer('Ramesh Kumar');
   await rt.answer('9876543210');
-  await rt.answer('Shankarpally');
-  await rt.click('te');
+  const registrationResult = await rt.answer('Shankarpally');
+  assert(messages(registrationResult).some(message => message?.text?.includes('FR12345678')));
   assert.match(rt.current().data.attributes.message.interactive.body.text, /Namaste!/);
   assert.match(rt.current().data.attributes.message.interactive.body.text, /How can I assist you today\?/);
   assert.deepEqual(rt.current().data.attributes.message.interactive.action.buttons.map(item => item.reply.title),
@@ -749,7 +750,7 @@ test('VLE farmer menu registers farmers, saves requirements idempotently and lis
 
   const registration = rt.requests.find(request => request.url.endsWith('/api/vle/farmers') && request.method === 'POST');
   assert.deepEqual(JSON.parse(JSON.stringify(registration.data)), {
-    name: 'Ramesh Kumar', mobile: '9876543210', village: 'Shankarpally', primary_language: 'te',
+    name: 'Ramesh Kumar', mobile: '9876543210', village: 'Shankarpally',
   });
   assert.equal(registration.headers['X-Internal-Api-Key'], 'test-internal-key');
   assert.equal(registration.headers['X-WhatsApp-Sender'], '919372597458');
@@ -758,18 +759,47 @@ test('VLE farmer menu registers farmers, saves requirements idempotently and lis
   await rt.click('requirement');
   await rt.answer('FR12345678');
   await rt.click('seeds');
-  await rt.answer('Paddy seeds for next season');
+  await rt.answer('Paddy Seeds');
+  await rt.answer('50');
+  await rt.answer('kg');
+  await rt.answer('Required for upcoming cultivation');
   const requirement = rt.requests.find(request => request.url.endsWith('/FR12345678/requirements'));
   assert.equal(requirement.method, 'POST');
   assert.deepEqual(JSON.parse(JSON.stringify(requirement.data)), {
-    requirements: [{ category: 'seeds', description: 'Paddy seeds for next season' }],
+    requirements: [{
+      category: 'seeds', product_name: 'Paddy Seeds', quantity: 50, unit: 'kg',
+      description: 'Required for upcoming cultivation',
+    }],
   });
   assert.match(requirement.headers['Idempotency-Key'], /^wamid\.test\.\d+:requirements$/);
 
   const farmerList = await rt.click('farmers');
-  assert.equal(rt.requests.find(request => request.url.endsWith('/api/vle/farmers') && request.method === 'GET')
-    .headers['X-WhatsApp-Sender'], '919372597458');
-  assert(messages(farmerList).some(message => message?.text?.includes('Ramesh Kumar — 9876543210 — Shankarpally')));
+  const farmerListRequest = rt.requests.find(request => request.url.endsWith('/api/vle/farmers') && request.method === 'GET');
+  assert.equal(farmerListRequest.headers['X-WhatsApp-Sender'], '919372597458');
+  assert.deepEqual(JSON.parse(JSON.stringify(farmerListRequest.params)), { page: '1', limit: '10' });
+  assert(messages(farmerList).some(message => message?.text?.includes('Ramesh Kumar — 9876543210 — Shankarpally — Requirements: 2')));
+  assert(messages(farmerList).some(message => message?.text?.includes('Page 1')));
+});
+
+test('farmer requirements can be saved with only their mandatory category', async () => {
+  const rt = runtime({ dashboardRole: 'vle' });
+  await rt.start();
+  await rt.click('en');
+  await rt.click('import');
+  await rt.click('requirement');
+  await rt.answer('FR12345678');
+  await rt.click('seeds');
+  await rt.skip();
+  await rt.skip();
+  await rt.skip();
+  await rt.skip();
+
+  const requirement = rt.requests.find(request => request.url.endsWith('/FR12345678/requirements'));
+  assert.deepEqual(JSON.parse(JSON.stringify(requirement.data)), {
+    requirements: [{ category: 'seeds' }],
+  });
+  assert.equal(requirement.headers['X-WhatsApp-Sender'], '919372597458');
+  assert.match(requirement.headers['Idempotency-Key'], /^wamid\.test\.\d+:requirements$/);
 });
 
 test('a failed farmer-list request is not presented as an empty farmer list', async () => {
@@ -893,7 +923,8 @@ test('Kannada extension preserves every saved node, edge and trigger outside the
   const { addKannadaToSavedFlow } = require('../scripts/add-kannada-to-saved-flow');
   const updated = addKannadaToSavedFlow(saved);
   assert.deepEqual(addKannadaToSavedFlow(updated), updated);
-  assert.equal(updated.nodes.length, saved.nodes.length + 70);
+  const generatedKannadaNodes = buildUnifiedFlow().nodes.filter(node => node.data.locale === 'kn');
+  assert.equal(updated.nodes.length, saved.nodes.length + generatedKannadaNodes.length);
   for (const node of saved.nodes) {
     const next = updated.nodes.find(candidate => candidate.id === node.id);
     if (node.data.attributes?.variable !== 'native_language') assert.deepEqual(next, node);
