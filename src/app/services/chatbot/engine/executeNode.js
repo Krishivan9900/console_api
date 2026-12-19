@@ -6,6 +6,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.executeNode = exports.endSession = void 0;
 const i18n_1 = require("../i18n");
 const axios_1 = __importDefault(require("axios"));
+const { randomUUID } = require("node:crypto");
 const chatSession_model_1 = __importDefault(require("../../../models/chatSession.model.js"));
 const utils_1 = require("../../../../utils.js");
 const utils_2 = require("../../../../utils.js");
@@ -27,6 +28,41 @@ const executeNode = async ({ bot, session, currentNode }) => {
     const data = currentNode.data;
     const key = data?.key;
     console.log("EXECUTING NODE:", key, data?.title, session?.id);
+    if (key === "@whatsapp/send-business-flow") {
+        const flowId = process.env.WHATSAPP_VLE_FARMER_REGISTRATION_FLOW_ID?.trim();
+        if (!flowId) {
+            console.error("WhatsApp farmer registration Flow ID is not configured.");
+            return {
+                type: "text",
+                text: "Farmer registration is temporarily unavailable. Please try again later.",
+            };
+        }
+        const flowToken = randomUUID();
+        const variables = {
+            ...(session.variables || {}),
+            farmer_registration_flow_token: flowToken,
+        };
+        await chatSession_model_1.default.update(session.id, { variables });
+        return {
+            type: "interactive",
+            interactive: {
+                type: "flow",
+                header: { type: "text", text: "Farmer Registration" },
+                body: { text: "Enter the farmer details and submit the form." },
+                action: {
+                    name: "flow",
+                    parameters: {
+                        flow_message_version: "3",
+                        flow_token: flowToken,
+                        flow_id: flowId,
+                        flow_cta: "Open form",
+                        flow_action: "navigate",
+                        flow_action_payload: { screen: "FARMER_REGISTRATION" },
+                    },
+                },
+            },
+        };
+    }
     /**
      * HTTP Node
      */

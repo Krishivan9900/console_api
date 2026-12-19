@@ -404,16 +404,13 @@ function buildUnifiedFlow({
     importPrompts[language] = importPrompt;
     redirect(importPrompt, menu.nodeId);
 
-    const farmerName = question(`vle/${language}/register/name`, `Farmer name (${language})`,
-      t.farmerName, 'farmer_name');
+    const farmerRegistrationForm = add(`vle/${language}/register/form`,
+      '@whatsapp/send-business-flow', `Farmer Registration Form (${language})`, {});
     edge(isVleUploader, vleMenu.nodeId, undefined, true);
-    const farmerMobile = question(`vle/${language}/register/mobile`, `Farmer mobile (${language})`,
-      t.farmerMobile, 'farmer_mobile');
-    const farmerVillage = question(`vle/${language}/register/village`, `Farmer village (${language})`,
-      t.farmerVillage, 'farmer_village');
     const registerFarmer = http(`vle/${language}/register/save`, 'Register VLE farmer',
       '/api/vle/farmers', {
         name: '{{farmer_name}}', mobile: '{{farmer_mobile}}', village: '{{farmer_village}}',
+        primary_language: '{{farmer_language}}',
       });
     const alreadyRegistered = condition(`vle/${language}/register/already-registered`,
       'Farmer already registered?', [
@@ -429,10 +426,8 @@ function buildUnifiedFlow({
       t.farmerSaved);
     const farmerFailed = text(`vle/${language}/register/failure`, 'Farmer registration failed',
       t.farmerSaveFailed);
-    vleMenu.connect('register', farmerName);
-    edge(farmerName, farmerMobile);
-    edge(farmerMobile, farmerVillage);
-    edge(farmerVillage, registerFarmer);
+    vleMenu.connect('register', farmerRegistrationForm);
+    edge(farmerRegistrationForm, registerFarmer);
     edge(registerFarmer, alreadyRegistered);
     edge(alreadyRegistered, farmerAlreadyRegistered, undefined, true);
     edge(alreadyRegistered, registrationSaved, undefined, false);

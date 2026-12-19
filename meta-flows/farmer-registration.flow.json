@@ -1,0 +1,79 @@
+{
+  "version": "7.2",
+  "screens": [
+    {
+      "id": "FARMER_REGISTRATION",
+      "title": "Farmer Registration",
+      "terminal": true,
+      "layout": {
+        "type": "SingleColumnLayout",
+        "children": [
+          {
+            "type": "Form",
+            "name": "farmer_registration_form",
+            "children": [
+              {
+                "type": "TextInput",
+                "name": "farmer_name",
+                "label": "Farmer Name",
+                "input-type": "text",
+                "required": true,
+                "max-chars": 80
+              },
+              {
+                "type": "TextInput",
+                "name": "mobile",
+                "label": "Mobile Number",
+                "input-type": "phone",
+                "required": true,
+                "pattern": "^[6-9][0-9]{9}$",
+                "helper-text": "Enter a valid 10-digit mobile number"
+              },
+              {
+                "type": "TextInput",
+                "name": "village",
+                "label": "Village",
+                "input-type": "text",
+                "required": true,
+                "max-chars": 80
+              },
+              {
+                "type": "Dropdown",
+                "name": "preferred_language",
+                "label": "Preferred Language",
+                "required": true,
+                "data-source": [
+                  {
+                    "id": "te",
+                    "title": "Telugu"
+                  },
+                  {
+                    "id": "hi",
+                    "title": "Hindi"
+                  },
+                  {
+                    "id": "en",
+                    "title": "English"
+                  }
+                ]
+              },
+              {
+                "type": "Footer",
+                "label": "Submit",
+                "on-click-action": {
+                  "name": "complete",
+                  "payload": {
+                    "farmer_name": "${form.farmer_name}",
+                    "mobile": "${form.mobile}",
+                    "village": "${form.village}",
+                    "primary_language": "${form.preferred_language}"
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -9,6 +9,7 @@ const { buildUnifiedFlow } = require('../scripts/build-unified-flow');
 const flow = require('../krishivan-unified.flow.json');
 const logic = require('../src/app/services/chatbot/engine/condition.logic');
 const { normalizeRegistrationPhoneNumber } = require('../src/phone');
+const farmerRegistration = require('../src/app/services/chatbot/flows/farmerRegistration');
 const { matchesTriggerKeyword } = require('../src/app/services/chatbot/trigger.logic');
 const productSearchLogic = require('../src/app/services/productSearch.logic');
 
@@ -17,7 +18,10 @@ function loadModule(file, mocks) {
   vm.runInNewContext(ts.transpileModule(fs.readFileSync(path.join(__dirname, '..', file), 'utf8'), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020, esModuleInterop: true },
   }).outputText, {
-    exports, URL, process: { env: { KRISHIVAN_INTERNAL_API_KEY: 'test-internal-key' } }, console: { log() {}, info() {}, error() {} },
+    exports, URL, process: { env: {
+      KRISHIVAN_INTERNAL_API_KEY: 'test-internal-key',
+      WHATSAPP_VLE_FARMER_REGISTRATION_FLOW_ID: 'test-farmer-registration-flow',
+    } }, console: { log() {}, info() {}, error() {} },
     require: createRequire(file, mocks),
   });
   return exports;
@@ -30,6 +34,7 @@ function runtime({ registered = true, override, bot = flow, dashboardRole } = {}
   const downloads = [];
   let restarts = 0;
   let incomingCount = 0;
+  let flowTokenCount = 0;
   const withMessageId = message => ({ id: message.id || `wamid.test.${++incomingCount}`, ...message });
   const session = {
     id: 'session', chatbot_id: bot.id, active: true, phoneNumberId: '760184003848443',
@@ -126,6 +131,7 @@ function runtime({ registered = true, override, bot = flow, dashboardRole } = {}
     './condition.logic': logic,
     '../i18n': require('../src/app/services/chatbot/i18n'),
     './productSearch': { executeProductMessageNode },
+    'node:crypto': { randomUUID: () => `test-flow-token-${++flowTokenCount}` },
   });
   const { menuFlow } = loadModule('src/app/services/chatbot/flows/menu.flow.js', {
     '@surefy/console/app/models/chatSession.model': model,
@@ -134,6 +140,7 @@ function runtime({ registered = true, override, bot = flow, dashboardRole } = {}
     '@surefy/console/utils': { downloadImage: async id => { downloads.push(id); return { firebaseUrl: 'https://example.test/upload.jpg' }; } },
     '../trigger.logic': require('../src/app/services/chatbot/trigger.logic'),
     '../i18n': require('../src/app/services/chatbot/i18n'),
+    './farmerRegistration': require('../src/app/services/chatbot/flows/farmerRegistration'),
   });
   const { resumeAfterFpoLeadImport } = loadModule('src/app/services/chatbot/fpoImport.flow.js', {
     '../../models/chatSession.model': model,
@@ -182,6 +189,14 @@ function runtime({ registered = true, override, bot = flow, dashboardRole } = {}
       return executeNode({ bot, session, currentNode: bot.nodes.find(n => n.id === bot.edges.find(e => e.source === trigger.id).target) });
     },
     answer: value => reply(value),
+    submitFlow: values => handleIncomingMessageChatBot(session.phoneNumberId, withMessageId({
+      from: session.variables.phone_number,
+      type: 'interactive',
+      interactive: { nfm_reply: { name: 'flow', response_json: JSON.stringify({
+        flow_token: session.variables.farmer_registration_flow_token,
+        data: values,
+      }) } },
+    }), 'Customer'),
     skip: () => {
       const skip = current().data.attributes.skipButton;
       assert(skip, `Missing Skip button on ${current().data.attributes.variable}`);
@@ -252,6 +267,9 @@ test('previously saved service edges with only sourceHandle also follow the clic
 test('stored flow is reproducible, uses one number, and has complete branch and button connections', () => {
   assert.deepEqual(flow, buildUnifiedFlow());
   assert.deepEqual(flow.phoneNumberIds, ['760184003848443']);
+  assert.equal(flow.nodes.filter(n => n.data.key === '@whatsapp/send-business-flow').length, 4);
+  assert.equal(flow.nodes.filter(n => n.data.key === '@whatsapp/ask-question' &&
+    ['farmer_name', 'farmer_mobile', 'farmer_village'].includes(n.data.attributes?.variable)).length, 0);
   const trigger = flow.nodes.find(n => n.type === 'trigger');
   assert.equal(flow.nodes.filter(n => n.type === 'trigger').length, 1);
   assert.deepEqual(trigger.data.attributes.receiverIds, flow.phoneNumberIds);
@@ -737,11 +755,16 @@ test('VLE farmer menu registers farmers, saves requirements idempotently and lis
   assert.deepEqual(actionMenu.interactive.action.buttons.map(item => item.reply.title),
     ['Register Farmer', 'Add Farmer Req.', 'View VLE Farmers']);
   const registrationPrompt = await rt.click('register');
-  assert.equal(rt.current().data.attributes.variable, 'farmer_name');
-  assert.equal(registrationPrompt.text, 'Please enter the farmer name.');
-  await rt.answer('Ramesh Kumar');
-  await rt.answer('9876543210');
-  const registrationResult = await rt.answer('Shankarpally');
+  assert.equal(rt.current().data.key, '@whatsapp/send-business-flow');
+  assert.equal(registrationPrompt.interactive.type, 'flow');
+  assert.equal(registrationPrompt.interactive.action.parameters.flow_id, 'test-farmer-registration-flow');
+  assert.equal(registrationPrompt.interactive.action.parameters.flow_action_payload.screen, 'FARMER_REGISTRATION');
+  const registrationResult = await rt.submitFlow({
+    farmer_name: 'Ramesh Kumar',
+    mobile: '9876543210',
+    village: 'Shankarpally',
+    primary_language: 'te',
+  });
   assert(messages(registrationResult).some(message => message?.text?.includes('FR12345678')));
   assert.match(rt.current().data.attributes.message.interactive.body.text, /Namaste!/);
   assert.match(rt.current().data.attributes.message.interactive.body.text, /How can I assist you today\?/);
@@ -750,7 +773,7 @@ test('VLE farmer menu registers farmers, saves requirements idempotently and lis
 
   const registration = rt.requests.find(request => request.url.endsWith('/api/vle/farmers') && request.method === 'POST');
   assert.deepEqual(JSON.parse(JSON.stringify(registration.data)), {
-    name: 'Ramesh Kumar', mobile: '9876543210', village: 'Shankarpally',
+    name: 'Ramesh Kumar', mobile: '9876543210', village: 'Shankarpally', primary_language: 'te',
   });
   assert.equal(registration.headers['X-Internal-Api-Key'], 'test-internal-key');
   assert.equal(registration.headers['X-WhatsApp-Sender'], '919372597458');
@@ -827,9 +850,9 @@ test('already-registered farmers return their existing ID instead of a registrat
   await rt.click('en');
   await rt.click('import');
   await rt.click('register');
-  await rt.answer('Ramesh Kumar');
-  await rt.answer('8446151504');
-  const result = await rt.answer('Shankarpally');
+  const result = await rt.submitFlow({
+    farmer_name: 'Ramesh Kumar', mobile: '8446151504', village: 'Shankarpally', primary_language: 'hi',
+  });
   assert(messages(result).some(message =>
     message?.text?.includes('This farmer is already registered. Farmer ID: FR12345678')));
   assert(!messages(result).some(message => message?.text?.includes('We could not register this farmer')));
@@ -846,12 +869,62 @@ test('farmer registration failures include the API status and error message', as
   await rt.click('en');
   await rt.click('import');
   await rt.click('register');
-  await rt.answer('Ramesh Kumar');
-  await rt.answer('8446151504');
-  const result = await rt.answer('Shankarpally');
+  const result = await rt.submitFlow({
+    farmer_name: 'Ramesh Kumar', mobile: '8446151504', village: 'Shankarpally', primary_language: 'en',
+  });
   assert(messages(result).some(message =>
     message?.text?.includes('HTTP 400') &&
     message.text.includes('Mobile number is already assigned to another VLE')));
+});
+
+test('invalid Flow submissions reopen the form without calling farmer registration', async () => {
+  const rt = runtime({ dashboardRole: 'vle' });
+  await rt.start();
+  await rt.click('en');
+  await rt.click('import');
+  await rt.click('register');
+  const result = await rt.submitFlow({
+    farmer_name: 'Ramesh Kumar', mobile: '123', village: 'Shankarpally', primary_language: 'te',
+  });
+  assert.equal(rt.requests.filter(request =>
+    request.url.endsWith('/api/vle/farmers') && request.method === 'POST').length, 0);
+  assert(messages(result).some(message => message?.text?.includes('valid 10-digit Indian mobile number')));
+  assert(messages(result).some(message => message?.interactive?.type === 'flow'));
+  assert.equal(rt.current().data.key, '@whatsapp/send-business-flow');
+});
+
+test('farmer registration Flow asset contains all required fields and a single submit action', () => {
+  const asset = require('../meta-flows/farmer-registration.flow.json');
+  assert.equal(asset.screens.length, 1);
+  const form = asset.screens[0].layout.children.find(child => child.type === 'Form');
+  const fields = form.children.filter(child => child.type !== 'Footer');
+  assert.deepEqual(fields.map(field => field.label),
+    ['Farmer Name', 'Mobile Number', 'Village', 'Preferred Language']);
+  assert.deepEqual(fields[3]['data-source'].map(option => [option.id, option.title]),
+    [['te', 'Telugu'], ['hi', 'Hindi'], ['en', 'English']]);
+  const footer = form.children.filter(child => child.type === 'Footer');
+  assert.equal(footer.length, 1);
+  assert.equal(footer[0].label, 'Submit');
+  assert.deepEqual(footer[0]['on-click-action'].payload, {
+    farmer_name: '${form.farmer_name}',
+    mobile: '${form.mobile}',
+    village: '${form.village}',
+    primary_language: '${form.preferred_language}',
+  });
+});
+
+test('farmer Flow submissions require the active per-session token', () => {
+  const message = { interactive: { nfm_reply: { name: 'flow', response_json: JSON.stringify({
+    flow_token: 'old-token',
+    data: {
+      farmer_name: 'Ramesh Kumar',
+      mobile: '9876543210',
+      village: 'Shankarpally',
+      primary_language: 'te',
+    },
+  }) } } };
+  assert.match(farmerRegistration.parseFarmerRegistrationSubmission(message, undefined).error, /expired/);
+  assert.match(farmerRegistration.parseFarmerRegistrationSubmission(message, 'current-token').error, /expired/);
 });
 
 test('farmer requirements can be saved with only their mandatory category', async () => {

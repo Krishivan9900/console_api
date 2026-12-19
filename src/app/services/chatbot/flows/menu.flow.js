@@ -9,6 +9,7 @@ const chatSession_model_1 = __importDefault(require("../../../models/chatSession
 const executeNode_1 = require("../engine/executeNode.js");
 const utils_1 = require("../../../../utils.js");
 const trigger_logic_1 = require("../trigger.logic");
+const farmerRegistration_1 = require("./farmerRegistration");
 const menuFlow = async ({ bot, session, incomingId, incomingText, message }) => {
     console.log("Menu Incoming ID", incomingId, incomingText);
     // =========================================
@@ -23,6 +24,47 @@ const menuFlow = async ({ bot, session, incomingId, incomingText, message }) => 
         return null;
     console.log("📍 Current Node:", currentNode.data?.title);
     const nodeKey = currentNode.data?.key;
+    if (nodeKey === "@whatsapp/send-business-flow" && message?.interactive?.nfm_reply) {
+        const submission = (0, farmerRegistration_1.parseFarmerRegistrationSubmission)(
+            message,
+            session.variables?.farmer_registration_flow_token,
+        );
+        if (submission.error) {
+            const form = await (0, executeNode_1.executeNode)({ bot, session, currentNode });
+            return { messages: [{ type: "text", text: submission.error }, form] };
+        }
+        if (!message.id) {
+            return {
+                type: "text",
+                text: "The form submission could not be verified. Please open a new registration form.",
+            };
+        }
+        const edge = bot.edges.find(item => item.source === currentNode.id);
+        const nextNode = edge && bot.nodes.find(item => item.id === edge.target);
+        if (!nextNode) {
+            console.error("Farmer registration form has no save action.", { nodeId: currentNode.id });
+            return {
+                type: "text",
+                text: "Farmer registration could not continue. Please contact support.",
+            };
+        }
+        const updatedVariables = {
+            ...(session.variables || {}),
+            ...submission.data,
+            farmer_registration_flow_token: null,
+            whatsapp_message_id: message.id,
+        };
+        await chatSession_model_1.default.update(session.id, {
+            current_node_id: nextNode.id,
+            last_message: "Farmer registration form submitted",
+            variables: updatedVariables,
+        });
+        return (0, executeNode_1.executeNode)({
+            bot,
+            session: { ...session, current_node_id: nextNode.id, variables: updatedVariables },
+            currentNode: nextNode,
+        });
+    }
     // ========================================
     // GLOBAL INTERACTIVE Actions
     // ========================================
