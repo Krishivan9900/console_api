@@ -31,96 +31,11 @@
               },
               {
                 "type": "TextInput",
-                "name": "pincode",
-                "label": "పిన్‌కోడ్",
-                "input-type": "number",
-                "required": true,
-                "pattern": "^[0-9]{6}$",
-                "helper-text": "చెల్లుబాటు అయ్యే 6-అంకెల పిన్‌కోడ్ నమోదు చేయండి"
-              },
-              {
-                "type": "Dropdown",
-                "name": "requirement_category",
-                "label": "అవసరపు వర్గం",
-                "required": false,
-                "data-source": [
-                  {
-                    "id": "seeds",
-                    "title": "విత్తనాలు"
-                  },
-                  {
-                    "id": "fertilisers",
-                    "title": "ఎరువులు"
-                  },
-                  {
-                    "id": "pesticides",
-                    "title": "పురుగుమందులు"
-                  },
-                  {
-                    "id": "farm_equipment",
-                    "title": "వ్యవసాయ పరికరాలు"
-                  },
-                  {
-                    "id": "sell_produce",
-                    "title": "పంటలను అమ్మండి"
-                  },
-                  {
-                    "id": "crop_advisory",
-                    "title": "పంట సలహా"
-                  },
-                  {
-                    "id": "financial_assistance",
-                    "title": "ఆర్థిక సహాయం"
-                  },
-                  {
-                    "id": "government_schemes",
-                    "title": "ప్రభుత్వ పథకాలు"
-                  },
-                  {
-                    "id": "irrigation",
-                    "title": "నీటిపారుదల"
-                  },
-                  {
-                    "id": "soil_testing",
-                    "title": "నేల పరీక్ష"
-                  },
-                  {
-                    "id": "other",
-                    "title": "ఇతర"
-                  }
-                ]
-              },
-              {
-                "type": "TextInput",
                 "name": "requirement_product_name",
                 "label": "ఉత్పత్తి పేరు",
                 "input-type": "text",
-                "required": false,
+                "required": true,
                 "max-chars": 100
-              },
-              {
-                "type": "TextInput",
-                "name": "requirement_quantity",
-                "label": "పరిమాణం",
-                "input-type": "text",
-                "required": false,
-                "max-chars": 50
-              },
-              {
-                "type": "TextInput",
-                "name": "requirement_unit",
-                "label": "యూనిట్ (ఉదా. kg)",
-                "input-type": "text",
-                "required": false,
-                "max-chars": 20
-              },
-              {
-                "type": "TextInput",
-                "name": "requirement_description",
-                "label": "వివరణ",
-                "input-type": "text",
-                "required": false,
-                "max-chars": 500
               },
               {
                 "type": "Footer",
@@ -130,12 +45,7 @@
                   "payload": {
                     "farmer_name": "${form.farmer_name}",
                     "mobile": "${form.mobile}",
-                    "pincode": "${form.pincode}",
-                    "requirement_category": "${form.requirement_category}",
-                    "requirement_product_name": "${form.requirement_product_name}",
-                    "requirement_quantity": "${form.requirement_quantity}",
-                    "requirement_unit": "${form.requirement_unit}",
-                    "requirement_description": "${form.requirement_description}"
+                    "requirement_product_name": "${form.requirement_product_name}"
                   }
                 }
               }

@@ -31,96 +31,11 @@
               },
               {
                 "type": "TextInput",
-                "name": "pincode",
-                "label": "Pincode",
-                "input-type": "number",
-                "required": true,
-                "pattern": "^[0-9]{6}$",
-                "helper-text": "Enter a valid 6-digit pincode"
-              },
-              {
-                "type": "Dropdown",
-                "name": "requirement_category",
-                "label": "Requirement category",
-                "required": false,
-                "data-source": [
-                  {
-                    "id": "seeds",
-                    "title": "Seeds"
-                  },
-                  {
-                    "id": "fertilisers",
-                    "title": "Fertilisers"
-                  },
-                  {
-                    "id": "pesticides",
-                    "title": "Pesticides"
-                  },
-                  {
-                    "id": "farm_equipment",
-                    "title": "Farm Equipment"
-                  },
-                  {
-                    "id": "sell_produce",
-                    "title": "Sell Produce"
-                  },
-                  {
-                    "id": "crop_advisory",
-                    "title": "Crop Advisory"
-                  },
-                  {
-                    "id": "financial_assistance",
-                    "title": "Financial Assistance"
-                  },
-                  {
-                    "id": "government_schemes",
-                    "title": "Government Schemes"
-                  },
-                  {
-                    "id": "irrigation",
-                    "title": "Irrigation"
-                  },
-                  {
-                    "id": "soil_testing",
-                    "title": "Soil Testing"
-                  },
-                  {
-                    "id": "other",
-                    "title": "Other"
-                  }
-                ]
-              },
-              {
-                "type": "TextInput",
                 "name": "requirement_product_name",
                 "label": "Product name",
                 "input-type": "text",
-                "required": false,
+                "required": true,
                 "max-chars": 100
-              },
-              {
-                "type": "TextInput",
-                "name": "requirement_quantity",
-                "label": "Quantity",
-                "input-type": "text",
-                "required": false,
-                "max-chars": 50
-              },
-              {
-                "type": "TextInput",
-                "name": "requirement_unit",
-                "label": "Unit (e.g. kg)",
-                "input-type": "text",
-                "required": false,
-                "max-chars": 20
-              },
-              {
-                "type": "TextInput",
-                "name": "requirement_description",
-                "label": "Description",
-                "input-type": "text",
-                "required": false,
-                "max-chars": 500
               },
               {
                 "type": "Footer",
@@ -130,12 +45,7 @@
                   "payload": {
                     "farmer_name": "${form.farmer_name}",
                     "mobile": "${form.mobile}",
-                    "pincode": "${form.pincode}",
-                    "requirement_category": "${form.requirement_category}",
-                    "requirement_product_name": "${form.requirement_product_name}",
-                    "requirement_quantity": "${form.requirement_quantity}",
-                    "requirement_unit": "${form.requirement_unit}",
-                    "requirement_description": "${form.requirement_description}"
+                    "requirement_product_name": "${form.requirement_product_name}"
                   }
                 }
               }

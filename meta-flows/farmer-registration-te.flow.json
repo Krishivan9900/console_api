@@ -39,6 +39,42 @@
                 "helper-text": "చెల్లుబాటు అయ్యే 6-అంకెల పిన్‌కోడ్ నమోదు చేయండి"
               },
               {
+                "type": "TextInput",
+                "name": "district",
+                "label": "జిల్లా",
+                "input-type": "text",
+                "required": false,
+                "max-chars": 100,
+                "readonly": true,
+                "helper-text": "పిన్‌కోడ్ నుండి స్వయంచాలకంగా నింపబడుతుంది"
+              },
+              {
+                "type": "TextInput",
+                "name": "village",
+                "label": "గ్రామం",
+                "input-type": "text",
+                "required": false,
+                "max-chars": 100,
+                "readonly": true,
+                "helper-text": "పిన్‌కోడ్ నుండి స్వయంచాలకంగా నింపబడుతుంది"
+              },
+              {
+                "type": "TextInput",
+                "name": "mandal",
+                "label": "మండల్",
+                "input-type": "text",
+                "required": false,
+                "max-chars": 100,
+                "readonly": true,
+                "helper-text": "పిన్‌కోడ్ నుండి స్వయంచాలకంగా నింపబడుతుంది"
+              },
+              {
+                "type": "LocationPicker",
+                "name": "location",
+                "label": "స్థానం",
+                "required": true
+              },
+              {
                 "type": "Footer",
                 "label": "సమర్పించండి",
                 "on-click-action": {
@@ -46,7 +82,11 @@
                   "payload": {
                     "farmer_name": "${form.farmer_name}",
                     "mobile": "${form.mobile}",
-                    "pincode": "${form.pincode}"
+                    "pincode": "${form.pincode}",
+                    "district": "${form.district}",
+                    "village": "${form.village}",
+                    "mandal": "${form.mandal}",
+                    "location": "${form.location}"
                   }
                 }
               }

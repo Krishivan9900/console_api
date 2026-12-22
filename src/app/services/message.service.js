@@ -875,7 +875,7 @@ class MessageService {
         const payload = {
             productId: `Product-${Date.now()}`,
             firm: phoneNumber,
-            user_id: roleId,
+            user_id: phoneNumber, // Validate with phone number instead of ID
             type: "input",
             status: "IN_PROCESS",
             subtotal: total,

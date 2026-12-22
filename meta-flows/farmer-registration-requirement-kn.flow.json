@@ -31,96 +31,11 @@
               },
               {
                 "type": "TextInput",
-                "name": "pincode",
-                "label": "ಪಿನ್‌ಕೋಡ್",
-                "input-type": "number",
-                "required": true,
-                "pattern": "^[0-9]{6}$",
-                "helper-text": "ಮಾನ್ಯವಾದ 6-ಅಂಕಿಯ ಪಿನ್‌ಕೋಡ್ ಅನ್ನು ನಮೂದಿಸಿ"
-              },
-              {
-                "type": "Dropdown",
-                "name": "requirement_category",
-                "label": "ಅವಶ್ಯಕತೆಯ ವರ್ಗ",
-                "required": false,
-                "data-source": [
-                  {
-                    "id": "seeds",
-                    "title": "ಬೀಜಗಳು"
-                  },
-                  {
-                    "id": "fertilisers",
-                    "title": "ರಸಗೊಬ್ಬರಗಳು"
-                  },
-                  {
-                    "id": "pesticides",
-                    "title": "ಕೀಟನಾಶಕಗಳು"
-                  },
-                  {
-                    "id": "farm_equipment",
-                    "title": "ಕೃಷಿ ಉಪಕರಣಗಳು"
-                  },
-                  {
-                    "id": "sell_produce",
-                    "title": "ಉತ್ಪನ್ನ ಮಾರಾಟ"
-                  },
-                  {
-                    "id": "crop_advisory",
-                    "title": "ಬೆಳೆ ಸಲಹೆ"
-                  },
-                  {
-                    "id": "financial_assistance",
-                    "title": "ಹಣಕಾಸು ಸಹಾಯ"
-                  },
-                  {
-                    "id": "government_schemes",
-                    "title": "ಸರ್ಕಾರಿ ಯೋಜನೆಗಳು"
-                  },
-                  {
-                    "id": "irrigation",
-                    "title": "ನೀರಾವರಿ"
-                  },
-                  {
-                    "id": "soil_testing",
-                    "title": "ಮಣ್ಣಿನ ಪರೀಕ್ಷೆ"
-                  },
-                  {
-                    "id": "other",
-                    "title": "ಇತರೆ"
-                  }
-                ]
-              },
-              {
-                "type": "TextInput",
                 "name": "requirement_product_name",
                 "label": "ಉತ್ಪನ್ನದ ಹೆಸರು",
                 "input-type": "text",
-                "required": false,
+                "required": true,
                 "max-chars": 100
-              },
-              {
-                "type": "TextInput",
-                "name": "requirement_quantity",
-                "label": "ಪ್ರಮಾಣ",
-                "input-type": "text",
-                "required": false,
-                "max-chars": 50
-              },
-              {
-                "type": "TextInput",
-                "name": "requirement_unit",
-                "label": "ಘಟಕ (ಉದಾ. kg)",
-                "input-type": "text",
-                "required": false,
-                "max-chars": 20
-              },
-              {
-                "type": "TextInput",
-                "name": "requirement_description",
-                "label": "ವಿವರಣೆ",
-                "input-type": "text",
-                "required": false,
-                "max-chars": 500
               },
               {
                 "type": "Footer",
@@ -130,12 +45,7 @@
                   "payload": {
                     "farmer_name": "${form.farmer_name}",
                     "mobile": "${form.mobile}",
-                    "pincode": "${form.pincode}",
-                    "requirement_category": "${form.requirement_category}",
-                    "requirement_product_name": "${form.requirement_product_name}",
-                    "requirement_quantity": "${form.requirement_quantity}",
-                    "requirement_unit": "${form.requirement_unit}",
-                    "requirement_description": "${form.requirement_description}"
+                    "requirement_product_name": "${form.requirement_product_name}"
                   }
                 }
               }

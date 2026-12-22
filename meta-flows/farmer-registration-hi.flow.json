@@ -39,6 +39,42 @@
                 "helper-text": "एक वैध 6-अंकीय पिनकोड दर्ज करें"
               },
               {
+                "type": "TextInput",
+                "name": "district",
+                "label": "जिला",
+                "input-type": "text",
+                "required": false,
+                "max-chars": 100,
+                "readonly": true,
+                "helper-text": "पिनकोड से स्वतः भरा जाता है"
+              },
+              {
+                "type": "TextInput",
+                "name": "village",
+                "label": "गांव",
+                "input-type": "text",
+                "required": false,
+                "max-chars": 100,
+                "readonly": true,
+                "helper-text": "पिनकोड से स्वतः भरा जाता है"
+              },
+              {
+                "type": "TextInput",
+                "name": "mandal",
+                "label": "मंडल",
+                "input-type": "text",
+                "required": false,
+                "max-chars": 100,
+                "readonly": true,
+                "helper-text": "पिनकोड से स्वतः भरा जाता है"
+              },
+              {
+                "type": "LocationPicker",
+                "name": "location",
+                "label": "स्थान",
+                "required": true
+              },
+              {
                 "type": "Footer",
                 "label": "जमा करें",
                 "on-click-action": {
@@ -46,7 +82,11 @@
                   "payload": {
                     "farmer_name": "${form.farmer_name}",
                     "mobile": "${form.mobile}",
-                    "pincode": "${form.pincode}"
+                    "pincode": "${form.pincode}",
+                    "district": "${form.district}",
+                    "village": "${form.village}",
+                    "mandal": "${form.mandal}",
+                    "location": "${form.location}"
                   }
                 }
               }

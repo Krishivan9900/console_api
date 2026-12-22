@@ -125,6 +125,31 @@ const menuFlow = async ({ bot, session, incomingId, incomingText, message }) => 
                         return require('../uploadMenu').uploadPrompt(message?.from, session.variables);
                     }
                 }
+                // Handle VLE-specific farmer services
+                if (variable === 'service' && /^services\/(?:en|hi|te|kn)\/(add-farmer|add-requirement|view-farmers)$/.test(incomingId)) {
+                    const serviceType = incomingId.split('/').pop();
+                    updatedVariables = {
+                        ...existingVariables,
+                        vle_service: serviceType,
+                        service_language: incomingId.split('/')[1],
+                        ...(message?.id ? { whatsapp_message_id: message.id } : {}),
+                    };
+                    await chatSession_model_1.default.update(session.id, {
+                        current_node_id: nextNode.id,
+                        variables: updatedVariables,
+                        last_message: incomingText
+                    });
+                    return (0, executeNode_1.executeNode)({
+                        bot,
+                        session: {
+                            ...session,
+                            variables: updatedVariables,
+                            current_node_id: nextNode.id,
+                            last_message: incomingText
+                        },
+                        currentNode: nextNode
+                    });
+                }
                 console.log("Variable Identify", variable);
                 // save answer in session
                 const existingVariables = session?.variables || {};

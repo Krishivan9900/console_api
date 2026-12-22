@@ -244,6 +244,9 @@ const executeNode = async ({ bot, session, currentNode }) => {
             const responseMessage = [response.data?.message, response.data?.data?.message,
                 response.data?.error?.message, response.data?.error]
                 .find(message => typeof message === 'string' && message.trim());
+            // Pincode lookup API handling
+            const pincodeLookupUrl = /\/search-pincode\/?\d{6}(?:\?.*)?$/.test(requestUrl) &&
+                String(data?.attributes?.method || 'GET').toUpperCase() === 'GET';
             const farmerListUrl = /^https:\/\/l07yapr0ub\.execute-api\.ap-south-1\.amazonaws\.com\/prod\/farmer-function\/api\/vle\/farmers(?:\?.*)?$/.test(requestUrl) &&
                 String(data?.attributes?.method || 'GET').toUpperCase() === 'GET';
             const farmerRegistrationUrl = /^https:\/\/l07yapr0ub\.execute-api\.ap-south-1\.amazonaws\.com\/prod\/farmer-function\/api\/vle\/farmers\/?$/.test(requestUrl) &&
@@ -289,6 +292,8 @@ const executeNode = async ({ bot, session, currentNode }) => {
                             farmer.requirementsCount ?? farmer.total_requirements;
                         const requirementSummary = requirementCount === undefined || requirementCount === null
                             ? '' : ` — Requirements: ${requirementCount}`;
+                        const orderDate = farmer.order_date || farmer.last_order_date || farmer.orderDate;
+                        const orderDateSummary = orderDate ? ` — Order Date: ${orderDate}` : '';
                         const name = String(farmer.name || 'Farmer').trim();
                         const nameParts = name.split(/\s+/);
                         const midpoint = nameParts.length / 2;
@@ -296,7 +301,7 @@ const executeNode = async ({ bot, session, currentNode }) => {
                             nameParts.slice(0, midpoint).join(' ').toLowerCase() ===
                             nameParts.slice(midpoint).join(' ').toLowerCase()
                             ? nameParts.slice(0, midpoint).join(' ') : name;
-                        return `${index + 1}. ${deDuplicatedName} — ${farmer.mobile || 'No mobile'} — ${farmer.village || 'No village'}${requirementSummary}`;
+                        return `${index + 1}. ${deDuplicatedName} — ${farmer.mobile || 'No mobile'} — ${farmer.village || 'No village'}${requirementSummary}${orderDateSummary}`;
                     }),
                     ...(pagination ? [`Page ${pagination.page ?? pagination.current_page ?? 1}` +
                         `${pagination.total_pages ?? pagination.totalPages ? ` of ${pagination.total_pages ?? pagination.totalPages}` : ''}` +
@@ -306,6 +311,16 @@ const executeNode = async ({ bot, session, currentNode }) => {
                 : farmerMessages[languageKey][listSucceeded ? 'empty' : 'failed'];
             const invalidGstin = /\/farmer-function\/verify-gstin\/?(?:\?.*)?$/.test(data?.attributes?.url || '') &&
                 (response.data?.data?.valid === false || response.data?.success === false);
+            // Extract pincode lookup data
+            const pincodeData = pincodeLookupUrl && response.data?.success === true && response.data?.data
+                ? {
+                    state: response.data.data.State || '',
+                    district: response.data.data.District || '',
+                    talukka: response.data.data.Talukka || '',
+                    mandal: response.data.data.Mandal || response.data.data.Talukka || '',
+                    village: response.data.data.Village || response.data.data.Talukka || ''
+                }
+                : null;
             const updatedVariables = {
                 ...(session.variables || {}),
                 http_response: response.data,
@@ -316,6 +331,13 @@ const executeNode = async ({ bot, session, currentNode }) => {
                     vle_farmers_page: page,
                     vle_farmers_next_page: page + 1,
                     vle_farmers_has_next: listSucceeded && hasNextPage,
+                } : {}),
+                ...(pincodeData ? {
+                    pincode_state: pincodeData.state,
+                    pincode_district: pincodeData.district,
+                    pincode_talukka: pincodeData.talukka,
+                    pincode_mandal: pincodeData.mandal,
+                    pincode_village: pincodeData.village
                 } : {}),
                 http_error: continueOnClientError ? `Request failed with status ${response.status}` : null,
                 http_response_message: invalidGstin

@@ -39,6 +39,42 @@
                 "helper-text": "ಮಾನ್ಯವಾದ 6-ಅಂಕಿಯ ಪಿನ್‌ಕೋಡ್ ಅನ್ನು ನಮೂದಿಸಿ"
               },
               {
+                "type": "TextInput",
+                "name": "district",
+                "label": "ಜಿಲ್ಲಾ",
+                "input-type": "text",
+                "required": false,
+                "max-chars": 100,
+                "readonly": true,
+                "helper-text": "ಪಿನ್‌ಕೋಡ್‌ನಿಂದ ಸ್ವಯಂಚಾಲಿತವಾಗಿ ತುಂಬಲಾಗುತ್ತದೆ"
+              },
+              {
+                "type": "TextInput",
+                "name": "village",
+                "label": "ಗ್ರಾಮ",
+                "input-type": "text",
+                "required": false,
+                "max-chars": 100,
+                "readonly": true,
+                "helper-text": "ಪಿನ್‌ಕೋಡ್‌ನಿಂದ ಸ್ವಯಂಚಾಲಿತವಾಗಿ ತುಂಬಲಾಗುತ್ತದೆ"
+              },
+              {
+                "type": "TextInput",
+                "name": "mandal",
+                "label": "ಮಂಡಲ್",
+                "input-type": "text",
+                "required": false,
+                "max-chars": 100,
+                "readonly": true,
+                "helper-text": "ಪಿನ್‌ಕೋಡ್‌ನಿಂದ ಸ್ವಯಂಚಾಲಿತವಾಗಿ ತುಂಬಲಾಗುತ್ತದೆ"
+              },
+              {
+                "type": "LocationPicker",
+                "name": "location",
+                "label": "ಸ್ಥಳ",
+                "required": true
+              },
+              {
                 "type": "Footer",
                 "label": "ಸಲ್ಲಿಸಿ",
                 "on-click-action": {
@@ -46,7 +82,11 @@
                   "payload": {
                     "farmer_name": "${form.farmer_name}",
                     "mobile": "${form.mobile}",
-                    "pincode": "${form.pincode}"
+                    "pincode": "${form.pincode}",
+                    "district": "${form.district}",
+                    "village": "${form.village}",
+                    "mandal": "${form.mandal}",
+                    "location": "${form.location}"
                   }
                 }
               }

@@ -39,6 +39,42 @@
                 "helper-text": "Enter a valid 6-digit pincode"
               },
               {
+                "type": "TextInput",
+                "name": "district",
+                "label": "District",
+                "input-type": "text",
+                "required": false,
+                "max-chars": 100,
+                "readonly": true,
+                "helper-text": "Auto-populated from pincode"
+              },
+              {
+                "type": "TextInput",
+                "name": "village",
+                "label": "Village",
+                "input-type": "text",
+                "required": false,
+                "max-chars": 100,
+                "readonly": true,
+                "helper-text": "Auto-populated from pincode"
+              },
+              {
+                "type": "TextInput",
+                "name": "mandal",
+                "label": "Mandal",
+                "input-type": "text",
+                "required": false,
+                "max-chars": 100,
+                "readonly": true,
+                "helper-text": "Auto-populated from pincode"
+              },
+              {
+                "type": "LocationPicker",
+                "name": "location",
+                "label": "Location",
+                "required": true
+              },
+              {
                 "type": "Footer",
                 "label": "Submit",
                 "on-click-action": {
@@ -46,7 +82,11 @@
                   "payload": {
                     "farmer_name": "${form.farmer_name}",
                     "mobile": "${form.mobile}",
-                    "pincode": "${form.pincode}"
+                    "pincode": "${form.pincode}",
+                    "district": "${form.district}",
+                    "village": "${form.village}",
+                    "mandal": "${form.mandal}",
+                    "location": "${form.location}"
                   }
                 }
               }

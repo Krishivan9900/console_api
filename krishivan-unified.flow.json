@@ -3884,7 +3884,7 @@
                     "rows": [
                       {
                         "id": "vle-services/en/register",
-                        "title": "Register Farmer",
+                        "title": "Add Farmer",
                         "description": ""
                       },
                       {
@@ -3894,7 +3894,7 @@
                       },
                       {
                         "id": "vle-services/en/requirement",
-                        "title": "Add Farmer Req.",
+                        "title": "Add Farmer Order",
                         "description": ""
                       },
                       {

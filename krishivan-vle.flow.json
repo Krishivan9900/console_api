@@ -137,6 +137,13 @@
                       "id": "btn_1781085462863_e3jwj1",
                       "title": "తెలుగు"
                     }
+                  },
+                  {
+                    "type": "reply",
+                    "reply": {
+                      "id": "btn_1781085462863_kn_kannada",
+                      "title": "ಕನ್ನಡ"
+                    }
                   }
                 ]
               },
@@ -2617,6 +2624,13 @@
                       "id": "service-language/te",
                       "title": "తెలుగు"
                     }
+                  },
+                  {
+                    "type": "reply",
+                    "reply": {
+                      "id": "service-language/kn",
+                      "title": "ಕನ್ನಡ"
+                    }
                   }
                 ]
               }
@@ -2682,6 +2696,27 @@
               "type": "button",
               "action": {
                 "buttons": [
+                  {
+                    "type": "reply",
+                    "reply": {
+                      "id": "services/en/add-farmer",
+                      "title": "Add Farmer"
+                    }
+                  },
+                  {
+                    "type": "reply",
+                    "reply": {
+                      "id": "services/en/add-requirement",
+                      "title": "Add Farmer Order"
+                    }
+                  },
+                  {
+                    "type": "reply",
+                    "reply": {
+                      "id": "services/en/view-farmers",
+                      "title": "View VLE Farmers"
+                    }
+                  },
                   {
                     "type": "reply",
                     "reply": {
@@ -3543,6 +3578,27 @@
               "type": "button",
               "action": {
                 "buttons": [
+                  {
+                    "type": "reply",
+                    "reply": {
+                      "id": "services/hi/add-farmer",
+                      "title": "किसान जोड़ें"
+                    }
+                  },
+                  {
+                    "type": "reply",
+                    "reply": {
+                      "id": "services/hi/add-requirement",
+                      "title": "किसान आवश्यकता जोड़ें"
+                    }
+                  },
+                  {
+                    "type": "reply",
+                    "reply": {
+                      "id": "services/hi/view-farmers",
+                      "title": "VLE किसान देखें"
+                    }
+                  },
                   {
                     "type": "reply",
                     "reply": {
@@ -4435,6 +4491,27 @@
                   {
                     "type": "reply",
                     "reply": {
+                      "id": "services/te/add-farmer",
+                      "title": "రైతును జోడించండి"
+                    }
+                  },
+                  {
+                    "type": "reply",
+                    "reply": {
+                      "id": "services/te/add-requirement",
+                      "title": "రైతు అవసరాన్ని జోడించండి"
+                    }
+                  },
+                  {
+                    "type": "reply",
+                    "reply": {
+                      "id": "services/te/view-farmers",
+                      "title": "VLE రైతులను చూడండి"
+                    }
+                  },
+                  {
+                    "type": "reply",
+                    "reply": {
                       "id": "services/te/import",
                       "title": "Lead Import"
                     }
@@ -4500,6 +4577,71 @@
       "id": "415f646d-ce1f-4870-9050-82074327f977",
       "type": "action",
       "data": {
+        "key": "@whatsapp/send-button-message",
+        "type": "action",
+        "title": "Services (kn)",
+        "attributes": {
+          "message": {
+            "type": "interactive",
+            "interactive": {
+              "body": {
+                "text": "ದಯವಿಟ್ಟು ನಿಮ್ಮ ಸೇವೆಯನ್ನು ಆಯ್ಕೆಮಾಡಿ."
+              },
+              "type": "button",
+              "action": {
+                "buttons": [
+                  {
+                    "type": "reply",
+                    "reply": {
+                      "id": "services/kn/add-farmer",
+                      "title": "ರೈತರನ್ನು ಸೇರಿಸಿ"
+                    }
+                  },
+                  {
+                    "type": "reply",
+                    "reply": {
+                      "id": "services/kn/add-requirement",
+                      "title": "ರೈತರ ಅವಶ್ಯಕತೆಯನ್ನು ಸೇರಿಸಿ"
+                    }
+                  },
+                  {
+                    "type": "reply",
+                    "reply": {
+                      "id": "services/kn/view-farmers",
+                      "title": "VLE ರೈತರನ್ನು ವೀಕ್ಷಿಸಿ"
+                    }
+                  },
+                  {
+                    "type": "reply",
+                    "reply": {
+                      "id": "services/kn/import",
+                      "title": "Lead Import"
+                    }
+                  },
+                  {
+                    "type": "reply",
+                    "reply": {
+                      "id": "services/kn/ai",
+                      "title": "AI ಸೇವೆಗಳು"
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          "variable": "service"
+        },
+        "nextHandle": true
+      },
+      "position": {
+        "x": 7400,
+        "y": 8100
+      }
+    },
+    {
+      "id": "415f646d-ce1f-4870-9050-82074327f977",
+      "type": "action",
+      "data": {
         "key": "@condition/condition-action",
         "type": "action",
         "title": "FPO or VLE services (te)?",
@@ -4537,6 +4679,35 @@
       },
       "position": {
         "x": 7400,
+        "y": 8100
+      }
+    },
+    {
+      "id": "7f8f9a3d-2b4e-4c8f-9e7a-5f0c2d3e8f9a",
+      "type": "action",
+      "data": {
+        "key": "@condition/condition-action",
+        "type": "action",
+        "title": "FPO or VLE services (kn)?",
+        "attributes": {
+          "operator": "or",
+          "conditions": [
+            {
+              "field": "{{role}}",
+              "value": "fpo",
+              "comparator": "equals"
+            },
+            {
+              "field": "{{role}}",
+              "value": "vle",
+              "comparator": "equals"
+            }
+          ]
+        },
+        "nextHandle": false
+      },
+      "position": {
+        "x": 7900,
         "y": 8100
       }
     },

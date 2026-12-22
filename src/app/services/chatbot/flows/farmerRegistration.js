@@ -34,6 +34,10 @@ function parseFarmerRegistrationSubmission(message, expectedFlowToken) {
   const name = typeof values.farmer_name === 'string' ? values.farmer_name.trim() : '';
   const mobile = normalizeFarmerMobile(values.mobile);
   const pincode = typeof values.pincode === 'string' ? values.pincode.trim() : '';
+  const district = typeof values.district === 'string' ? values.district.trim() : '';
+  const village = typeof values.village === 'string' ? values.village.trim() : '';
+  const mandal = typeof values.mandal === 'string' ? values.mandal.trim() : '';
+  const location = values.location;
 
   if (!name || name.length > 80) {
     return { error: 'Enter a farmer name of 1 to 80 characters.' };
@@ -44,12 +48,20 @@ function parseFarmerRegistrationSubmission(message, expectedFlowToken) {
   if (!pincode || !/^[0-9]{6}$/.test(pincode)) {
     return { error: 'Enter a valid 6-digit pincode.' };
   }
+  if (!location || (typeof location !== 'object') || 
+      (typeof location.latitude !== 'number' || typeof location.longitude !== 'number')) {
+    return { error: 'Please provide a valid location.' };
+  }
 
   return {
     data: {
       farmer_name: name,
       farmer_mobile: mobile,
       farmer_pincode: pincode,
+      district: district,
+      village: village,
+      mandal: mandal,
+      location: location,
     },
   };
 }
@@ -82,11 +94,11 @@ function parseFarmerRegistrationWithRequirementSubmission(message, expectedFlowT
   const name = typeof values.farmer_name === 'string' ? values.farmer_name.trim() : '';
   const mobile = normalizeFarmerMobile(values.mobile);
   const pincode = typeof values.pincode === 'string' ? values.pincode.trim() : '';
-  const requirementCategory = typeof values.requirement_category === 'string' ? values.requirement_category.trim() : '';
+  const district = typeof values.district === 'string' ? values.district.trim() : '';
+  const village = typeof values.village === 'string' ? values.village.trim() : '';
+  const mandal = typeof values.mandal === 'string' ? values.mandal.trim() : '';
+  const location = values.location;
   const requirementProductName = typeof values.requirement_product_name === 'string' ? values.requirement_product_name.trim() : '';
-  const requirementQuantity = typeof values.requirement_quantity === 'string' ? values.requirement_quantity.trim() : '';
-  const requirementUnit = typeof values.requirement_unit === 'string' ? values.requirement_unit.trim() : '';
-  const requirementDescription = typeof values.requirement_description === 'string' ? values.requirement_description.trim() : '';
 
   if (!name || name.length > 80) {
     return { error: 'Enter a farmer name of 1 to 80 characters.' };
@@ -97,22 +109,26 @@ function parseFarmerRegistrationWithRequirementSubmission(message, expectedFlowT
   if (!pincode || !/^[0-9]{6}$/.test(pincode)) {
     return { error: 'Enter a valid 6-digit pincode.' };
   }
+  if (!location || (typeof location !== 'object') || 
+      (typeof location.latitude !== 'number' || typeof location.longitude !== 'number')) {
+    return { error: 'Please provide a valid location.' };
+  }
+  if (!requirementProductName || requirementProductName.length > 100) {
+    return { error: 'Enter a product name (max 100 characters).' };
+  }
 
   const result = {
     data: {
       farmer_name: name,
       farmer_mobile: mobile,
       farmer_pincode: pincode,
+      district: district,
+      village: village,
+      mandal: mandal,
+      location: location,
+      requirement_product_name: requirementProductName,
     },
   };
-
-  if (requirementCategory) {
-    result.data.requirement_category = requirementCategory;
-    result.data.requirement_product_name = requirementProductName;
-    result.data.requirement_quantity = requirementQuantity;
-    result.data.requirement_unit = requirementUnit;
-    result.data.requirement_description = requirementDescription;
-  }
 
   return result;
 }
@@ -145,6 +161,7 @@ function parseFarmerOrderSubmission(message, expectedFlowToken) {
   const mobile = normalizeFarmerMobile(values.mobile);
   const product = typeof values.product === 'string' ? values.product.trim() : '';
   const orderDate = typeof values.order_date === 'string' ? values.order_date.trim() : '';
+  const location = values.location;
 
   if (!mobile) {
     return { error: 'Enter a valid 10-digit Indian mobile number.' };
@@ -155,12 +172,17 @@ function parseFarmerOrderSubmission(message, expectedFlowToken) {
   if (!orderDate) {
     return { error: 'Please select an order date.' };
   }
+  if (!location || (typeof location !== 'object') || 
+      (typeof location.latitude !== 'number' || typeof location.longitude !== 'number')) {
+    return { error: 'Please provide a valid location.' };
+  }
 
   return {
     data: {
       farmer_mobile: mobile,
       product: product,
       order_date: orderDate,
+      location: location,
     },
   };
 }
