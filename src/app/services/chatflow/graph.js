@@ -188,6 +188,26 @@ function validatePublication(flow) {
           error(`connect the ${branch ? 'True' : 'False'} output.`);
     }
     if (
+      key === '@whatsapp/update-tag' &&
+      (!Array.isArray(a.tags) ||
+        !a.tags.length ||
+        a.tags.some((tag) => typeof tag !== 'string' || !tag.trim()))
+    )
+      error('add at least one existing contact tag ID.');
+    if (
+      key === '@whatsapp/update-column' &&
+      (!Array.isArray(a.columnUpdates) ||
+        !a.columnUpdates.length ||
+        a.columnUpdates.some(
+          (update) =>
+            !object(update) ||
+            typeof update.column !== 'string' ||
+            !update.column.trim() ||
+            !Object.hasOwn(update, 'value'),
+        ))
+    )
+      error('add at least one custom field name and value.');
+    if (
       ['@whatsapp/send-text-message', '@whatsapp/ask-question', '@whatsapp/ask-location'].includes(key) &&
       !a.message?.text?.body?.trim()
     )

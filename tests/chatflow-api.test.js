@@ -162,3 +162,33 @@ test('graph validation catches dangling edges, duplicate outputs and automatic l
   malformed.nodes[0].data.attributes.keywords = {};
   assert.throws(() => validateGraph(malformed, ['phone-1']), /must be a list/);
 });
+test('contact update steps require runtime-ready tag IDs or custom field updates', () => {
+  const tags = graph();
+  tags.nodes.push({
+    id: 'tags',
+    type: 'action',
+    position: { x: 200, y: 0 },
+    data: { key: '@whatsapp/update-tag', attributes: { tags: [] } },
+  });
+  tags.edges.push({ id: 'edge-tags', source: 'message', target: 'tags' });
+  assert.throws(() => validateGraph(tags, ['phone-1'], true), /contact tag ID/);
+  tags.nodes[2].data.attributes.tags = ['tag-id'];
+  assert.doesNotThrow(() => validateGraph(tags, ['phone-1'], true));
+
+  const fields = graph();
+  fields.nodes.push({
+    id: 'fields',
+    type: 'action',
+    position: { x: 200, y: 0 },
+    data: {
+      key: '@whatsapp/update-column',
+      attributes: { columnUpdates: [{ column: '', value: '' }] },
+    },
+  });
+  fields.edges.push({ id: 'edge-fields', source: 'message', target: 'fields' });
+  assert.throws(() => validateGraph(fields, ['phone-1'], true), /custom field name and value/);
+  fields.nodes[2].data.attributes.columnUpdates = [
+    { column: 'region', value: 'North' },
+  ];
+  assert.doesNotThrow(() => validateGraph(fields, ['phone-1'], true));
+});
