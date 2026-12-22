@@ -9,7 +9,6 @@ const titles = {
     fpo: { en: 'FPO upload', hi: 'FPO अपलोड', te: 'FPO అప్‌లోడ్', kn: 'FPO ಅಪ್‌ಲೋಡ್' },
 };
 const importButton = /^services\/(en|hi|te|kn)\/import$/;
-const importButton = /^services\/(en|hi|te|kn)\/import$/;
 
 async function getUploadRole(phone) {
     const owner = await findDashboardUploader(phone);

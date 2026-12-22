@@ -691,7 +691,7 @@ test('farmer registration Flow asset contains all required fields and a single s
   const form = asset.screens[0].layout.children.find(child => child.type === 'Form');
   const fields = form.children.filter(child => child.type !== 'Footer');
   assert.deepEqual(fields.map(field => field.label),
-    ['Farmer Name', 'Mobile Number', 'Pincode']);
+    ['Farmer Name', 'Mobile Number', 'Pincode', 'District', 'Village', 'Mandal', 'Location']);
   assert.equal(fields[1]['input-type'], 'number');
   assert.equal(fields[1].pattern, '^[6-9][0-9]{9}$');
   const footer = form.children.filter(child => child.type === 'Footer');
@@ -700,7 +700,11 @@ test('farmer registration Flow asset contains all required fields and a single s
   assert.deepEqual(footer[0]['on-click-action'].payload, {
     farmer_name: '${form.farmer_name}',
     mobile: '${form.mobile}',
-    pincode: '${form.pincode}'
+    pincode: '${form.pincode}',
+    district: '${form.district}',
+    village: '${form.village}',
+    mandal: '${form.mandal}',
+    location: '${form.location}'
   });
 });
 
