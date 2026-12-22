@@ -1,0 +1,56 @@
+{
+  "version": "7.2",
+  "screens": [
+    {
+      "id": "FARMER_ORDER",
+      "title": "ರೈತರ ಆರ್ಡರ್ ಸೇರಿಸಿ",
+      "terminal": true,
+      "layout": {
+        "type": "SingleColumnLayout",
+        "children": [
+          {
+            "type": "Form",
+            "name": "farmer_order_form",
+            "children": [
+              {
+                "type": "TextInput",
+                "name": "mobile",
+                "label": "ರೈತರ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ",
+                "input-type": "number",
+                "required": true,
+                "pattern": "^[6-9][0-9]{9}$",
+                "helper-text": "ಮಾನ್ಯವಾದ 10-ಅಂಕಿಯ ಮೊಬೈಲ್ ಸಂಖ್ಯೆಯನ್ನು ನಮೂದಿಸಿ"
+              },
+              {
+                "type": "TextInput",
+                "name": "product",
+                "label": "ಉತ್ಪನ್ನ",
+                "input-type": "text",
+                "required": true,
+                "max-chars": 200
+              },
+              {
+                "type": "DatePicker",
+                "name": "order_date",
+                "label": "ಆರ್ಡರ್ ದಿನಾಂಕ",
+                "required": true
+              },
+              {
+                "type": "Footer",
+                "label": "ಸಲ್ಲಿಸಿ",
+                "on-click-action": {
+                  "name": "complete",
+                  "payload": {
+                    "mobile": "${form.mobile}",
+                    "product": "${form.product}",
+                    "order_date": "${form.order_date}"
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

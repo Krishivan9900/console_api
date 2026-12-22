@@ -1,0 +1,148 @@
+{
+  "version": "7.2",
+  "screens": [
+    {
+      "id": "FARMER_REGISTRATION_REQUIREMENT",
+      "title": "किसान पंजीकरण और आवश्यकता",
+      "terminal": true,
+      "layout": {
+        "type": "SingleColumnLayout",
+        "children": [
+          {
+            "type": "Form",
+            "name": "farmer_registration_requirement_form",
+            "children": [
+              {
+                "type": "TextInput",
+                "name": "farmer_name",
+                "label": "किसान का नाम",
+                "input-type": "text",
+                "required": true,
+                "max-chars": 80
+              },
+              {
+                "type": "TextInput",
+                "name": "mobile",
+                "label": "मोबाइल नंबर",
+                "input-type": "number",
+                "required": true,
+                "pattern": "^[6-9][0-9]{9}$",
+                "helper-text": "एक वैध 10-अंकीय मोबाइल नंबर दर्ज करें"
+              },
+              {
+                "type": "TextInput",
+                "name": "pincode",
+                "label": "पिनकोड",
+                "input-type": "number",
+                "required": true,
+                "pattern": "^[0-9]{6}$",
+                "helper-text": "एक वैध 6-अंकीय पिनकोड दर्ज करें"
+              },
+              {
+                "type": "Dropdown",
+                "name": "requirement_category",
+                "label": "आवश्यकता श्रेणी",
+                "required": false,
+                "data-source": [
+                  {
+                    "id": "seeds",
+                    "title": "बीज"
+                  },
+                  {
+                    "id": "fertilisers",
+                    "title": "उर्वरक"
+                  },
+                  {
+                    "id": "pesticides",
+                    "title": "कीटनाशक"
+                  },
+                  {
+                    "id": "farm_equipment",
+                    "title": "कृषि उपकरण"
+                  },
+                  {
+                    "id": "sell_produce",
+                    "title": "उपज बेचें"
+                  },
+                  {
+                    "id": "crop_advisory",
+                    "title": "फसल सलाह"
+                  },
+                  {
+                    "id": "financial_assistance",
+                    "title": "वित्तीय सहायता"
+                  },
+                  {
+                    "id": "government_schemes",
+                    "title": "सरकारी योजनाएँ"
+                  },
+                  {
+                    "id": "irrigation",
+                    "title": "सिंचाई"
+                  },
+                  {
+                    "id": "soil_testing",
+                    "title": "मृदा परीक्षण"
+                  },
+                  {
+                    "id": "other",
+                    "title": "अन्य"
+                  }
+                ]
+              },
+              {
+                "type": "TextInput",
+                "name": "requirement_product_name",
+                "label": "उत्पाद का नाम",
+                "input-type": "text",
+                "required": false,
+                "max-chars": 100
+              },
+              {
+                "type": "TextInput",
+                "name": "requirement_quantity",
+                "label": "मात्रा",
+                "input-type": "text",
+                "required": false,
+                "max-chars": 50
+              },
+              {
+                "type": "TextInput",
+                "name": "requirement_unit",
+                "label": "इकाई (जैसे kg)",
+                "input-type": "text",
+                "required": false,
+                "max-chars": 20
+              },
+              {
+                "type": "TextInput",
+                "name": "requirement_description",
+                "label": "विवरण",
+                "input-type": "text",
+                "required": false,
+                "max-chars": 500
+              },
+              {
+                "type": "Footer",
+                "label": "जमा करें",
+                "on-click-action": {
+                  "name": "complete",
+                  "payload": {
+                    "farmer_name": "${form.farmer_name}",
+                    "mobile": "${form.mobile}",
+                    "pincode": "${form.pincode}",
+                    "requirement_category": "${form.requirement_category}",
+                    "requirement_product_name": "${form.requirement_product_name}",
+                    "requirement_quantity": "${form.requirement_quantity}",
+                    "requirement_unit": "${form.requirement_unit}",
+                    "requirement_description": "${form.requirement_description}"
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

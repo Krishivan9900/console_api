@@ -1,0 +1,56 @@
+{
+  "version": "7.2",
+  "screens": [
+    {
+      "id": "FARMER_ORDER",
+      "title": "Add Farmer Order",
+      "terminal": true,
+      "layout": {
+        "type": "SingleColumnLayout",
+        "children": [
+          {
+            "type": "Form",
+            "name": "farmer_order_form",
+            "children": [
+              {
+                "type": "TextInput",
+                "name": "mobile",
+                "label": "Farmer Mobile Number",
+                "input-type": "number",
+                "required": true,
+                "pattern": "^[6-9][0-9]{9}$",
+                "helper-text": "Enter a valid 10-digit mobile number"
+              },
+              {
+                "type": "TextInput",
+                "name": "product",
+                "label": "Product",
+                "input-type": "text",
+                "required": true,
+                "max-chars": 200
+              },
+              {
+                "type": "DatePicker",
+                "name": "order_date",
+                "label": "Order Date",
+                "required": true
+              },
+              {
+                "type": "Footer",
+                "label": "Submit",
+                "on-click-action": {
+                  "name": "complete",
+                  "payload": {
+                    "mobile": "${form.mobile}",
+                    "product": "${form.product}",
+                    "order_date": "${form.order_date}"
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

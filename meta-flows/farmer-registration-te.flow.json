@@ -1,0 +1,59 @@
+{
+  "version": "7.2",
+  "screens": [
+    {
+      "id": "FARMER_REGISTRATION",
+      "title": "రైతు నమోదు",
+      "terminal": true,
+      "layout": {
+        "type": "SingleColumnLayout",
+        "children": [
+          {
+            "type": "Form",
+            "name": "farmer_registration_form",
+            "children": [
+              {
+                "type": "TextInput",
+                "name": "farmer_name",
+                "label": "రైతు పేరు",
+                "input-type": "text",
+                "required": true,
+                "max-chars": 80
+              },
+              {
+                "type": "TextInput",
+                "name": "mobile",
+                "label": "మొబైల్ నంబర్",
+                "input-type": "number",
+                "required": true,
+                "pattern": "^[6-9][0-9]{9}$",
+                "helper-text": "చెల్లుబాటు అయ్యే 10-అంకెల మొబైల్ నంబర్ నమోదు చేయండి"
+              },
+              {
+                "type": "TextInput",
+                "name": "pincode",
+                "label": "పిన్‌కోడ్",
+                "input-type": "number",
+                "required": true,
+                "pattern": "^[0-9]{6}$",
+                "helper-text": "చెల్లుబాటు అయ్యే 6-అంకెల పిన్‌కోడ్ నమోదు చేయండి"
+              },
+              {
+                "type": "Footer",
+                "label": "సమర్పించండి",
+                "on-click-action": {
+                  "name": "complete",
+                  "payload": {
+                    "farmer_name": "${form.farmer_name}",
+                    "mobile": "${form.mobile}",
+                    "pincode": "${form.pincode}"
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -11,7 +11,8 @@ const files = [
   'unified-chatbot-flow.test.js',
 ];
 
-const standard = /require\(name\) \{ assert\(Object\.hasOwn\(mocks, name\), `Unexpected dependency: \$\{name\}`\); return mocks\[name\]; \},/;
+const standard =
+  /require\(name\) \{ assert\(Object\.hasOwn\(mocks, name\), `Unexpected dependency: \$\{name\}`\); return mocks\[name\]; \},/;
 
 for (const name of files) {
   const full = path.join(__dirname, '..', 'tests', name);
@@ -21,7 +22,7 @@ for (const name of files) {
     continue;
   }
   text = text.replace(standard, 'require: createRequire(file, mocks),');
-  if (!text.includes("helpers/module-loader")) {
+  if (!text.includes('helpers/module-loader')) {
     text = "const { createRequire } = require('./helpers/module-loader');\n" + text;
   }
   fs.writeFileSync(full, text);
@@ -34,7 +35,7 @@ for (const name of files) {
   let text = fs.readFileSync(full, 'utf8');
   if (standard.test(text)) {
     text = text.replace(standard, 'require: createRequire(file, mocks),');
-    if (!text.includes("module-loader")) {
+    if (!text.includes('module-loader')) {
       text = "const { createRequire } = require('./module-loader');\n" + text;
     }
     fs.writeFileSync(full, text);

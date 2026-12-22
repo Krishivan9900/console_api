@@ -13,12 +13,15 @@ async function connectMongo() {
   }
 
   if (!connectionPromise) {
-    connectionPromise = mongoose.connect(uri, {
-      serverSelectionTimeoutMS: 10000,
-    }).then(() => mongoose.connection).catch(error => {
-      connectionPromise = undefined;
-      throw error;
-    });
+    connectionPromise = mongoose
+      .connect(uri, {
+        serverSelectionTimeoutMS: 10000,
+      })
+      .then(() => mongoose.connection)
+      .catch((error) => {
+        connectionPromise = undefined;
+        throw error;
+      });
   }
 
   return connectionPromise;
@@ -34,14 +37,17 @@ function getCollectionModel(collectionName) {
     return mongoose.models[modelName];
   }
 
-  const schema = new mongoose.Schema({
-    id: { type: String, required: true, unique: true },
-  }, {
-    collection: collectionName,
-    strict: false,
-    versionKey: false,
-    minimize: false,
-  });
+  const schema = new mongoose.Schema(
+    {
+      id: { type: String, required: true, unique: true },
+    },
+    {
+      collection: collectionName,
+      strict: false,
+      versionKey: false,
+      minimize: false,
+    },
+  );
 
   return mongoose.model(modelName, schema, collectionName);
 }

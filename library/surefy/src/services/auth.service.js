@@ -1,80 +1,99 @@
-"use strict";
-var __createBinding = (this && this.__createBinding) || (Object.create ? (function(o, m, k, k2) {
-    if (k2 === undefined) k2 = k;
-    var desc = Object.getOwnPropertyDescriptor(m, k);
-    if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
-      desc = { enumerable: true, get: function() { return m[k]; } };
-    }
-    Object.defineProperty(o, k2, desc);
-}) : (function(o, m, k, k2) {
-    if (k2 === undefined) k2 = k;
-    o[k2] = m[k];
-}));
-var __setModuleDefault = (this && this.__setModuleDefault) || (Object.create ? (function(o, v) {
-    Object.defineProperty(o, "default", { enumerable: true, value: v });
-}) : function(o, v) {
-    o["default"] = v;
-});
-var __importStar = (this && this.__importStar) || (function () {
-    var ownKeys = function(o) {
-        ownKeys = Object.getOwnPropertyNames || function (o) {
-            var ar = [];
-            for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k)) ar[ar.length] = k;
-            return ar;
+'use strict';
+var __createBinding =
+  (this && this.__createBinding) ||
+  (Object.create
+    ? function (o, m, k, k2) {
+        if (k2 === undefined) k2 = k;
+        var desc = Object.getOwnPropertyDescriptor(m, k);
+        if (!desc || ('get' in desc ? !m.__esModule : desc.writable || desc.configurable)) {
+          desc = {
+            enumerable: true,
+            get: function () {
+              return m[k];
+            },
+          };
+        }
+        Object.defineProperty(o, k2, desc);
+      }
+    : function (o, m, k, k2) {
+        if (k2 === undefined) k2 = k;
+        o[k2] = m[k];
+      });
+var __setModuleDefault =
+  (this && this.__setModuleDefault) ||
+  (Object.create
+    ? function (o, v) {
+        Object.defineProperty(o, 'default', { enumerable: true, value: v });
+      }
+    : function (o, v) {
+        o['default'] = v;
+      });
+var __importStar =
+  (this && this.__importStar) ||
+  (function () {
+    var ownKeys = function (o) {
+      ownKeys =
+        Object.getOwnPropertyNames ||
+        function (o) {
+          var ar = [];
+          for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k)) ar[ar.length] = k;
+          return ar;
         };
-        return ownKeys(o);
+      return ownKeys(o);
     };
     return function (mod) {
-        if (mod && mod.__esModule) return mod;
-        var result = {};
-        if (mod != null) for (var k = ownKeys(mod), i = 0; i < k.length; i++) if (k[i] !== "default") __createBinding(result, mod, k[i]);
-        __setModuleDefault(result, mod);
-        return result;
+      if (mod && mod.__esModule) return mod;
+      var result = {};
+      if (mod != null)
+        for (var k = ownKeys(mod), i = 0; i < k.length; i++) if (k[i] !== 'default') __createBinding(result, mod, k[i]);
+      __setModuleDefault(result, mod);
+      return result;
     };
-})();
-var __importDefault = (this && this.__importDefault) || function (mod) {
-    return (mod && mod.__esModule) ? mod : { "default": mod };
-};
-Object.defineProperty(exports, "__esModule", { value: true });
+  })();
+var __importDefault =
+  (this && this.__importDefault) ||
+  function (mod) {
+    return mod && mod.__esModule ? mod : { default: mod };
+  };
+Object.defineProperty(exports, '__esModule', { value: true });
 exports.validateCompanyKey = exports.generateCompanyKey = void 0;
-const { getCollectionModel } = require("../../../../src/database/mongo.database.js");
-const crypto = __importStar(require("crypto"));
+const { getCollectionModel } = require('../../../../src/database/mongo.database.js');
+const crypto = __importStar(require('crypto'));
 /**
  * Generate secure company key from company ID
  * This creates a non-reversible but deterministic key
  */
 const generateCompanyKey = (companyId, salt) => {
-    return crypto
-        .createHmac('sha256', salt || process.env.API_KEY_SALT || 'default-salt')
-        .update(companyId)
-        .digest('hex')
-        .substring(0, 32); // 32 character key
+  return crypto
+    .createHmac('sha256', salt || process.env.API_KEY_SALT || 'default-salt')
+    .update(companyId)
+    .digest('hex')
+    .substring(0, 32); // 32 character key
 };
 exports.generateCompanyKey = generateCompanyKey;
 /**
  * Validate company key and extract company ID
  */
 const validateCompanyKey = async (apiKey, companyKey) => {
-    try {
-        // Find company by API key directly using db
-        const company = await getCollectionModel('companies')
-            .findOne({ api_key: apiKey, status: 'active', deleted_at: null })
-            .lean()
-            .exec();
-        if (!company) {
-            return null;
-        }
-        // Generate expected company key
-        const expectedKey = (0, exports.generateCompanyKey)(company.id, process.env.API_KEY_SALT || '');
-        // Compare keys (constant-time comparison to prevent timing attacks)
-        if (!crypto.timingSafeEqual(Buffer.from(companyKey), Buffer.from(expectedKey))) {
-            return null;
-        }
-        return company.id;
+  try {
+    // Find company by API key directly using db
+    const company = await getCollectionModel('companies')
+      .findOne({ api_key: apiKey, status: 'active', deleted_at: null })
+      .lean()
+      .exec();
+    if (!company) {
+      return null;
     }
-    catch (error) {
-        console.error('Error validating company key:', error);
-        return null;
+    // Generate expected company key
+    const expectedKey = (0, exports.generateCompanyKey)(company.id, process.env.API_KEY_SALT || '');
+    // Compare keys (constant-time comparison to prevent timing attacks)
+    if (!crypto.timingSafeEqual(Buffer.from(companyKey), Buffer.from(expectedKey))) {
+      return null;
     }
+    return company.id;
+  } catch (error) {
+    console.error('Error validating company key:', error);
+    return null;
+  }
 };
 exports.validateCompanyKey = validateCompanyKey;

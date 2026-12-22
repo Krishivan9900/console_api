@@ -1,0 +1,56 @@
+{
+  "version": "7.2",
+  "screens": [
+    {
+      "id": "FARMER_ORDER",
+      "title": "రైతు ఆర్డర్ జోడించండి",
+      "terminal": true,
+      "layout": {
+        "type": "SingleColumnLayout",
+        "children": [
+          {
+            "type": "Form",
+            "name": "farmer_order_form",
+            "children": [
+              {
+                "type": "TextInput",
+                "name": "mobile",
+                "label": "రైతు మొబైల్ నంబర్",
+                "input-type": "number",
+                "required": true,
+                "pattern": "^[6-9][0-9]{9}$",
+                "helper-text": "చెల్లుబాటు అయ్యే 10-అంకెల మొబైల్ నంబర్ నమోదు చేయండి"
+              },
+              {
+                "type": "TextInput",
+                "name": "product",
+                "label": "ఉత్పత్తి",
+                "input-type": "text",
+                "required": true,
+                "max-chars": 200
+              },
+              {
+                "type": "DatePicker",
+                "name": "order_date",
+                "label": "ఆర్డర్ తేదీ",
+                "required": true
+              },
+              {
+                "type": "Footer",
+                "label": "సమర్పించండి",
+                "on-click-action": {
+                  "name": "complete",
+                  "payload": {
+                    "mobile": "${form.mobile}",
+                    "product": "${form.product}",
+                    "order_date": "${form.order_date}"
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

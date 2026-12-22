@@ -1,0 +1,59 @@
+{
+  "version": "7.2",
+  "screens": [
+    {
+      "id": "FARMER_REGISTRATION",
+      "title": "किसान पंजीकरण",
+      "terminal": true,
+      "layout": {
+        "type": "SingleColumnLayout",
+        "children": [
+          {
+            "type": "Form",
+            "name": "farmer_registration_form",
+            "children": [
+              {
+                "type": "TextInput",
+                "name": "farmer_name",
+                "label": "किसान का नाम",
+                "input-type": "text",
+                "required": true,
+                "max-chars": 80
+              },
+              {
+                "type": "TextInput",
+                "name": "mobile",
+                "label": "मोबाइल नंबर",
+                "input-type": "number",
+                "required": true,
+                "pattern": "^[6-9][0-9]{9}$",
+                "helper-text": "एक वैध 10-अंकीय मोबाइल नंबर दर्ज करें"
+              },
+              {
+                "type": "TextInput",
+                "name": "pincode",
+                "label": "पिनकोड",
+                "input-type": "number",
+                "required": true,
+                "pattern": "^[0-9]{6}$",
+                "helper-text": "एक वैध 6-अंकीय पिनकोड दर्ज करें"
+              },
+              {
+                "type": "Footer",
+                "label": "जमा करें",
+                "on-click-action": {
+                  "name": "complete",
+                  "payload": {
+                    "farmer_name": "${form.farmer_name}",
+                    "mobile": "${form.mobile}",
+                    "pincode": "${form.pincode}"
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

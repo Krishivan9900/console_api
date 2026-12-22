@@ -76,8 +76,6 @@
             "registration",
             "menu",
             "services",
-            "order",
-            "booking",
             "ai"
           ],
           "receiverIds": [
@@ -2687,13 +2685,6 @@
                   {
                     "type": "reply",
                     "reply": {
-                      "id": "services/en/booking",
-                      "title": "Order / Booking"
-                    }
-                  },
-                  {
-                    "type": "reply",
-                    "reply": {
                       "id": "services/en/import",
                       "title": "Lead Import"
                     }
@@ -2735,13 +2726,6 @@
               "type": "button",
               "action": {
                 "buttons": [
-                  {
-                    "type": "reply",
-                    "reply": {
-                      "id": "services/en/general/booking",
-                      "title": "Order / Booking"
-                    }
-                  },
                   {
                     "type": "reply",
                     "reply": {
@@ -3562,13 +3546,6 @@
                   {
                     "type": "reply",
                     "reply": {
-                      "id": "services/hi/booking",
-                      "title": "ऑर्डर / बुकिंग"
-                    }
-                  },
-                  {
-                    "type": "reply",
-                    "reply": {
                       "id": "services/hi/import",
                       "title": "Lead Import"
                     }
@@ -3610,13 +3587,6 @@
               "type": "button",
               "action": {
                 "buttons": [
-                  {
-                    "type": "reply",
-                    "reply": {
-                      "id": "services/hi/general/booking",
-                      "title": "ऑर्डर / बुकिंग"
-                    }
-                  },
                   {
                     "type": "reply",
                     "reply": {
@@ -4465,13 +4435,6 @@
                   {
                     "type": "reply",
                     "reply": {
-                      "id": "services/te/booking",
-                      "title": "ఆర్డర్ / బుకింగ్"
-                    }
-                  },
-                  {
-                    "type": "reply",
-                    "reply": {
                       "id": "services/te/import",
                       "title": "Lead Import"
                     }
@@ -4513,13 +4476,6 @@
               "type": "button",
               "action": {
                 "buttons": [
-                  {
-                    "type": "reply",
-                    "reply": {
-                      "id": "services/te/general/booking",
-                      "title": "ఆర్డర్ / బుకింగ్"
-                    }
-                  },
                   {
                     "type": "reply",
                     "reply": {
@@ -7465,32 +7421,8 @@
       "sourceHandle": "condition-false-2fe0d971-9fd9-467e-a7ab-ed40cbd2e3e2",
       "targetHandle": "in"
     },
-    {
-      "id": "4f2152e7-9344-422b-b22a-5eaf989f7072",
-      "source": "8eb1e1ae-161d-4c83-bef8-24f9266ec422",
-      "target": "7776810d-06df-4c86-8f4f-7f606c344d01",
-      "label": null,
-      "data": {
-        "button_id": "services/en/booking",
-        "sourceHandle": "services/en/booking",
-        "targetHandle": "in"
-      },
-      "sourceHandle": "services/en/booking",
-      "targetHandle": "in"
-    },
-    {
-      "id": "e08af7c4-b0b2-483e-a23f-3af6d1ed3954",
-      "source": "dcf14c0a-1597-427e-a670-0797a2227c0e",
-      "target": "7776810d-06df-4c86-8f4f-7f606c344d01",
-      "label": null,
-      "data": {
-        "button_id": "services/en/general/booking",
-        "sourceHandle": "services/en/general/booking",
-        "targetHandle": "in"
-      },
-      "sourceHandle": "services/en/general/booking",
-      "targetHandle": "in"
-    },
+
+
     {
       "id": "8cf81580-56ab-4651-a06f-68c680dabe87",
       "source": "226fd666-6c4d-4e22-9209-44742358c66b",
@@ -8042,32 +7974,8 @@
       "sourceHandle": "condition-false-e664f51d-725d-4b1a-8eb5-8c93ff1c23c2",
       "targetHandle": "in"
     },
-    {
-      "id": "b5595a8c-49c3-4c0e-976f-1449a0b8564b",
-      "source": "88180d0c-d708-4053-9c34-8b7322e00824",
-      "target": "7ba6de1c-2a7f-4879-ad69-c9a05f6a3a88",
-      "label": null,
-      "data": {
-        "button_id": "services/hi/booking",
-        "sourceHandle": "services/hi/booking",
-        "targetHandle": "in"
-      },
-      "sourceHandle": "services/hi/booking",
-      "targetHandle": "in"
-    },
-    {
-      "id": "b1347d5b-96b4-45bf-8ffd-a2cf8137e19a",
-      "source": "29c14a63-767f-4f96-aac5-1556f32a6d0c",
-      "target": "7ba6de1c-2a7f-4879-ad69-c9a05f6a3a88",
-      "label": null,
-      "data": {
-        "button_id": "services/hi/general/booking",
-        "sourceHandle": "services/hi/general/booking",
-        "targetHandle": "in"
-      },
-      "sourceHandle": "services/hi/general/booking",
-      "targetHandle": "in"
-    },
+
+
     {
       "id": "8a679d89-628c-4b98-b9bd-46325945c3fe",
       "source": "8613da0d-84ee-492a-be17-f0a75e526c0f",
@@ -8619,32 +8527,8 @@
       "sourceHandle": "condition-false-83abe05a-c188-40db-b0c7-e678ed00b2bc",
       "targetHandle": "in"
     },
-    {
-      "id": "2ab6e640-d70c-4655-8691-7d205f17b8a8",
-      "source": "90bc5a85-122d-42fe-9ee6-db5d4037fb85",
-      "target": "48c91160-b162-45f6-acd8-5553063d5c66",
-      "label": null,
-      "data": {
-        "button_id": "services/te/booking",
-        "sourceHandle": "services/te/booking",
-        "targetHandle": "in"
-      },
-      "sourceHandle": "services/te/booking",
-      "targetHandle": "in"
-    },
-    {
-      "id": "ed40f40c-5dbd-40b0-89c8-09a0f2e834c2",
-      "source": "400e50c4-6bfa-4412-b72a-6fd31d4bc9bb",
-      "target": "48c91160-b162-45f6-acd8-5553063d5c66",
-      "label": null,
-      "data": {
-        "button_id": "services/te/general/booking",
-        "sourceHandle": "services/te/general/booking",
-        "targetHandle": "in"
-      },
-      "sourceHandle": "services/te/general/booking",
-      "targetHandle": "in"
-    },
+
+
     {
       "id": "0bc0f4bf-f333-4857-ae5f-78d3d59a82d1",
       "source": "51fb364e-ea7f-4721-93d4-f560af6f107a",

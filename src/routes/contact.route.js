@@ -1,11 +1,13 @@
-"use strict";
-var __importDefault = (this && this.__importDefault) || function (mod) {
-    return (mod && mod.__esModule) ? mod : { "default": mod };
-};
-Object.defineProperty(exports, "__esModule", { value: true });
-const express_1 = require("express");
-const upload_middleware_1 = require("../../library/surefy/src/middleware/upload.middleware.js");
-const contact_controller_1 = __importDefault(require("../app/http/controllers/contact.controller.js"));
+'use strict';
+var __importDefault =
+  (this && this.__importDefault) ||
+  function (mod) {
+    return mod && mod.__esModule ? mod : { default: mod };
+  };
+Object.defineProperty(exports, '__esModule', { value: true });
+const express_1 = require('express');
+const upload_middleware_1 = require('../../library/surefy/src/middleware/upload.middleware.js');
+const contact_controller_1 = __importDefault(require('../app/http/controllers/contact.controller.js'));
 const ContactRoute = (0, express_1.Router)();
 // All contact endpoints require authentication (applied at route group level)
 // Lists management
@@ -32,7 +34,11 @@ ContactRoute.delete('/:id', contact_controller_1.default.deleteContact);
 ContactRoute.get('/import/sample', contact_controller_1.default.downloadSampleTemplate);
 ContactRoute.get('/import/jobs', contact_controller_1.default.getImportJobs);
 ContactRoute.get('/import/:jobId/status', contact_controller_1.default.getImportStatus);
-ContactRoute.post('/import/preview', upload_middleware_1.uploadXLSXMiddleware, contact_controller_1.default.previewImport);
+ContactRoute.post(
+  '/import/preview',
+  upload_middleware_1.uploadXLSXMiddleware,
+  contact_controller_1.default.previewImport,
+);
 ContactRoute.post('/import', upload_middleware_1.uploadXLSXMiddleware, contact_controller_1.default.importContacts);
 // Contact tags management
 ContactRoute.post('/:id/tags', contact_controller_1.default.addTags);

@@ -1,0 +1,56 @@
+{
+  "version": "7.2",
+  "screens": [
+    {
+      "id": "FARMER_ORDER",
+      "title": "किसान ऑर्डर जोड़ें",
+      "terminal": true,
+      "layout": {
+        "type": "SingleColumnLayout",
+        "children": [
+          {
+            "type": "Form",
+            "name": "farmer_order_form",
+            "children": [
+              {
+                "type": "TextInput",
+                "name": "mobile",
+                "label": "किसान मोबाइल नंबर",
+                "input-type": "number",
+                "required": true,
+                "pattern": "^[6-9][0-9]{9}$",
+                "helper-text": "एक वैध 10-अंकीय मोबाइल नंबर दर्ज करें"
+              },
+              {
+                "type": "TextInput",
+                "name": "product",
+                "label": "उत्पाद",
+                "input-type": "text",
+                "required": true,
+                "max-chars": 200
+              },
+              {
+                "type": "DatePicker",
+                "name": "order_date",
+                "label": "ऑर्डर की तारीख",
+                "required": true
+              },
+              {
+                "type": "Footer",
+                "label": "जमा करें",
+                "on-click-action": {
+                  "name": "complete",
+                  "payload": {
+                    "mobile": "${form.mobile}",
+                    "product": "${form.product}",
+                    "order_date": "${form.order_date}"
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

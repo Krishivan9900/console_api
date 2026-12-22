@@ -31,35 +31,12 @@
               },
               {
                 "type": "TextInput",
-                "name": "village",
-                "label": "Village",
-                "input-type": "text",
+                "name": "pincode",
+                "label": "Pincode",
+                "input-type": "number",
                 "required": true,
-                "max-chars": 80
-              },
-              {
-                "type": "Dropdown",
-                "name": "preferred_language",
-                "label": "Preferred Language",
-                "required": true,
-                "data-source": [
-                  {
-                    "id": "te",
-                    "title": "Telugu"
-                  },
-                  {
-                    "id": "hi",
-                    "title": "Hindi"
-                  },
-                  {
-                    "id": "en",
-                    "title": "English"
-                  },
-                  {
-                    "id": "kn",
-                    "title": "Kannada"
-                  }
-                ]
+                "pattern": "^[0-9]{6}$",
+                "helper-text": "Enter a valid 6-digit pincode"
               },
               {
                 "type": "Dropdown",
@@ -153,8 +130,7 @@
                   "payload": {
                     "farmer_name": "${form.farmer_name}",
                     "mobile": "${form.mobile}",
-                    "village": "${form.village}",
-                    "primary_language": "${form.preferred_language}",
+                    "pincode": "${form.pincode}",
                     "requirement_category": "${form.requirement_category}",
                     "requirement_product_name": "${form.requirement_product_name}",
                     "requirement_quantity": "${form.requirement_quantity}",

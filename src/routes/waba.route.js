@@ -1,10 +1,12 @@
-"use strict";
-var __importDefault = (this && this.__importDefault) || function (mod) {
-    return (mod && mod.__esModule) ? mod : { "default": mod };
-};
-Object.defineProperty(exports, "__esModule", { value: true });
-const express_1 = require("express");
-const waba_controller_1 = __importDefault(require("../app/http/controllers/waba.controller.js"));
+'use strict';
+var __importDefault =
+  (this && this.__importDefault) ||
+  function (mod) {
+    return mod && mod.__esModule ? mod : { default: mod };
+  };
+Object.defineProperty(exports, '__esModule', { value: true });
+const express_1 = require('express');
+const waba_controller_1 = __importDefault(require('../app/http/controllers/waba.controller.js'));
 const WabaRoute = (0, express_1.Router)();
 // All WABA endpoints require authentication (applied at route group level)
 WabaRoute.post('/onboard', waba_controller_1.default.onboardingWaba);
