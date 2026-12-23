@@ -101,16 +101,7 @@ const executeNode = async ({ bot, session, currentNode }) => {
                             ? { screen: "FARMER_ORDER" }
                             : withRequirement
                                 ? { screen: "FARMER_REGISTRATION_REQUIREMENT" }
-                                : {
-                                    screen: "PINCODE",
-                                    data: {
-                                        farmer_name: '',
-                                        mobile: '',
-                                        pincode: '',
-                                        error_message: '',
-                                        language,
-                                    },
-                                },
+                                : { screen: "FARMER_REGISTRATION" },
                     },
                 },
             },

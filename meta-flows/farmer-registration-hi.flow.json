@@ -2,12 +2,12 @@
   "version": "7.2",
   "data_api_version": "3.0",
   "routing_model": {
-    "PINCODE": ["FARMER_DETAILS"],
+    "FARMER_REGISTRATION": ["FARMER_DETAILS"],
     "FARMER_DETAILS": []
   },
   "screens": [
     {
-      "id": "PINCODE",
+      "id": "FARMER_REGISTRATION",
       "title": "किसान पंजीकरण",
       "data": {
         "farmer_name": { "type": "string", "__example__": "Ramesh Kumar" },
@@ -65,7 +65,7 @@
                     "farmer_name": "${form.farmer_name}",
                     "mobile": "${form.mobile}",
                     "pincode": "${form.pincode}",
-                    "language": "${data.language}"
+                    "language": "hi"
                   }
                 }
               }

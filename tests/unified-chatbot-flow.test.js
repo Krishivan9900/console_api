@@ -318,6 +318,25 @@ test('VLE language selection shows Add Farmer, Farmer Order and View Farmers dir
   }
 });
 
+test('an unmatched Farmer Order reply does not restart the active menu from its title', async () => {
+  const saved = JSON.parse(JSON.stringify(flow));
+  saved.edges = saved.edges.filter(edge => {
+    const data = typeof edge.data === 'string' ? JSON.parse(edge.data) : edge.data || {};
+    return ![data.button_id, data.sourceHandle, edge.sourceHandle].includes('vle-services/en/order');
+  });
+  const rt = runtime({ bot: saved, dashboardRole: 'vle' });
+  await rt.start();
+  await rt.click('en');
+  const response = await rt.receive({
+    type: 'interactive',
+    interactive: { button_reply: { id: 'vle-services/en/order', title: 'Farmer Order' } },
+  });
+  assert.equal(response, null);
+  assert.equal(rt.restarts(), 0);
+  assert.equal(rt.session.active, true);
+  assert.equal(rt.current().data.title, 'Services (en)');
+});
+
 test('all nine roles register once in each language; FPO completes Excel onboarding before services', async () => {
   for (const [languageIndex, language] of [[0, 'hi'], [1, 'en'], [2, 'te'], [3, 'kn']]) {
     for (let roleIndex = 0; roleIndex < 9; roleIndex++) {
@@ -606,7 +625,7 @@ test('a VLE Farmer Order button opens the dedicated order Flow screen', async ()
   );
 });
 
-test('Add Farmer opens the pincode lookup screen with localized state', async () => {
+test('Add Farmer opens the published registration screen', async () => {
   const rt = runtime({ dashboardRole: 'vle' });
   await rt.start();
   await rt.click('en');
@@ -618,16 +637,7 @@ test('Add Farmer opens the pincode lookup screen with localized state', async ()
   assert.equal(flowMessage.interactive.action.parameters.flow_id, 'test-farmer-registration-flow');
   assert.deepEqual(
     JSON.parse(JSON.stringify(flowMessage.interactive.action.parameters.flow_action_payload)),
-    {
-      screen: 'PINCODE',
-      data: {
-        farmer_name: '',
-        mobile: '',
-        pincode: '',
-        error_message: '',
-        language: 'en',
-      },
-    },
+    { screen: 'FARMER_REGISTRATION' },
   );
 });
 
@@ -770,8 +780,8 @@ test('invalid Flow submissions reopen the form without calling farmer registrati
 test('farmer registration Flow looks up pincode before showing the complete location form', () => {
   const asset = require('../meta-flows/farmer-registration.flow.json');
   assert.equal(asset.data_api_version, '3.0');
-  assert.deepEqual(asset.routing_model, { PINCODE: ['FARMER_DETAILS'], FARMER_DETAILS: [] });
-  const pincodeScreen = asset.screens.find(screen => screen.id === 'PINCODE');
+  assert.deepEqual(asset.routing_model, { FARMER_REGISTRATION: ['FARMER_DETAILS'], FARMER_DETAILS: [] });
+  const pincodeScreen = asset.screens.find(screen => screen.id === 'FARMER_REGISTRATION');
   const pincodeForm = pincodeScreen.layout.children.find(child => child.type === 'Form');
   const lookup = pincodeForm.children.find(child => child.type === 'Footer');
   assert.equal(lookup['on-click-action'].name, 'data_exchange');
@@ -779,7 +789,7 @@ test('farmer registration Flow looks up pincode before showing the complete loca
     farmer_name: '${form.farmer_name}',
     mobile: '${form.mobile}',
     pincode: '${form.pincode}',
-    language: '${data.language}',
+    language: 'en',
   });
   const detailsScreen = asset.screens.find(screen => screen.id === 'FARMER_DETAILS');
   const form = detailsScreen.layout.children.find(child => child.type === 'Form');
@@ -806,12 +816,11 @@ test('farmer registration Flow looks up pincode before showing the complete loca
   for (const language of ['hi', 'te', 'kn']) {
     const localized = require(`../meta-flows/farmer-registration-${language}.flow.json`);
     assert.equal(localized.data_api_version, '3.0');
-    assert.deepEqual(localized.routing_model, { PINCODE: ['FARMER_DETAILS'], FARMER_DETAILS: [] });
-    assert.equal(
-      localized.screens.find(screen => screen.id === 'PINCODE').layout.children[0].children
-        .find(child => child.type === 'Footer')['on-click-action'].name,
-      'data_exchange',
-    );
+    assert.deepEqual(localized.routing_model, { FARMER_REGISTRATION: ['FARMER_DETAILS'], FARMER_DETAILS: [] });
+    const localizedFooter = localized.screens.find(screen => screen.id === 'FARMER_REGISTRATION').layout.children[0].children
+      .find(child => child.type === 'Footer');
+    assert.equal(localizedFooter['on-click-action'].name, 'data_exchange');
+    assert.equal(localizedFooter['on-click-action'].payload.language, language);
   }
 });
 

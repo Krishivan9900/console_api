@@ -138,7 +138,7 @@ const menuFlow = async ({ bot, session, incomingId, incomingText, message }) => 
                 if (variable === 'service' && /^services\/(?:en|hi|te|kn)\/(add-farmer|add-requirement|view-farmers)$/.test(incomingId)) {
                     const serviceType = incomingId.split('/').pop();
                     updatedVariables = {
-                        ...existingVariables,
+                        ...(session?.variables || {}),
                         vle_service: serviceType,
                         service_language: incomingId.split('/')[1],
                         ...(message?.id ? { whatsapp_message_id: message.id } : {}),
@@ -208,6 +208,7 @@ const menuFlow = async ({ bot, session, incomingId, incomingText, message }) => 
                 currentNode: nextNode
             });
         }
+        return { ignoreMessage: true };
     }
     // First message from user
     if (!currentNodeId) {

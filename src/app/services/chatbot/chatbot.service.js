@@ -40,19 +40,18 @@ async function handleIncomingMessageChatBot(phoneNumberId, message, profile_name
         console.log("Incoming Id", incomingId);
         // 1️⃣ Get bot
         console.log("🔍 Finding bot for phone number:", phoneNumberId);
-        // Menu titles can contain start keywords such as "Order" and "AI services".
-        // Use their saved reply IDs to continue the active conversation first.
+        // Interactive titles can match start keywords; keep replies in the active conversation.
         const replySession = incomingId
             ? await chatSession_model_1.default.findActiveByPhoneNumberId(phone, phoneNumberId)
             : null;
         const replyBot = replySession
             ? await (0, runtimeBot_1.getRuntimeBot)(phoneNumberId, replySession.chatbot_id)
             : null;
-        const isMenuReply = Boolean(replyBot && (0, trigger_logic_1.getInteractiveReplyEdge)(replyBot, incomingId, replySession.current_node_id));
-        let bot = isMenuReply ? replyBot : incomingText
+        const hasActiveReplySession = Boolean(incomingId && replySession);
+        let bot = hasActiveReplySession ? replyBot : incomingText
             ? await (0, runtimeBot_1.getRuntimeBot)(phoneNumberId, undefined, incomingText)
             : null;
-        const triggerMatched = !isMenuReply && Boolean(bot);
+        const triggerMatched = !hasActiveReplySession && Boolean(bot);
         let startOnAnyText = false;
         if (triggerMatched) {
             await chatSession_model_1.default.deactivateOtherBots(phone, phoneNumberId, bot.id);

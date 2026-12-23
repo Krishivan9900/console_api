@@ -5,7 +5,7 @@ const axios = require('axios');
 
 const DEFAULT_FARMER_API_BASE_URL = 'https://l07yapr0ub.execute-api.ap-south-1.amazonaws.com/prod/farmer-function';
 const LOCATION_SCREEN = 'FARMER_DETAILS';
-const PINCODE_SCREEN = 'PINCODE';
+const REGISTRATION_SCREEN = 'FARMER_REGISTRATION';
 const PINCODE_MESSAGES = {
   en: {
     invalid: 'Enter a valid 6-digit pincode.',
@@ -137,14 +137,14 @@ async function handleFlowDataExchange(envelope, options = {}) {
   let response;
   if (request.action === 'ping') {
     response = { version: '3.0', data: { status: 'active' } };
-  } else if (request.action === 'data_exchange' && request.screen === PINCODE_SCREEN) {
+  } else if (request.action === 'data_exchange' && request.screen === REGISTRATION_SCREEN) {
     const data = request.data && typeof request.data === 'object' ? request.data : {};
     const pincode = String(data.pincode || '').trim();
     const language = getLanguage(data.language);
     if (!/^[0-9]{6}$/.test(pincode)) {
       response = {
         version: '3.0',
-        screen: PINCODE_SCREEN,
+        screen: REGISTRATION_SCREEN,
         data: {
           farmer_name: String(data.farmer_name || ''),
           mobile: String(data.mobile || ''),
@@ -170,7 +170,7 @@ async function handleFlowDataExchange(envelope, options = {}) {
         console.error('WhatsApp Flow pincode lookup failed:', error.code || error.message);
         response = {
           version: '3.0',
-          screen: PINCODE_SCREEN,
+          screen: REGISTRATION_SCREEN,
           data: {
             farmer_name: String(data.farmer_name || ''),
             mobile: String(data.mobile || ''),

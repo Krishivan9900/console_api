@@ -107,7 +107,7 @@ test('pincode lookup honors a local Farmer Service base URL', async () => {
 test('pincode data exchange fills district, village and mandal from the returned talukka', async () => {
   const request = encryptRequest({
     action: 'data_exchange',
-    screen: 'PINCODE',
+    screen: 'FARMER_REGISTRATION',
     data: { farmer_name: 'Ramesh', mobile: '9876543210', pincode: '500001', language: 'en' },
   });
   let lookedUpPincode;
@@ -136,7 +136,7 @@ test('pincode data exchange fills district, village and mandal from the returned
 test('pincode lookup errors keep the user on the pincode screen with a localized message', async () => {
   const request = encryptRequest({
     action: 'data_exchange',
-    screen: 'PINCODE',
+    screen: 'FARMER_REGISTRATION',
     data: { farmer_name: 'Ramesh', mobile: '9876543210', pincode: '000000', language: 'te' },
   });
   const encryptedResponse = await handleFlowDataExchange(request.envelope, {
@@ -146,7 +146,7 @@ test('pincode lookup errors keep the user on the pincode screen with a localized
     },
   });
   const response = decryptResponse(encryptedResponse, request.aesKey, request.iv);
-  assert.equal(response.screen, 'PINCODE');
+  assert.equal(response.screen, 'FARMER_REGISTRATION');
   assert.equal(response.data.pincode, '000000');
   assert.equal(response.data.error_message, 'పిన్‌కోడ్ కనుగొనబడలేదు. తనిఖీ చేసి మళ్లీ ప్రయత్నించండి.');
 });
@@ -154,7 +154,7 @@ test('pincode lookup errors keep the user on the pincode screen with a localized
 test('pincode service outages show a retry message instead of a not-found result', async () => {
   const request = encryptRequest({
     action: 'data_exchange',
-    screen: 'PINCODE',
+    screen: 'FARMER_REGISTRATION',
     data: { farmer_name: 'Ramesh', mobile: '9876543210', pincode: '500001', language: 'en' },
   });
   const encryptedResponse = await handleFlowDataExchange(request.envelope, {
@@ -164,6 +164,6 @@ test('pincode service outages show a retry message instead of a not-found result
     },
   });
   const response = decryptResponse(encryptedResponse, request.aesKey, request.iv);
-  assert.equal(response.screen, 'PINCODE');
+  assert.equal(response.screen, 'FARMER_REGISTRATION');
   assert.equal(response.data.error_message, 'Could not look up this pincode. Please try again later.');
 });
