@@ -42,18 +42,15 @@ flowchart TD
   G -->|VLE or other role saved| H
   G -->|Failed| I[Show registration error]
   C --> H
-  H --> J[Order / Booking]
-  H --> K[AI services]
-  H --> L[Role-checked upload option]
-  J --> M[Recheck registration and search product name]
-  M --> N[WhatsApp catalog and cart]
-  K --> O[Recheck registration for chat or image detection]
-  O --> P[Show answer or unavailable message]
-  P --> H
-  L -->|VLE| R[VLE farmer services]
-  L -->|FPO| Q[Recheck registration and ask for Excel upload]
+  H -->|VLE| R[Add Farmer / Farmer Order / View VLE Farmers]
+  H -->|FPO| Q[Role-checked Excel upload]
+  H -->|Other roles| J[Order / Booking or AI services]
+  J --> M[Recheck registration and open selected service]
+  M --> H
   Q --> V
-  R --> S[Register Farmer / Register + requirement / Add Requirement / View VLE Farmers]
+  R --> S[Add Farmer]
+  R --> Y[Farmer Order]
+  R --> Z[View VLE Farmers]
   S --> T[Open one-screen farmer registration form]
   T --> W[Submit form to Farmer Service]
   W --> X[After registration, return to farmer actions]
@@ -74,7 +71,9 @@ This change requires the updated API, with no flow reimport or database migratio
 
 English, Hindi, Telugu and Kannada registration offer nine roles, including **VLE**. FPO verifies GST. VLE asks for name, optional email, location and optional photo, with no GST question or verification. Its account uses the entered name and location along with the WhatsApp sender's phone number. FPO receives a welcome followed by **"Please Import excel file for onboarding fpo leads"** and `fpo_leads_import_sample.xlsx`. A successful VLE registration goes to the services menu so the VLE can open farmer services. Other roles continue directly from their welcome to services. Existing users choose a service language. GST validation still uses the supplied AWS GST verification endpoint; registration, local user lookup, and catalog search use `https://nlnc7g62lm2rvsk7gm3gtjxug40yvclm.lambda-url.ap-south-1.on.aws`.
 
-The services menu checks the sender's active dashboard role. VLEs see **VLE farmer upload** as the bottom service option; selecting it opens a list with **Register Farmer**, **Register + requirement**, **Add Farmer Req.**, and **View VLE Farmers**. Register Farmer opens [`farmer-registration.flow.json`](../meta-flows/farmer-registration.flow.json): name, mobile, village and Telugu/Hindi/English/Kannada preference, with one Submit button. Register + requirement opens [`farmer-registration-requirement.flow.json`](../meta-flows/farmer-registration-requirement.flow.json), adding an optional requirement category, product, quantity, unit and description. Both paths return to the farmer menu. FPOs retain their multi-role Excel import. Booking and AI remain available if upload access is missing. Existing action reply IDs remain valid; tapping the upload menu rechecks the dashboard role.
+After language selection, the services menu checks the sender's active dashboard role. VLEs see **Add Farmer**, **Farmer Order**, and **View VLE Farmers** immediately; they no longer need to choose a separate Farmer upload option. Add Farmer opens [`farmer-registration.flow.json`](../meta-flows/farmer-registration.flow.json), Farmer Order opens the farmer order form, and View VLE Farmers lists farmers added by that VLE. The actions are localized and use WhatsApp's three-reply-button limit. FPOs retain their role-checked multi-role Excel import. Other roles keep their existing services.
+
+The backend sends the existing VLE reply IDs (`vle-services/{language}/register`, `/order`, and `/farmers`) so the active saved graph can route them without a graph import or super-admin frontend deployment. This requires those three edges to already exist in the active graph; if they do not, update the graph once before deploying the backend-only change.
 
 The combined form validates all supplied fields before registration. Requirement details need a category; quantity must be positive and no more than 1,000,000,000. It registers or finds the farmer first, then saves a requirement against that response's farmer ID only when a category is selected. Blank requirement fields are omitted and previous submissions' values are cleared. The two writes use separate message-based idempotency keys. Registration failure prevents the requirement write. If requirement saving fails or times out after registration, the farmer ID is shown and the user is told to check the farmer's requirements before retrying; the menu remains available.
 

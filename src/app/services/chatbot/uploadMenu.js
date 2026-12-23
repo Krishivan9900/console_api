@@ -9,6 +9,28 @@ const titles = {
     fpo: { en: 'FPO upload', hi: 'FPO अपलोड', te: 'FPO అప్‌లోడ్', kn: 'FPO ಅಪ್‌ಲೋಡ್' },
 };
 const importButton = /^services\/(en|hi|te|kn)\/import$/;
+const vleActions = {
+    en: [
+        ['register', 'Add Farmer'],
+        ['order', 'Farmer Order'],
+        ['farmers', 'View VLE Farmers'],
+    ],
+    hi: [
+        ['register', 'किसान पंजीकरण'],
+        ['order', 'किसान ऑर्डर जोड़ें'],
+        ['farmers', 'मेरे किसान देखें'],
+    ],
+    te: [
+        ['register', 'రైతు నమోదు'],
+        ['order', 'రైతు ఆర్డర్'],
+        ['farmers', 'నా రైతులను చూడండి'],
+    ],
+    kn: [
+        ['register', 'ರೈತರ ನೋಂದಣಿ'],
+        ['order', 'ರೈತರ ಆರ್ಡರ್ ಸೇರಿಸಿ'],
+        ['farmers', 'ನನ್ನ ರೈತರನ್ನು ನೋಡಿ'],
+    ],
+};
 
 async function getUploadRole(phone) {
     const owner = await findDashboardUploader(phone);
@@ -26,6 +48,16 @@ async function uploadMenu(response, phone) {
     } catch {
         // A dashboard outage must not prevent ordering or using AI services.
         console.error('Unable to look up dashboard role for the WhatsApp services menu');
+    }
+    if (owner?.role === 'vle') {
+        const language = buttons.map(button => importButton.exec(button.reply?.id)?.[1]).find(Boolean);
+        if (language && vleActions[language]) {
+            response.interactive.action.buttons = vleActions[language].map(([action, title]) => ({
+                type: 'reply',
+                reply: { id: `vle-services/${language}/${action}`, title },
+            }));
+            return { response, role: owner.role };
+        }
     }
     response.interactive.action.buttons = buttons.filter(button => {
         const match = importButton.exec(button.reply?.id);
