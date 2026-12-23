@@ -337,7 +337,7 @@ test('verified VLE account gets farmer actions when dashboard lookup has no matc
   assert.equal(menu.interactive.action.buttons[1].reply.id, 'vle-services/en/order');
 });
 
-test('an unmatched Farmer Order reply does not restart the active menu from its title', async () => {
+test('VLE Farmer Order opens its form when the saved menu is missing the order edge', async () => {
   const saved = JSON.parse(JSON.stringify(flow));
   saved.edges = saved.edges.filter(edge => {
     const data = typeof edge.data === 'string' ? JSON.parse(edge.data) : edge.data || {};
@@ -350,10 +350,15 @@ test('an unmatched Farmer Order reply does not restart the active menu from its 
     type: 'interactive',
     interactive: { button_reply: { id: 'vle-services/en/order', title: 'Farmer Order' } },
   });
-  assert.equal(response, null);
+  assert.equal(rt.current().data.attributes.isOrderForm, true);
+  assert.equal(
+    messages(response).find(message => message?.interactive?.type === 'flow')
+      .interactive.action.parameters.flow_id,
+    'test-farmer-order-flow',
+  );
   assert.equal(rt.restarts(), 0);
   assert.equal(rt.session.active, true);
-  assert.equal(rt.current().data.title, 'Services (en)');
+  assert.equal(rt.current().data.title, 'Farmer Order Form (en)');
 });
 
 test('all nine roles register once in each language; FPO completes Excel onboarding before services', async () => {

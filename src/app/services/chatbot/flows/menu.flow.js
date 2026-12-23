@@ -92,6 +92,38 @@ const menuFlow = async ({ bot, session, incomingId, incomingText, message }) => 
         console.log("Global");
         const globalEdge = (0, trigger_logic_1.getInteractiveReplyEdge)(bot, incomingId, currentNodeId);
         console.log("Global Edge", globalEdge);
+        if (!globalEdge && session.variables?.dashboard_role === 'vle') {
+            const orderReply = /^vle-services\/(en|hi|te|kn)\/order$/.exec(incomingId);
+            if (orderReply) {
+                const language = orderReply[1];
+                const orderNode = bot.nodes.find(node =>
+                    node.data?.key === '@whatsapp/send-business-flow' &&
+                    node.data.attributes?.isOrderForm === true &&
+                    node.data.attributes?.language === language);
+                if (!orderNode) {
+                    return {
+                        type: 'text',
+                        text: 'Farmer Order form is not configured in this chatbot. Please contact support.',
+                    };
+                }
+                const updatedVariables = {
+                    ...(session.variables || {}),
+                    vle_action: 'Farmer Order',
+                    service_language: language,
+                    ...(message?.id ? { whatsapp_message_id: message.id } : {}),
+                };
+                await chatSession_model_1.default.update(session.id, {
+                    current_node_id: orderNode.id,
+                    variables: updatedVariables,
+                    last_message: incomingText,
+                });
+                return (0, executeNode_1.executeNode)({
+                    bot,
+                    session: { ...session, current_node_id: orderNode.id, variables: updatedVariables },
+                    currentNode: orderNode,
+                });
+            }
+        }
         if (globalEdge) {
             console.log("🌍 GLOBAL ACTION:", globalEdge.data?.action);
             const nextNode = bot.nodes.find((n) => n.id === globalEdge.target);
