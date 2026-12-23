@@ -47,16 +47,18 @@ async function submitStandaloneFarmerOrder({ session, message, submission }) {
     try {
         response = await axios({
             method: 'POST',
-            url: `${baseUrl}/api/vle/farmers/orders`,
+            url: `${baseUrl}/api/vle/farmers/${encodeURIComponent(submission.data.farmer_mobile)}/requirements`,
             headers: {
                 'Content-Type': 'application/json',
                 'X-Internal-Api-Key': internalApiKey,
                 'X-WhatsApp-Sender': phone,
-                'Idempotency-Key': `${message.id}:order`,
+                'Idempotency-Key': `${message.id}:requirement`,
             },
             data: {
-                mobile: submission.data.farmer_mobile,
-                product: submission.data.product,
+                requirements: [{
+                    category: 'other',
+                    product_name: submission.data.product,
+                }],
             },
             timeout: 30000,
             validateStatus: () => true,
@@ -66,13 +68,13 @@ async function submitStandaloneFarmerOrder({ session, message, submission }) {
         return finish(standaloneOrderFailure, 'Farmer order submission failed');
     }
 
-    const orderId = response.data?.data?.order_id;
+    const requirementIds = response.data?.data?.requirement_ids;
     if (response.status < 200 || response.status >= 300 ||
-        response.data?.success !== true || orderId === undefined || orderId === null || orderId === '') {
+        response.data?.success !== true || !Array.isArray(requirementIds) || requirementIds.length === 0) {
         console.error('Standalone Farmer Order was rejected by the Farmer Service:', response.status);
         return finish(standaloneOrderFailure, 'Farmer order submission failed');
     }
-    return finish(`Order saved successfully. Order ID: ${orderId}`, 'Farmer order submitted');
+    return finish('Product saved successfully for this farmer.', 'Farmer product requirement submitted');
 }
 const menuFlow = async ({ bot, session, incomingId, incomingText, message }) => {
     console.log("Menu Incoming ID", incomingId, incomingText);

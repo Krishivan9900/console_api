@@ -4864,7 +4864,7 @@
         "nextHandle": true,
         "attributes": {
           "method": "POST",
-          "url": "https://l07yapr0ub.execute-api.ap-south-1.amazonaws.com/prod/farmer-function/api/vle/farmers/orders",
+          "url": "https://l07yapr0ub.execute-api.ap-south-1.amazonaws.com/prod/farmer-function/api/vle/farmers/{{farmer_mobile}}/requirements",
           "headers": [
             {
               "key": "Content-Type",
@@ -4872,7 +4872,7 @@
             }
           ],
           "params": [],
-          "body": "{\n  \"mobile\": \"{{farmer_mobile}}\",\n  \"product\": \"{{product}}\",\n  \"order_date\": \"{{order_date}}\"\n}",
+          "body": "{\n  \"requirements\": [\n    {\n      \"category\": \"other\",\n      \"product_name\": \"{{product}}\"\n    }\n  ]\n}",
           "continueOnHttpError": true
         }
       }
@@ -4897,7 +4897,7 @@
               "value": true
             },
             {
-              "field": "{{http_response.data.order_id}}",
+              "field": "{{http_response.data.requirement_ids}}",
               "comparator": "is_not_empty"
             }
           ],
@@ -4921,7 +4921,7 @@
           "message": {
             "type": "text",
             "text": {
-              "body": "Order saved successfully. Order ID: {{http_response.data.order_id}}",
+              "body": "Product saved successfully for this farmer.",
               "preview_url": false
             }
           }
@@ -6048,7 +6048,7 @@
         "nextHandle": true,
         "attributes": {
           "method": "POST",
-          "url": "https://l07yapr0ub.execute-api.ap-south-1.amazonaws.com/prod/farmer-function/api/vle/farmers/orders",
+          "url": "https://l07yapr0ub.execute-api.ap-south-1.amazonaws.com/prod/farmer-function/api/vle/farmers/{{farmer_mobile}}/requirements",
           "headers": [
             {
               "key": "Content-Type",
@@ -6056,7 +6056,7 @@
             }
           ],
           "params": [],
-          "body": "{\n  \"mobile\": \"{{farmer_mobile}}\",\n  \"product\": \"{{product}}\",\n  \"order_date\": \"{{order_date}}\"\n}",
+          "body": "{\n  \"requirements\": [\n    {\n      \"category\": \"other\",\n      \"product_name\": \"{{product}}\"\n    }\n  ]\n}",
           "continueOnHttpError": true
         }
       }
@@ -6081,7 +6081,7 @@
               "value": true
             },
             {
-              "field": "{{http_response.data.order_id}}",
+              "field": "{{http_response.data.requirement_ids}}",
               "comparator": "is_not_empty"
             }
           ],
@@ -6105,7 +6105,7 @@
           "message": {
             "type": "text",
             "text": {
-              "body": "Order saved successfully. Order ID: {{http_response.data.order_id}}",
+              "body": "Product saved successfully for this farmer.",
               "preview_url": false
             }
           }
@@ -7232,7 +7232,7 @@
         "nextHandle": true,
         "attributes": {
           "method": "POST",
-          "url": "https://l07yapr0ub.execute-api.ap-south-1.amazonaws.com/prod/farmer-function/api/vle/farmers/orders",
+          "url": "https://l07yapr0ub.execute-api.ap-south-1.amazonaws.com/prod/farmer-function/api/vle/farmers/{{farmer_mobile}}/requirements",
           "headers": [
             {
               "key": "Content-Type",
@@ -7240,7 +7240,7 @@
             }
           ],
           "params": [],
-          "body": "{\n  \"mobile\": \"{{farmer_mobile}}\",\n  \"product\": \"{{product}}\",\n  \"order_date\": \"{{order_date}}\"\n}",
+          "body": "{\n  \"requirements\": [\n    {\n      \"category\": \"other\",\n      \"product_name\": \"{{product}}\"\n    }\n  ]\n}",
           "continueOnHttpError": true
         }
       }
@@ -7265,7 +7265,7 @@
               "value": true
             },
             {
-              "field": "{{http_response.data.order_id}}",
+              "field": "{{http_response.data.requirement_ids}}",
               "comparator": "is_not_empty"
             }
           ],
@@ -7289,7 +7289,7 @@
           "message": {
             "type": "text",
             "text": {
-              "body": "Order saved successfully. Order ID: {{http_response.data.order_id}}",
+              "body": "Product saved successfully for this farmer.",
               "preview_url": false
             }
           }
@@ -8453,7 +8453,7 @@
         "nextHandle": true,
         "attributes": {
           "method": "POST",
-          "url": "https://l07yapr0ub.execute-api.ap-south-1.amazonaws.com/prod/farmer-function/api/vle/farmers/orders",
+          "url": "https://l07yapr0ub.execute-api.ap-south-1.amazonaws.com/prod/farmer-function/api/vle/farmers/{{farmer_mobile}}/requirements",
           "headers": [
             {
               "key": "Content-Type",
@@ -8461,7 +8461,7 @@
             }
           ],
           "params": [],
-          "body": "{\n  \"mobile\": \"{{farmer_mobile}}\",\n  \"product\": \"{{product}}\",\n  \"order_date\": \"{{order_date}}\"\n}",
+          "body": "{\n  \"requirements\": [\n    {\n      \"category\": \"other\",\n      \"product_name\": \"{{product}}\"\n    }\n  ]\n}",
           "continueOnHttpError": true
         }
       }
@@ -8487,7 +8487,7 @@
               "value": true
             },
             {
-              "field": "{{http_response.data.order_id}}",
+              "field": "{{http_response.data.requirement_ids}}",
               "comparator": "is_not_empty"
             }
           ],
@@ -8512,7 +8512,7 @@
           "message": {
             "type": "text",
             "text": {
-              "body": "Order saved successfully. Order ID: {{http_response.data.order_id}}",
+              "body": "Product saved successfully for this farmer.",
               "preview_url": false
             }
           }

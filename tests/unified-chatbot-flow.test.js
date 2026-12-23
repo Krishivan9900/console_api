@@ -124,10 +124,8 @@ function runtime({
       else if (request.url.endsWith('/api/vle/farmers') && request.method === 'POST') {
         data = { success: true, data: { farmer_id: 'FR12345678', registration_status: 'registered' } };
       }
-      else if (request.url.endsWith('/api/vle/farmers/orders') && request.method === 'POST') {
-        data = { success: true, data: { order_id: 'ORDER123' } };
-      }
-      else if (request.url.includes('/api/vle/farmers/') && request.url.endsWith('/requirements')) {
+      else if (request.url.includes('/api/vle/farmers/') && request.url.endsWith('/requirements') &&
+        request.method === 'POST') {
         data = { success: true, data: { requirement_ids: ['requirement-1'], total_requirements_added: 1 } };
       }
       else if (request.url.endsWith('/api/vle/farmers') && request.method === 'GET') {
@@ -360,15 +358,17 @@ test('VLE Farmer Order opens and saves without saved order nodes or menu edges',
   assert.equal(formMessage.interactive.action.parameters.flow_id, 'test-farmer-order-flow');
   assert.equal(rt.session.variables.standalone_farmer_order_active, true);
   const savedResponse = await rt.submitFlow({ mobile: '9876543210', product: 'Paddy Seeds' });
-  const orderRequest = rt.requests.find(request =>
-    request.url.endsWith('/api/vle/farmers/orders') && request.method === 'POST');
-  assert.deepEqual(JSON.parse(JSON.stringify(orderRequest.data)), {
-    mobile: '9876543210',
-    product: 'Paddy Seeds',
+  const requirementRequest = rt.requests.find(request =>
+    request.url.endsWith('/api/vle/farmers/9876543210/requirements') && request.method === 'POST');
+  assert.deepEqual(JSON.parse(JSON.stringify(requirementRequest.data)), {
+    requirements: [{
+      category: 'other',
+      product_name: 'Paddy Seeds',
+    }],
   });
-  assert.equal(orderRequest.headers['X-WhatsApp-Sender'], '919372597458');
-  assert.match(orderRequest.headers['Idempotency-Key'], /^wamid\.test\.\d+:order$/);
-  assert(messages(savedResponse).some(message => message?.text?.includes('Order saved successfully')));
+  assert.equal(requirementRequest.headers['X-WhatsApp-Sender'], '919372597458');
+  assert.match(requirementRequest.headers['Idempotency-Key'], /^wamid\.test\.\d+:requirement$/);
+  assert(messages(savedResponse).some(message => message?.text?.includes('Product saved successfully')));
   assert.equal(rt.session.variables.standalone_farmer_order_active, false);
   assert.equal(rt.restarts(), 0);
   assert.equal(rt.session.active, true);
@@ -936,7 +936,7 @@ test('farmer registration rejects stale lookup data from an older form', () => {
   assert.match(farmerRegistration.parseFarmerRegistrationSubmission(message, 'current-token').error, /Find the location again/);
 });
 
-test('Farmer Order submission saves by mobile and product without a farmer ID', async () => {
+test('Farmer Order submission saves the product as a requirement using the farmer mobile', async () => {
   const asset = require('../meta-flows/farmer-order.flow.json');
   const form = asset.screens[0].layout.children.find(child => child.type === 'Form');
   const fields = form.children.filter(child => child.type !== 'Footer');
@@ -974,9 +974,12 @@ test('Farmer Order submission saves by mobile and product without a farmer ID', 
   assert(saveNodes.length > 0);
   for (const saveNode of saveNodes) {
     assert.deepEqual(JSON.parse(saveNode.data.attributes.body), {
-      mobile: '{{farmer_mobile}}',
-      product: '{{product}}',
+      requirements: [{
+        category: 'other',
+        product_name: '{{product}}',
+      }],
     });
+    assert.match(saveNode.data.attributes.url, /\/api\/vle\/farmers\/\{\{farmer_mobile\}\}\/requirements$/);
   }
 
   const rt = runtime({ dashboardRole: 'vle', farmerServiceBaseUrl: 'http://localhost:3001' });
@@ -987,16 +990,18 @@ test('Farmer Order submission saves by mobile and product without a farmer ID', 
     interactive: { button_reply: { id: 'vle-services/en/order', title: 'Farmer Order' } },
   });
   const result = await rt.submitFlow({ mobile: '9876543210', product: 'Paddy Seeds' });
-  const orderRequest = rt.requests.find(request =>
-    request.url.endsWith('/api/vle/farmers/orders') && request.method === 'POST');
-  assert.equal(orderRequest.url, 'http://localhost:3001/api/vle/farmers/orders');
-  assert.deepEqual(JSON.parse(JSON.stringify(orderRequest.data)), {
-    mobile: '9876543210',
-    product: 'Paddy Seeds',
+  const requirementRequest = rt.requests.find(request =>
+    request.url.endsWith('/api/vle/farmers/9876543210/requirements') && request.method === 'POST');
+  assert.equal(requirementRequest.url, 'http://localhost:3001/api/vle/farmers/9876543210/requirements');
+  assert.deepEqual(JSON.parse(JSON.stringify(requirementRequest.data)), {
+    requirements: [{
+      category: 'other',
+      product_name: 'Paddy Seeds',
+    }],
   });
-  assert.equal(orderRequest.headers['X-WhatsApp-Sender'], '919372597458');
-  assert.match(orderRequest.headers['Idempotency-Key'], /^wamid\.test\.\d+:order$/);
-  assert(messages(result).some(message => message?.text?.includes('Order saved successfully')));
+  assert.equal(requirementRequest.headers['X-WhatsApp-Sender'], '919372597458');
+  assert.match(requirementRequest.headers['Idempotency-Key'], /^wamid\.test\.\d+:requirements$/);
+  assert(messages(result).some(message => message?.text?.includes('Product saved successfully')));
 });
 
 test('a failed farmer-list request is not presented as an empty farmer list', async () => {

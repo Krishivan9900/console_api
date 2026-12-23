@@ -805,19 +805,23 @@ function buildUnifiedFlow({
     edge(nextFarmersPage, farmerList);
     edge(noMoreFarmers, farmerPages.nodeId);
 
-    // Save farmer order
-    const saveFarmerOrder = http(`vle/${language}/order/save`, 'Save farmer order', '/api/vle/farmers/orders', {
-      mobile: '{{farmer_mobile}}',
-      product: '{{product}}',
-    });
+    // Save the ordered product as a farmer requirement.
+    const saveFarmerOrder = http(
+      `vle/${language}/order/save`,
+      'Save farmer order',
+      '/api/vle/farmers/{{farmer_mobile}}/requirements',
+      {
+        requirements: [{ category: 'other', product_name: '{{product}}' }],
+      },
+    );
     const orderSaved = condition(`vle/${language}/order/saved`, 'Order saved?', [
       equals('http_response.success', true),
-      notEmpty('http_response.data.order_id'),
+      notEmpty('http_response.data.requirement_ids'),
     ]);
     const orderSuccess = text(
       `vle/${language}/order/success`,
       'Order saved',
-      'Order saved successfully. Order ID: {{http_response.data.order_id}}',
+      'Product saved successfully for this farmer.',
     );
     const orderFailed = text(
       `vle/${language}/order/failure`,
