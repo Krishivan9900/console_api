@@ -22,7 +22,7 @@ const standaloneFarmerOrderNode = (language) => ({
         attributes: { language, isOrderForm: true },
     },
 });
-async function submitStandaloneFarmerOrder({ session, message, submission }) {
+async function submitStandaloneFarmerOrder({ session, message, submission, returnNodeId }) {
     const phone = message.from;
     const internalApiKey = process.env.KRISHIVAN_INTERNAL_API_KEY?.trim();
     const finish = async (text, lastMessage) => {
@@ -33,6 +33,7 @@ async function submitStandaloneFarmerOrder({ session, message, submission }) {
                 farmer_registration_flow_token: null,
                 whatsapp_message_id: message.id,
             },
+            ...(returnNodeId ? { current_node_id: returnNodeId } : {}),
             last_message: lastMessage,
         });
         return { type: 'text', text };
@@ -43,15 +44,79 @@ async function submitStandaloneFarmerOrder({ session, message, submission }) {
     }
 
     const baseUrl = (process.env.FARMER_SERVICE_BASE_URL || DEFAULT_FARMER_API_BASE_URL).replace(/\/+$/, '');
+    const requestHeaders = {
+        'Content-Type': 'application/json',
+        'X-Internal-Api-Key': internalApiKey,
+        'X-WhatsApp-Sender': phone,
+    };
+    const farmerMobile = String(submission.data.farmer_mobile).replace(/\D/g, '').slice(-10);
+    const pageSize = 10;
+    let farmerId;
+    let page = 1;
+    let totalPages = 1;
+    let previousPageSignature;
+    while (page <= totalPages) {
+        let lookupResponse;
+        try {
+            lookupResponse = await axios({
+                method: 'GET',
+                url: `${baseUrl}/api/vle/farmers?page=${page}&limit=${pageSize}`,
+                headers: requestHeaders,
+                timeout: 30000,
+                validateStatus: () => true,
+            });
+        } catch (error) {
+            console.error('Standalone Farmer Order farmer lookup failed:', error?.code || error?.name || 'Unknown error');
+            return finish(standaloneOrderFailure, 'Farmer order submission failed');
+        }
+
+        const farmers = lookupResponse.data?.data?.farmers;
+        if (lookupResponse.status < 200 || lookupResponse.status >= 300 ||
+            lookupResponse.data?.success !== true || !Array.isArray(farmers)) {
+            console.error('Standalone Farmer Order farmer lookup was rejected by the Farmer Service:', lookupResponse.status);
+            return finish(standaloneOrderFailure, 'Farmer order submission failed');
+        }
+
+        const farmer = farmers.find(item =>
+            String(item.mobile || '').replace(/\D/g, '').slice(-10) === farmerMobile);
+        if (farmer) {
+            if (!farmer.farmer_id) {
+                console.error('Standalone Farmer Order matched a farmer without a farmer ID.');
+                return finish(standaloneOrderFailure, 'Farmer order submission failed');
+            }
+            farmerId = farmer.farmer_id;
+            break;
+        }
+
+        const pageSignature = farmers.map(item => item.farmer_id || item.mobile || '').join('|');
+        const reportedTotalPages = Number(lookupResponse.data?.data?.pagination?.total_pages);
+        if (Number.isInteger(reportedTotalPages) && reportedTotalPages >= page) {
+            totalPages = reportedTotalPages;
+        } else if (farmers.length < pageSize) {
+            totalPages = page;
+        } else if (pageSignature && pageSignature === previousPageSignature) {
+            console.error('Standalone Farmer Order farmer lookup repeated a page without pagination metadata.');
+            return finish(standaloneOrderFailure, 'Farmer order submission failed');
+        } else {
+            totalPages = page + 1;
+        }
+        previousPageSignature = pageSignature;
+        page += 1;
+    }
+
+    if (!farmerId) {
+        console.error('Standalone Farmer Order could not find the requested mobile in the VLE farmer list.');
+        return finish('We could not find this farmer in your VLE farmer list. Please check the phone number and try again.',
+            'Farmer order farmer not found');
+    }
+
     let response;
     try {
         response = await axios({
             method: 'POST',
-            url: `${baseUrl}/api/vle/farmers/${encodeURIComponent(submission.data.farmer_mobile)}/requirements`,
+            url: `${baseUrl}/api/vle/farmers/${encodeURIComponent(farmerId)}/requirements`,
             headers: {
-                'Content-Type': 'application/json',
-                'X-Internal-Api-Key': internalApiKey,
-                'X-WhatsApp-Sender': phone,
+                ...requestHeaders,
                 'Idempotency-Key': `${message.id}:requirement`,
             },
             data: {
@@ -132,6 +197,21 @@ const menuFlow = async ({ bot, session, incomingId, incomingText, message }) => 
                     ? "The order submission could not be verified. Please open a new order form."
                     : "The form submission could not be verified. Please open a new registration form.",
             };
+        }
+        if (isOrderForm) {
+            const language = currentNode.data.attributes?.language || currentNode.data.locale || 'en';
+            const returnNode = bot.nodes.find(node =>
+                node.data?.title === `VLE farmer services (${language})`) ||
+                bot.nodes.find(node => node.data?.title === `Services (${language})`);
+            if (!returnNode) {
+                console.error('Farmer Order form has no services menu to return to.', { nodeId: currentNode.id });
+            }
+            return submitStandaloneFarmerOrder({
+                session,
+                message,
+                submission,
+                returnNodeId: returnNode?.id,
+            });
         }
         const edge = bot.edges.find(item => item.source === currentNode.id);
         const nextNode = edge && bot.nodes.find(item => item.id === edge.target);

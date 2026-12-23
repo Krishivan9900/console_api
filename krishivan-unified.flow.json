@@ -4864,7 +4864,7 @@
         "nextHandle": true,
         "attributes": {
           "method": "POST",
-          "url": "https://l07yapr0ub.execute-api.ap-south-1.amazonaws.com/prod/farmer-function/api/vle/farmers/{{farmer_mobile}}/requirements",
+          "url": "https://l07yapr0ub.execute-api.ap-south-1.amazonaws.com/prod/farmer-function/api/vle/farmers/{{farmer_id}}/requirements",
           "headers": [
             {
               "key": "Content-Type",
@@ -6048,7 +6048,7 @@
         "nextHandle": true,
         "attributes": {
           "method": "POST",
-          "url": "https://l07yapr0ub.execute-api.ap-south-1.amazonaws.com/prod/farmer-function/api/vle/farmers/{{farmer_mobile}}/requirements",
+          "url": "https://l07yapr0ub.execute-api.ap-south-1.amazonaws.com/prod/farmer-function/api/vle/farmers/{{farmer_id}}/requirements",
           "headers": [
             {
               "key": "Content-Type",
@@ -7232,7 +7232,7 @@
         "nextHandle": true,
         "attributes": {
           "method": "POST",
-          "url": "https://l07yapr0ub.execute-api.ap-south-1.amazonaws.com/prod/farmer-function/api/vle/farmers/{{farmer_mobile}}/requirements",
+          "url": "https://l07yapr0ub.execute-api.ap-south-1.amazonaws.com/prod/farmer-function/api/vle/farmers/{{farmer_id}}/requirements",
           "headers": [
             {
               "key": "Content-Type",
@@ -8453,7 +8453,7 @@
         "nextHandle": true,
         "attributes": {
           "method": "POST",
-          "url": "https://l07yapr0ub.execute-api.ap-south-1.amazonaws.com/prod/farmer-function/api/vle/farmers/{{farmer_mobile}}/requirements",
+          "url": "https://l07yapr0ub.execute-api.ap-south-1.amazonaws.com/prod/farmer-function/api/vle/farmers/{{farmer_id}}/requirements",
           "headers": [
             {
               "key": "Content-Type",

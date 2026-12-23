@@ -128,7 +128,7 @@ function runtime({
         request.method === 'POST') {
         data = { success: true, data: { requirement_ids: ['requirement-1'], total_requirements_added: 1 } };
       }
-      else if (request.url.endsWith('/api/vle/farmers') && request.method === 'GET') {
+      else if (request.url.includes('/api/vle/farmers') && request.method === 'GET') {
         data = { success: true, data: { farmers: [{ farmer_id: 'FR12345678', name: 'Ramesh Kumar Ramesh Kumar',
           mobile: '9876543210', village: 'Shankarpally', requirement_count: 2 }],
         pagination: { page: 1, limit: 10, total: 1, total_pages: 1 } } };
@@ -156,7 +156,7 @@ function runtime({
     '../i18n': require('../src/app/services/chatbot/i18n'),
     './farmerRegistration': require('../src/app/services/chatbot/flows/farmerRegistration'),
     './farmerRegistrationRequirement': require('../src/app/services/chatbot/flows/farmerRegistrationRequirement'),
-  });
+  }, { FARMER_SERVICE_BASE_URL: farmerServiceBaseUrl, ...environment });
   const { resumeAfterFpoLeadImport } = loadModule('src/app/services/chatbot/fpoImport.flow.js', {
     '../../models/chatSession.model': model,
     './runtimeBot': { getRuntimeBot: async () => bot },
@@ -347,7 +347,21 @@ test('VLE Farmer Order opens and saves without saved order nodes or menu edges',
     !(node.data?.key === '@whatsapp/send-business-flow' &&
       node.data.attributes?.isOrderForm === true &&
       node.data.attributes?.language === 'en'));
-  const rt = runtime({ bot: saved, dashboardRole: 'vle' });
+  const rt = runtime({
+    bot: saved,
+    dashboardRole: 'vle',
+    override: request => request.url.includes('/api/vle/farmers?page=1&limit=10')
+      ? { status: 200, data: { success: true, data: {
+        farmers: [{ farmer_id: 'FR00000001', mobile: '9000000001' }],
+        pagination: { page: 1, limit: 10, total: 11, total_pages: 2 },
+      } } }
+      : request.url.includes('/api/vle/farmers?page=2&limit=10')
+        ? { status: 200, data: { success: true, data: {
+          farmers: [{ farmer_id: 'FR12345678', mobile: '9876543210' }],
+          pagination: { page: 2, limit: 10, total: 11, total_pages: 2 },
+        } } }
+        : undefined,
+  });
   await rt.start();
   await rt.click('en');
   const response = await rt.receive({
@@ -359,7 +373,9 @@ test('VLE Farmer Order opens and saves without saved order nodes or menu edges',
   assert.equal(rt.session.variables.standalone_farmer_order_active, true);
   const savedResponse = await rt.submitFlow({ mobile: '9876543210', product: 'Paddy Seeds' });
   const requirementRequest = rt.requests.find(request =>
-    request.url.endsWith('/api/vle/farmers/9876543210/requirements') && request.method === 'POST');
+    request.url.endsWith('/api/vle/farmers/FR12345678/requirements') && request.method === 'POST');
+  assert(rt.requests.some(request => request.url.includes('/api/vle/farmers?page=1&limit=10')));
+  assert(rt.requests.some(request => request.url.includes('/api/vle/farmers?page=2&limit=10')));
   assert.deepEqual(JSON.parse(JSON.stringify(requirementRequest.data)), {
     requirements: [{
       category: 'other',
@@ -979,7 +995,7 @@ test('Farmer Order submission saves the product as a requirement using the farme
         product_name: '{{product}}',
       }],
     });
-    assert.match(saveNode.data.attributes.url, /\/api\/vle\/farmers\/\{\{farmer_mobile\}\}\/requirements$/);
+    assert.match(saveNode.data.attributes.url, /\/api\/vle\/farmers\/\{\{farmer_id\}\}\/requirements$/);
   }
 
   const rt = runtime({ dashboardRole: 'vle', farmerServiceBaseUrl: 'http://localhost:3001' });
@@ -991,8 +1007,8 @@ test('Farmer Order submission saves the product as a requirement using the farme
   });
   const result = await rt.submitFlow({ mobile: '9876543210', product: 'Paddy Seeds' });
   const requirementRequest = rt.requests.find(request =>
-    request.url.endsWith('/api/vle/farmers/9876543210/requirements') && request.method === 'POST');
-  assert.equal(requirementRequest.url, 'http://localhost:3001/api/vle/farmers/9876543210/requirements');
+    request.url.endsWith('/api/vle/farmers/FR12345678/requirements') && request.method === 'POST');
+  assert.equal(requirementRequest.url, 'http://localhost:3001/api/vle/farmers/FR12345678/requirements');
   assert.deepEqual(JSON.parse(JSON.stringify(requirementRequest.data)), {
     requirements: [{
       category: 'other',
@@ -1000,7 +1016,7 @@ test('Farmer Order submission saves the product as a requirement using the farme
     }],
   });
   assert.equal(requirementRequest.headers['X-WhatsApp-Sender'], '919372597458');
-  assert.match(requirementRequest.headers['Idempotency-Key'], /^wamid\.test\.\d+:requirements$/);
+  assert.match(requirementRequest.headers['Idempotency-Key'], /^wamid\.test\.\d+:requirement$/);
   assert(messages(result).some(message => message?.text?.includes('Product saved successfully')));
 });
 

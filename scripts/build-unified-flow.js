@@ -809,7 +809,7 @@ function buildUnifiedFlow({
     const saveFarmerOrder = http(
       `vle/${language}/order/save`,
       'Save farmer order',
-      '/api/vle/farmers/{{farmer_mobile}}/requirements',
+      '/api/vle/farmers/{{farmer_id}}/requirements',
       {
         requirements: [{ category: 'other', product_name: '{{product}}' }],
       },
