@@ -1,91 +1,9 @@
 {
   "version": "7.2",
-  "data_api_version": "3.0",
-  "routing_model": {
-    "FARMER_REGISTRATION": ["FARMER_DETAILS"],
-    "FARMER_DETAILS": []
-  },
   "screens": [
     {
       "id": "FARMER_REGISTRATION",
       "title": "ರೈತರ ನೋಂದಣಿ",
-      "data": {
-        "farmer_name": { "type": "string", "__example__": "Ramesh Kumar" },
-        "mobile": { "type": "string", "__example__": "9876543210" },
-        "pincode": { "type": "string", "__example__": "500001" },
-        "error_message": { "type": "string", "__example__": "" },
-        "language": { "type": "string", "__example__": "kn" }
-      },
-      "layout": {
-        "type": "SingleColumnLayout",
-        "children": [
-          {
-            "type": "Form",
-            "name": "farmer_pincode_form",
-            "children": [
-              {
-                "type": "TextInput",
-                "name": "farmer_name",
-                "label": "ರೈತರ ಹೆಸರು",
-                "input-type": "text",
-                "required": true,
-                "max-chars": 80,
-                "init-value": "${data.farmer_name}"
-              },
-              {
-                "type": "TextInput",
-                "name": "mobile",
-                "label": "ಮೊಬೈಲ್ ಸಂಖ್ಯೆ",
-                "input-type": "number",
-                "required": true,
-                "pattern": "^[6-9][0-9]{9}$",
-                "helper-text": "ಮಾನ್ಯವಾದ 10-ಅಂಕಿಯ ಮೊಬೈಲ್ ಸಂಖ್ಯೆಯನ್ನು ನಮೂದಿಸಿ",
-                "init-value": "${data.mobile}"
-              },
-              {
-                "type": "TextInput",
-                "name": "pincode",
-                "label": "ಪಿನ್‌ಕೋಡ್",
-                "input-type": "number",
-                "required": true,
-                "pattern": "^[0-9]{6}$",
-                "helper-text": "ಮಾನ್ಯವಾದ 6-ಅಂಕಿಯ ಪಿನ್‌ಕೋಡ್ ಅನ್ನು ನಮೂದಿಸಿ",
-                "init-value": "${data.pincode}"
-              },
-              {
-                "type": "TextBody",
-                "text": "${data.error_message}"
-              },
-              {
-                "type": "Footer",
-                "label": "ಸ್ಥಳ ಹುಡುಕಿ",
-                "on-click-action": {
-                  "name": "data_exchange",
-                  "payload": {
-                    "farmer_name": "${form.farmer_name}",
-                    "mobile": "${form.mobile}",
-                    "pincode": "${form.pincode}",
-                    "language": "kn"
-                  }
-                }
-              }
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "id": "FARMER_DETAILS",
-      "title": "ರೈತರ ಸ್ಥಳ",
-      "terminal": true,
-      "data": {
-        "farmer_name": { "type": "string", "__example__": "Ramesh Kumar" },
-        "mobile": { "type": "string", "__example__": "9876543210" },
-        "pincode": { "type": "string", "__example__": "500001" },
-        "district": { "type": "string", "__example__": "Hyderabad" },
-        "village": { "type": "string", "__example__": "Hyderabad" },
-        "mandal": { "type": "string", "__example__": "Hyderabad" }
-      },
       "layout": {
         "type": "SingleColumnLayout",
         "children": [
@@ -99,8 +17,7 @@
                 "label": "ರೈತರ ಹೆಸರು",
                 "input-type": "text",
                 "required": true,
-                "max-chars": 80,
-                "init-value": "${data.farmer_name}"
+                "max-chars": 80
               },
               {
                 "type": "TextInput",
@@ -109,7 +26,7 @@
                 "input-type": "number",
                 "required": true,
                 "pattern": "^[6-9][0-9]{9}$",
-                "init-value": "${data.mobile}"
+                "helper-text": "ಮಾನ್ಯವಾದ 10-ಅಂಕಿಯ ಮೊಬೈಲ್ ಸಂಖ್ಯೆಯನ್ನು ನಮೂದಿಸಿ"
               },
               {
                 "type": "TextInput",
@@ -118,43 +35,7 @@
                 "input-type": "number",
                 "required": true,
                 "pattern": "^[0-9]{6}$",
-                "init-value": "${data.pincode}"
-              },
-              {
-                "type": "TextInput",
-                "name": "district",
-                "label": "ಜಿಲ್ಲಾ",
-                "input-type": "text",
-                "required": true,
-                "max-chars": 100,
-                "readonly": true,
-                "init-value": "${data.district}"
-              },
-              {
-                "type": "TextInput",
-                "name": "village",
-                "label": "ಗ್ರಾಮ (ತಾಲುಕ್ಕಾ)",
-                "input-type": "text",
-                "required": true,
-                "max-chars": 100,
-                "readonly": true,
-                "init-value": "${data.village}"
-              },
-              {
-                "type": "TextInput",
-                "name": "mandal",
-                "label": "ಮಂಡಲ್",
-                "input-type": "text",
-                "required": true,
-                "max-chars": 100,
-                "readonly": true,
-                "init-value": "${data.mandal}"
-              },
-              {
-                "type": "LocationPicker",
-                "name": "location",
-                "label": "ಸ್ಥಳ",
-                "required": true
+                "helper-text": "ಮಾನ್ಯವಾದ 6-ಅಂಕಿಯ ಪಿನ್‌ಕೋಡ್ ಅನ್ನು ನಮೂದಿಸಿ"
               },
               {
                 "type": "Footer",
@@ -164,18 +45,15 @@
                   "payload": {
                     "farmer_name": "${form.farmer_name}",
                     "mobile": "${form.mobile}",
-                    "pincode": "${form.pincode}",
-                    "district": "${form.district}",
-                    "village": "${form.village}",
-                    "mandal": "${form.mandal}",
-                    "location": "${form.location}"
+                    "pincode": "${form.pincode}"
                   }
                 }
               }
             ]
           }
         ]
-      }
+      },
+      "terminal": true
     }
   ]
 }

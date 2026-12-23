@@ -15,16 +15,16 @@
               {
                 "type": "TextInput",
                 "name": "mobile",
-                "label": "किसान मोबाइल नंबर",
+                "label": "किसान का फ़ोन नंबर",
                 "input-type": "number",
                 "required": true,
                 "pattern": "^[6-9][0-9]{9}$",
-                "helper-text": "एक वैध 10-अंकीय मोबाइल नंबर दर्ज करें"
+                "helper-text": "एक वैध 10-अंकीय फ़ोन नंबर दर्ज करें"
               },
               {
                 "type": "TextInput",
                 "name": "product",
-                "label": "उत्पाद",
+                "label": "उत्पाद का नाम",
                 "input-type": "text",
                 "required": true,
                 "max-chars": 200

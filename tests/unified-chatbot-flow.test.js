@@ -625,7 +625,7 @@ test('a VLE Farmer Order button opens the dedicated order Flow screen', async ()
   );
 });
 
-test('Add Farmer opens the published registration screen', async () => {
+test('Add Farmer opens the simple registration screen', async () => {
   const rt = runtime({ dashboardRole: 'vle' });
   await rt.start();
   await rt.click('en');
@@ -777,50 +777,44 @@ test('invalid Flow submissions reopen the form without calling farmer registrati
   assert.equal(rt.current().data.key, '@whatsapp/send-business-flow');
 });
 
-test('farmer registration Flow looks up pincode before showing the complete location form', () => {
+test('farmer registration Flow asks only for name, mobile and pincode in every language', () => {
   const asset = require('../meta-flows/farmer-registration.flow.json');
-  assert.equal(asset.data_api_version, '3.0');
-  assert.deepEqual(asset.routing_model, { FARMER_REGISTRATION: ['FARMER_DETAILS'], FARMER_DETAILS: [] });
-  const pincodeScreen = asset.screens.find(screen => screen.id === 'FARMER_REGISTRATION');
-  const pincodeForm = pincodeScreen.layout.children.find(child => child.type === 'Form');
-  const lookup = pincodeForm.children.find(child => child.type === 'Footer');
-  assert.equal(lookup['on-click-action'].name, 'data_exchange');
-  assert.deepEqual(lookup['on-click-action'].payload, {
+  assert.equal(asset.screens.length, 1);
+  const screen = asset.screens[0];
+  assert.equal(screen.id, 'FARMER_REGISTRATION');
+  assert.equal(screen.terminal, true);
+  assert.equal(screen.data, undefined);
+  const form = screen.layout.children.find(child => child.type === 'Form');
+  assert.deepEqual(
+    form.children.filter(child => child.type === 'TextInput').map(field => field.name),
+    ['farmer_name', 'mobile', 'pincode'],
+  );
+  assert.equal(form.children.some(child => child.type === 'CheckboxGroup'), false);
+  assert.equal(form.children.some(child => child.type === 'LocationPicker'), false);
+  const footer = form.children.find(child => child.type === 'Footer');
+  assert.equal(footer.label, 'Submit Registration');
+  assert.deepEqual(footer['on-click-action'].payload, {
     farmer_name: '${form.farmer_name}',
     mobile: '${form.mobile}',
     pincode: '${form.pincode}',
-    language: 'en',
-  });
-  const detailsScreen = asset.screens.find(screen => screen.id === 'FARMER_DETAILS');
-  const form = detailsScreen.layout.children.find(child => child.type === 'Form');
-  const fields = form.children.filter(child => child.type !== 'Footer');
-  assert.deepEqual(fields.map(field => field.label),
-    ['Farmer Name', 'Mobile Number', 'Pincode', 'District', 'Village (Talukka)', 'Mandal', 'Location']);
-  assert.equal(fields[1]['input-type'], 'number');
-  assert.equal(fields[1].pattern, '^[6-9][0-9]{9}$');
-  assert.equal(fields[3].readonly, true);
-  assert.equal(fields[4].readonly, true);
-  assert.equal(fields[5].readonly, true);
-  const footer = form.children.filter(child => child.type === 'Footer');
-  assert.equal(footer.length, 1);
-  assert.equal(footer[0].label, 'Submit');
-  assert.deepEqual(footer[0]['on-click-action'].payload, {
-    farmer_name: '${form.farmer_name}',
-    mobile: '${form.mobile}',
-    pincode: '${form.pincode}',
-    district: '${form.district}',
-    village: '${form.village}',
-    mandal: '${form.mandal}',
-    location: '${form.location}'
   });
   for (const language of ['hi', 'te', 'kn']) {
     const localized = require(`../meta-flows/farmer-registration-${language}.flow.json`);
-    assert.equal(localized.data_api_version, '3.0');
-    assert.deepEqual(localized.routing_model, { FARMER_REGISTRATION: ['FARMER_DETAILS'], FARMER_DETAILS: [] });
-    const localizedFooter = localized.screens.find(screen => screen.id === 'FARMER_REGISTRATION').layout.children[0].children
-      .find(child => child.type === 'Footer');
-    assert.equal(localizedFooter['on-click-action'].name, 'data_exchange');
-    assert.equal(localizedFooter['on-click-action'].payload.language, language);
+    assert.equal(localized.screens.length, 1);
+    const localizedForm = localized.screens[0].layout.children.find(child => child.type === 'Form');
+    assert.deepEqual(
+      localizedForm.children.filter(child => child.type === 'TextInput').map(field => field.name),
+      ['farmer_name', 'mobile', 'pincode'],
+    );
+    assert.equal(localizedForm.children.some(child => child.type === 'CheckboxGroup'), false);
+    assert.deepEqual(
+      localizedForm.children.find(child => child.type === 'Footer')['on-click-action'].payload,
+      {
+        farmer_name: '${form.farmer_name}',
+        mobile: '${form.mobile}',
+        pincode: '${form.pincode}',
+      },
+    );
   }
 });
 
@@ -837,11 +831,66 @@ test('farmer Flow submissions require the active per-session token', () => {
   assert.match(farmerRegistration.parseFarmerRegistrationSubmission(message, 'current-token').error, /expired/);
 });
 
+test('farmer registration accepts the simple pincode form without location lookup or live GPS', () => {
+  const message = {
+    interactive: {
+      nfm_reply: {
+        name: 'flow',
+        response_json: JSON.stringify({
+          flow_token: 'current-token',
+          data: {
+            farmer_name: 'Ramesh Kumar',
+            mobile: '9876543210',
+            pincode: '500001',
+          },
+        }),
+      },
+    },
+  };
+  assert.deepEqual(farmerRegistration.parseFarmerRegistrationSubmission(message, 'current-token'), {
+    data: {
+      farmer_name: 'Ramesh Kumar',
+      farmer_mobile: '9876543210',
+      farmer_pincode: '500001',
+      district: '',
+      village: '',
+      mandal: '',
+    },
+  });
+});
+
+test('farmer registration rejects stale lookup data from an older form', () => {
+  const message = {
+    interactive: {
+      nfm_reply: {
+        name: 'flow',
+        response_json: JSON.stringify({
+          flow_token: 'current-token',
+          data: {
+            farmer_name: 'Ramesh Kumar',
+            mobile: '9876543210',
+            pincode: '500002',
+            lookup_pincode: '500001',
+          },
+        }),
+      },
+    },
+  };
+  assert.match(farmerRegistration.parseFarmerRegistrationSubmission(message, 'current-token').error, /Find the location again/);
+});
+
 test('Farmer Order submission saves by mobile and product without a farmer ID', async () => {
   const asset = require('../meta-flows/farmer-order.flow.json');
   const form = asset.screens[0].layout.children.find(child => child.type === 'Form');
   const fields = form.children.filter(child => child.type !== 'Footer');
   assert.deepEqual(fields.map(field => field.name), ['mobile', 'product']);
+  assert.equal(fields[0].label, 'Farmer Phone Number');
+  assert.equal(fields[1].label, 'Product Name');
+  const localizedLabels = {
+    hi: ['किसान का फ़ोन नंबर', 'उत्पाद का नाम'],
+    te: ['రైతు ఫోన్ నంబర్', 'ఉత్పత్తి పేరు'],
+    kn: ['ರೈತರ ಫೋನ್ ಸಂಖ್ಯೆ', 'ಉತ್ಪನ್ನದ ಹೆಸರು'],
+  };
   const footer = form.children.find(child => child.type === 'Footer');
   assert.deepEqual(footer['on-click-action'].payload, {
     mobile: '${form.mobile}',
@@ -853,6 +902,10 @@ test('Farmer Order submission saves by mobile and product without a farmer ID', 
     assert.deepEqual(
       localizedForm.children.filter(child => child.type !== 'Footer').map(field => field.name),
       ['mobile', 'product'],
+    );
+    assert.deepEqual(
+      localizedForm.children.filter(field => field.name === 'mobile' || field.name === 'product').map(field => field.label),
+      localizedLabels[language],
     );
     assert.deepEqual(
       localizedForm.children.find(child => child.type === 'Footer')['on-click-action'].payload,

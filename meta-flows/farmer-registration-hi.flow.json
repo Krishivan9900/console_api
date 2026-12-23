@@ -1,91 +1,9 @@
 {
   "version": "7.2",
-  "data_api_version": "3.0",
-  "routing_model": {
-    "FARMER_REGISTRATION": ["FARMER_DETAILS"],
-    "FARMER_DETAILS": []
-  },
   "screens": [
     {
       "id": "FARMER_REGISTRATION",
       "title": "किसान पंजीकरण",
-      "data": {
-        "farmer_name": { "type": "string", "__example__": "Ramesh Kumar" },
-        "mobile": { "type": "string", "__example__": "9876543210" },
-        "pincode": { "type": "string", "__example__": "500001" },
-        "error_message": { "type": "string", "__example__": "" },
-        "language": { "type": "string", "__example__": "hi" }
-      },
-      "layout": {
-        "type": "SingleColumnLayout",
-        "children": [
-          {
-            "type": "Form",
-            "name": "farmer_pincode_form",
-            "children": [
-              {
-                "type": "TextInput",
-                "name": "farmer_name",
-                "label": "किसान का नाम",
-                "input-type": "text",
-                "required": true,
-                "max-chars": 80,
-                "init-value": "${data.farmer_name}"
-              },
-              {
-                "type": "TextInput",
-                "name": "mobile",
-                "label": "मोबाइल नंबर",
-                "input-type": "number",
-                "required": true,
-                "pattern": "^[6-9][0-9]{9}$",
-                "helper-text": "एक वैध 10-अंकीय मोबाइल नंबर दर्ज करें",
-                "init-value": "${data.mobile}"
-              },
-              {
-                "type": "TextInput",
-                "name": "pincode",
-                "label": "पिनकोड",
-                "input-type": "number",
-                "required": true,
-                "pattern": "^[0-9]{6}$",
-                "helper-text": "एक वैध 6-अंकीय पिनकोड दर्ज करें",
-                "init-value": "${data.pincode}"
-              },
-              {
-                "type": "TextBody",
-                "text": "${data.error_message}"
-              },
-              {
-                "type": "Footer",
-                "label": "पता खोजें",
-                "on-click-action": {
-                  "name": "data_exchange",
-                  "payload": {
-                    "farmer_name": "${form.farmer_name}",
-                    "mobile": "${form.mobile}",
-                    "pincode": "${form.pincode}",
-                    "language": "hi"
-                  }
-                }
-              }
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "id": "FARMER_DETAILS",
-      "title": "किसान का स्थान",
-      "terminal": true,
-      "data": {
-        "farmer_name": { "type": "string", "__example__": "Ramesh Kumar" },
-        "mobile": { "type": "string", "__example__": "9876543210" },
-        "pincode": { "type": "string", "__example__": "500001" },
-        "district": { "type": "string", "__example__": "Hyderabad" },
-        "village": { "type": "string", "__example__": "Hyderabad" },
-        "mandal": { "type": "string", "__example__": "Hyderabad" }
-      },
       "layout": {
         "type": "SingleColumnLayout",
         "children": [
@@ -99,8 +17,7 @@
                 "label": "किसान का नाम",
                 "input-type": "text",
                 "required": true,
-                "max-chars": 80,
-                "init-value": "${data.farmer_name}"
+                "max-chars": 80
               },
               {
                 "type": "TextInput",
@@ -109,7 +26,7 @@
                 "input-type": "number",
                 "required": true,
                 "pattern": "^[6-9][0-9]{9}$",
-                "init-value": "${data.mobile}"
+                "helper-text": "एक वैध 10-अंकीय मोबाइल नंबर दर्ज करें"
               },
               {
                 "type": "TextInput",
@@ -118,43 +35,7 @@
                 "input-type": "number",
                 "required": true,
                 "pattern": "^[0-9]{6}$",
-                "init-value": "${data.pincode}"
-              },
-              {
-                "type": "TextInput",
-                "name": "district",
-                "label": "जिला",
-                "input-type": "text",
-                "required": true,
-                "max-chars": 100,
-                "readonly": true,
-                "init-value": "${data.district}"
-              },
-              {
-                "type": "TextInput",
-                "name": "village",
-                "label": "गांव (तालुक्का)",
-                "input-type": "text",
-                "required": true,
-                "max-chars": 100,
-                "readonly": true,
-                "init-value": "${data.village}"
-              },
-              {
-                "type": "TextInput",
-                "name": "mandal",
-                "label": "मंडल",
-                "input-type": "text",
-                "required": true,
-                "max-chars": 100,
-                "readonly": true,
-                "init-value": "${data.mandal}"
-              },
-              {
-                "type": "LocationPicker",
-                "name": "location",
-                "label": "स्थान",
-                "required": true
+                "helper-text": "एक वैध 6-अंकीय पिनकोड दर्ज करें"
               },
               {
                 "type": "Footer",
@@ -164,18 +45,15 @@
                   "payload": {
                     "farmer_name": "${form.farmer_name}",
                     "mobile": "${form.mobile}",
-                    "pincode": "${form.pincode}",
-                    "district": "${form.district}",
-                    "village": "${form.village}",
-                    "mandal": "${form.mandal}",
-                    "location": "${form.location}"
+                    "pincode": "${form.pincode}"
                   }
                 }
               }
             ]
           }
         ]
-      }
+      },
+      "terminal": true
     }
   ]
 }

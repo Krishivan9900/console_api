@@ -76,6 +76,7 @@ test('pincode lookup uses the production Farmer Service base URL', async () => {
     );
     assert.deepEqual(location, {
       district: 'Hyderabad',
+      talukka: 'Hyderabad',
       village: 'Hyderabad',
       mandal: 'Hyderabad',
     });
@@ -104,7 +105,7 @@ test('pincode lookup honors a local Farmer Service base URL', async () => {
   }
 });
 
-test('pincode data exchange fills district, village and mandal from the returned talukka', async () => {
+test('pincode data exchange fills district and talukka on the registration screen', async () => {
   const request = encryptRequest({
     action: 'data_exchange',
     screen: 'FARMER_REGISTRATION',
@@ -115,20 +116,26 @@ test('pincode data exchange fills district, village and mandal from the returned
     privateKey,
     lookupPincode: async (pincode) => {
       lookedUpPincode = pincode;
-      return { district: 'Hyderabad', village: 'Hyderabad Talukka', mandal: 'Hyderabad Talukka' };
+      return { district: 'Hyderabad', talukka: 'Hyderabad Talukka', village: 'Hyderabad Talukka', mandal: 'Hyderabad Talukka' };
     },
   });
   assert.equal(lookedUpPincode, '500001');
   assert.deepEqual(decryptResponse(encryptedResponse, request.aesKey, request.iv), {
     version: '3.0',
-    screen: 'FARMER_DETAILS',
+    screen: 'FARMER_REGISTRATION',
     data: {
       farmer_name: 'Ramesh',
       mobile: '9876543210',
       pincode: '500001',
       district: 'Hyderabad',
+      talukka: 'Hyderabad Talukka',
       village: 'Hyderabad Talukka',
       mandal: 'Hyderabad Talukka',
+      lookup_pincode: '500001',
+      location_found: true,
+      error_message: '',
+      error_visible: false,
+      language: 'en',
     },
   });
 });
@@ -148,6 +155,8 @@ test('pincode lookup errors keep the user on the pincode screen with a localized
   const response = decryptResponse(encryptedResponse, request.aesKey, request.iv);
   assert.equal(response.screen, 'FARMER_REGISTRATION');
   assert.equal(response.data.pincode, '000000');
+  assert.equal(response.data.location_found, false);
+  assert.equal(response.data.error_visible, true);
   assert.equal(response.data.error_message, 'పిన్‌కోడ్ కనుగొనబడలేదు. తనిఖీ చేసి మళ్లీ ప్రయత్నించండి.');
 });
 

@@ -15,16 +15,16 @@
               {
                 "type": "TextInput",
                 "name": "mobile",
-                "label": "ರೈತರ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ",
+                "label": "ರೈತರ ಫೋನ್ ಸಂಖ್ಯೆ",
                 "input-type": "number",
                 "required": true,
                 "pattern": "^[6-9][0-9]{9}$",
-                "helper-text": "ಮಾನ್ಯವಾದ 10-ಅಂಕಿಯ ಮೊಬೈಲ್ ಸಂಖ್ಯೆಯನ್ನು ನಮೂದಿಸಿ"
+                "helper-text": "ಮಾನ್ಯವಾದ 10-ಅಂಕಿಯ ಫೋನ್ ಸಂಖ್ಯೆಯನ್ನು ನಮೂದಿಸಿ"
               },
               {
                 "type": "TextInput",
                 "name": "product",
-                "label": "ಉತ್ಪನ್ನ",
+                "label": "ಉತ್ಪನ್ನದ ಹೆಸರು",
                 "input-type": "text",
                 "required": true,
                 "max-chars": 200

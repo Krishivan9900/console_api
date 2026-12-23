@@ -1,91 +1,9 @@
 {
   "version": "7.2",
-  "data_api_version": "3.0",
-  "routing_model": {
-    "FARMER_REGISTRATION": ["FARMER_DETAILS"],
-    "FARMER_DETAILS": []
-  },
   "screens": [
     {
       "id": "FARMER_REGISTRATION",
       "title": "రైతు నమోదు",
-      "data": {
-        "farmer_name": { "type": "string", "__example__": "Ramesh Kumar" },
-        "mobile": { "type": "string", "__example__": "9876543210" },
-        "pincode": { "type": "string", "__example__": "500001" },
-        "error_message": { "type": "string", "__example__": "" },
-        "language": { "type": "string", "__example__": "te" }
-      },
-      "layout": {
-        "type": "SingleColumnLayout",
-        "children": [
-          {
-            "type": "Form",
-            "name": "farmer_pincode_form",
-            "children": [
-              {
-                "type": "TextInput",
-                "name": "farmer_name",
-                "label": "రైతు పేరు",
-                "input-type": "text",
-                "required": true,
-                "max-chars": 80,
-                "init-value": "${data.farmer_name}"
-              },
-              {
-                "type": "TextInput",
-                "name": "mobile",
-                "label": "మొబైల్ నంబర్",
-                "input-type": "number",
-                "required": true,
-                "pattern": "^[6-9][0-9]{9}$",
-                "helper-text": "చెల్లుబాటు అయ్యే 10-అంకెల మొబైల్ నంబర్ నమోదు చేయండి",
-                "init-value": "${data.mobile}"
-              },
-              {
-                "type": "TextInput",
-                "name": "pincode",
-                "label": "పిన్‌కోడ్",
-                "input-type": "number",
-                "required": true,
-                "pattern": "^[0-9]{6}$",
-                "helper-text": "చెల్లుబాటు అయ్యే 6-అంకెల పిన్‌కోడ్ నమోదు చేయండి",
-                "init-value": "${data.pincode}"
-              },
-              {
-                "type": "TextBody",
-                "text": "${data.error_message}"
-              },
-              {
-                "type": "Footer",
-                "label": "స్థానాన్ని కనుగొనండి",
-                "on-click-action": {
-                  "name": "data_exchange",
-                  "payload": {
-                    "farmer_name": "${form.farmer_name}",
-                    "mobile": "${form.mobile}",
-                    "pincode": "${form.pincode}",
-                    "language": "te"
-                  }
-                }
-              }
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "id": "FARMER_DETAILS",
-      "title": "రైతు స్థానం",
-      "terminal": true,
-      "data": {
-        "farmer_name": { "type": "string", "__example__": "Ramesh Kumar" },
-        "mobile": { "type": "string", "__example__": "9876543210" },
-        "pincode": { "type": "string", "__example__": "500001" },
-        "district": { "type": "string", "__example__": "Hyderabad" },
-        "village": { "type": "string", "__example__": "Hyderabad" },
-        "mandal": { "type": "string", "__example__": "Hyderabad" }
-      },
       "layout": {
         "type": "SingleColumnLayout",
         "children": [
@@ -99,8 +17,7 @@
                 "label": "రైతు పేరు",
                 "input-type": "text",
                 "required": true,
-                "max-chars": 80,
-                "init-value": "${data.farmer_name}"
+                "max-chars": 80
               },
               {
                 "type": "TextInput",
@@ -109,7 +26,7 @@
                 "input-type": "number",
                 "required": true,
                 "pattern": "^[6-9][0-9]{9}$",
-                "init-value": "${data.mobile}"
+                "helper-text": "చెల్లుబాటు అయ్యే 10-అంకెల మొబైల్ నంబర్ నమోదు చేయండి"
               },
               {
                 "type": "TextInput",
@@ -118,43 +35,7 @@
                 "input-type": "number",
                 "required": true,
                 "pattern": "^[0-9]{6}$",
-                "init-value": "${data.pincode}"
-              },
-              {
-                "type": "TextInput",
-                "name": "district",
-                "label": "జిల్లా",
-                "input-type": "text",
-                "required": true,
-                "max-chars": 100,
-                "readonly": true,
-                "init-value": "${data.district}"
-              },
-              {
-                "type": "TextInput",
-                "name": "village",
-                "label": "గ్రామం (తాలుక్కా)",
-                "input-type": "text",
-                "required": true,
-                "max-chars": 100,
-                "readonly": true,
-                "init-value": "${data.village}"
-              },
-              {
-                "type": "TextInput",
-                "name": "mandal",
-                "label": "మండల్",
-                "input-type": "text",
-                "required": true,
-                "max-chars": 100,
-                "readonly": true,
-                "init-value": "${data.mandal}"
-              },
-              {
-                "type": "LocationPicker",
-                "name": "location",
-                "label": "స్థానం",
-                "required": true
+                "helper-text": "చెల్లుబాటు అయ్యే 6-అంకెల పిన్‌కోడ్ నమోదు చేయండి"
               },
               {
                 "type": "Footer",
@@ -164,18 +45,15 @@
                   "payload": {
                     "farmer_name": "${form.farmer_name}",
                     "mobile": "${form.mobile}",
-                    "pincode": "${form.pincode}",
-                    "district": "${form.district}",
-                    "village": "${form.village}",
-                    "mandal": "${form.mandal}",
-                    "location": "${form.location}"
+                    "pincode": "${form.pincode}"
                   }
                 }
               }
             ]
           }
         ]
-      }
+      },
+      "terminal": true
     }
   ]
 }

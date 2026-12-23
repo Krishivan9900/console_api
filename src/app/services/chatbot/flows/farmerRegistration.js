@@ -37,7 +37,7 @@ function parseFarmerRegistrationSubmission(message, expectedFlowToken) {
   const district = typeof values.district === 'string' ? values.district.trim() : '';
   const village = typeof values.village === 'string' ? values.village.trim() : '';
   const mandal = typeof values.mandal === 'string' ? values.mandal.trim() : '';
-  const location = values.location;
+  const lookupPincode = typeof values.lookup_pincode === 'string' ? values.lookup_pincode.trim() : '';
 
   if (!name || name.length > 80) {
     return { error: 'Enter a farmer name of 1 to 80 characters.' };
@@ -48,11 +48,9 @@ function parseFarmerRegistrationSubmission(message, expectedFlowToken) {
   if (!pincode || !/^[0-9]{6}$/.test(pincode)) {
     return { error: 'Enter a valid 6-digit pincode.' };
   }
-  if (!location || (typeof location !== 'object') || 
-      (typeof location.latitude !== 'number' || typeof location.longitude !== 'number')) {
-    return { error: 'Please provide a valid location.' };
+  if (lookupPincode && lookupPincode !== pincode) {
+    return { error: 'Pincode changed. Find the location again before submitting.' };
   }
-
   return {
     data: {
       farmer_name: name,
@@ -61,7 +59,6 @@ function parseFarmerRegistrationSubmission(message, expectedFlowToken) {
       district: district,
       village: village,
       mandal: mandal,
-      location: location,
     },
   };
 }

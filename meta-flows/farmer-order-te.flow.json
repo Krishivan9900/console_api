@@ -15,16 +15,16 @@
               {
                 "type": "TextInput",
                 "name": "mobile",
-                "label": "రైతు మొబైల్ నంబర్",
+                "label": "రైతు ఫోన్ నంబర్",
                 "input-type": "number",
                 "required": true,
                 "pattern": "^[6-9][0-9]{9}$",
-                "helper-text": "చెల్లుబాటు అయ్యే 10-అంకెల మొబైల్ నంబర్ నమోదు చేయండి"
+                "helper-text": "చెల్లుబాటు అయ్యే 10-అంకెల ఫోన్ నంబర్ నమోదు చేయండి"
               },
               {
                 "type": "TextInput",
                 "name": "product",
-                "label": "ఉత్పత్తి",
+                "label": "ఉత్పత్తి పేరు",
                 "input-type": "text",
                 "required": true,
                 "max-chars": 200

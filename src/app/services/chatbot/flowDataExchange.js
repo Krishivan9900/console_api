@@ -4,7 +4,6 @@ const crypto = require('node:crypto');
 const axios = require('axios');
 
 const DEFAULT_FARMER_API_BASE_URL = 'https://l07yapr0ub.execute-api.ap-south-1.amazonaws.com/prod/farmer-function';
-const LOCATION_SCREEN = 'FARMER_DETAILS';
 const REGISTRATION_SCREEN = 'FARMER_REGISTRATION';
 const PINCODE_MESSAGES = {
   en: {
@@ -111,7 +110,7 @@ async function lookupPincode(pincode, httpGet = axios.get) {
     });
   }
 
-  return { district, mandal: talukka, village: talukka };
+  return { district, talukka, mandal: talukka, village: talukka };
 }
 
 function getLanguage(value) {
@@ -149,7 +148,14 @@ async function handleFlowDataExchange(envelope, options = {}) {
           farmer_name: String(data.farmer_name || ''),
           mobile: String(data.mobile || ''),
           pincode,
+          district: '',
+          talukka: '',
+          village: '',
+          mandal: '',
+          lookup_pincode: '',
+          location_found: false,
           error_message: PINCODE_MESSAGES[language].invalid,
+          error_visible: true,
           language,
         },
       };
@@ -158,12 +164,17 @@ async function handleFlowDataExchange(envelope, options = {}) {
         const location = await (options.lookupPincode || lookupPincode)(pincode);
         response = {
           version: '3.0',
-          screen: LOCATION_SCREEN,
+          screen: REGISTRATION_SCREEN,
           data: {
             farmer_name: String(data.farmer_name || ''),
             mobile: String(data.mobile || ''),
             pincode,
             ...location,
+            lookup_pincode: pincode,
+            location_found: true,
+            error_message: '',
+            error_visible: false,
+            language,
           },
         };
       } catch (error) {
@@ -175,12 +186,19 @@ async function handleFlowDataExchange(envelope, options = {}) {
             farmer_name: String(data.farmer_name || ''),
             mobile: String(data.mobile || ''),
             pincode,
+            district: '',
+            talukka: '',
+            village: '',
+            mandal: '',
+            lookup_pincode: '',
+            location_found: false,
             error_message:
               error.code === 'PINCODE_NOT_FOUND'
                 ? PINCODE_MESSAGES[language].notFound
                 : error.code === 'INVALID_PINCODE'
                   ? PINCODE_MESSAGES[language].invalid
                   : PINCODE_MESSAGES[language].unavailable,
+            error_visible: true,
             language,
           },
         };

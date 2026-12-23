@@ -15,16 +15,16 @@
               {
                 "type": "TextInput",
                 "name": "mobile",
-                "label": "Farmer Mobile Number",
+                "label": "Farmer Phone Number",
                 "input-type": "number",
                 "required": true,
                 "pattern": "^[6-9][0-9]{9}$",
-                "helper-text": "Enter a valid 10-digit mobile number"
+                "helper-text": "Enter a valid 10-digit phone number"
               },
               {
                 "type": "TextInput",
                 "name": "product",
-                "label": "Product",
+                "label": "Product Name",
                 "input-type": "text",
                 "required": true,
                 "max-chars": 200
