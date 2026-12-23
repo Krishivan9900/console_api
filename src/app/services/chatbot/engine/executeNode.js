@@ -14,6 +14,7 @@ const productSearch_1 = require("./productSearch");
 const contact_model_1 = __importDefault(require("../../../models/contact.model.js"));
 const contactTagRelation_model_1 = __importDefault(require("../../../models/contactTagRelation.model.js"));
 const condition_logic_1 = require("./condition.logic");
+const DEFAULT_FARMER_API_BASE_URL = 'https://l07yapr0ub.execute-api.ap-south-1.amazonaws.com/prod/farmer-function';
 const endSession = async (sessionId) => {
     await chatSession_model_1.default.update(sessionId, {
         active: false,
@@ -35,16 +36,21 @@ const executeNode = async ({ bot, session, currentNode }) => {
         const language = /^(te|telugu|తెలుగు)$/.test(selectedLanguage) ? 'te'
             : /^(hi|hindi|हिंदी)$/.test(selectedLanguage) ? 'hi'
                 : /^(kn|kannada|ಕನ್ನಡ)$/.test(selectedLanguage) ? 'kn' : 'en';
+        const isOrderForm = data.attributes?.isOrderForm === true;
         const withRequirement = data.attributes?.registrationWithRequirement === true;
-        const configKey = withRequirement
-            ? 'WHATSAPP_VLE_FARMER_REGISTRATION_REQUIREMENT_FLOW_ID'
-            : 'WHATSAPP_VLE_FARMER_REGISTRATION_FLOW_ID';
+        const configKey = isOrderForm
+            ? 'WHATSAPP_VLE_FARMER_ORDER_FLOW_ID'
+            : withRequirement
+                ? 'WHATSAPP_VLE_FARMER_REGISTRATION_REQUIREMENT_FLOW_ID'
+                : 'WHATSAPP_VLE_FARMER_REGISTRATION_FLOW_ID';
         const flowId = process.env[`${configKey}_${language.toUpperCase()}`]?.trim() || process.env[configKey]?.trim();
         if (!flowId) {
-            console.error("WhatsApp farmer registration Flow ID is not configured for language:", language);
+            console.error(`WhatsApp VLE ${isOrderForm ? 'order' : 'registration'} Flow ID is not configured for language:`, language);
             return {
                 type: "text",
-                text: "Farmer registration is temporarily unavailable. Please try again later.",
+                text: isOrderForm
+                    ? "Farmer orders are temporarily unavailable. Please try again later."
+                    : "Farmer registration is temporarily unavailable. Please try again later.",
             };
         }
         const flowToken = randomUUID();
@@ -53,11 +59,18 @@ const executeNode = async ({ bot, session, currentNode }) => {
             farmer_registration_flow_token: flowToken,
         };
         await chatSession_model_1.default.update(session.id, { variables });
-        const headerText = language === 'kn' ? 'ರೈತರ ನೋಂದಣಿ' :
-                          language === 'te' ? 'రైతు నమోదు' :
-                          language === 'hi' ? 'किसान पंजीकरण' :
-                          'Farmer Registration';
-        const bodyText = withRequirement ? {
+        const headerText = isOrderForm
+            ? ({ en: 'Farmer Order', hi: 'किसान ऑर्डर', te: 'రైతు ఆర్డర్', kn: 'ರೈತರ ಆರ್ಡರ್' }[language])
+            : language === 'kn' ? 'ರೈತರ ನೋಂದಣಿ' :
+                language === 'te' ? 'రైతు నమోదు' :
+                    language === 'hi' ? 'किसान पंजीकरण' :
+                        'Farmer Registration';
+        const bodyText = isOrderForm
+            ? ({ en: 'Enter the farmer mobile number and product to save an order.',
+                hi: 'ऑर्डर सहेजने के लिए किसान का मोबाइल नंबर और उत्पाद दर्ज करें।',
+                te: 'ఆర్డర్‌ను సేవ్ చేయడానికి రైతు మొబైల్ నంబర్ మరియు ఉత్పత్తిని నమోదు చేయండి.',
+                kn: 'ಆರ್ಡರ್ ಉಳಿಸಲು ರೈತರ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ ಮತ್ತು ಉತ್ಪನ್ನವನ್ನು ನಮೂದಿಸಿ.' }[language])
+            : withRequirement ? {
             en: 'Enter the farmer details and optionally add a requirement before submitting.',
             hi: 'किसान का विवरण दर्ज करें और चाहें तो आवश्यकता जोड़कर फॉर्म जमा करें।',
             te: 'రైతు వివరాలను నమోదు చేసి, అవసరమైతే అవసరాన్ని జోడించి సమర్పించండి.',
@@ -84,7 +97,20 @@ const executeNode = async ({ bot, session, currentNode }) => {
                         flow_id: flowId,
                         flow_cta: ctaText,
                         flow_action: "navigate",
-                        flow_action_payload: { screen: withRequirement ? "FARMER_REGISTRATION_REQUIREMENT" : "FARMER_REGISTRATION" },
+                        flow_action_payload: isOrderForm
+                            ? { screen: "FARMER_ORDER" }
+                            : withRequirement
+                                ? { screen: "FARMER_REGISTRATION_REQUIREMENT" }
+                                : {
+                                    screen: "PINCODE",
+                                    data: {
+                                        farmer_name: '',
+                                        mobile: '',
+                                        pincode: '',
+                                        error_message: '',
+                                        language,
+                                    },
+                                },
                     },
                 },
             },
@@ -98,6 +124,10 @@ const executeNode = async ({ bot, session, currentNode }) => {
             let requestUrl = data?.attributes?.url || '';
             requestUrl = requestUrl.replace(/\{\{([^}]+)\}\}/g, (_match, variable) =>
                 encodeURIComponent((0, utils_2.replaceVariables)(`{{${variable}}}`, session.variables || {})));
+            const farmerApiBaseUrl = (process.env.FARMER_SERVICE_BASE_URL || DEFAULT_FARMER_API_BASE_URL).replace(/\/+$/, '');
+            if (requestUrl.startsWith(DEFAULT_FARMER_API_BASE_URL)) {
+                requestUrl = `${farmerApiBaseUrl}${requestUrl.slice(DEFAULT_FARMER_API_BASE_URL.length)}`;
+            }
             let requestBody = data?.attributes?.body;
             let requestHeaders = data?.attributes?.headers || {};
             let requestParams = data?.attributes?.params || {};
@@ -130,6 +160,14 @@ const executeNode = async ({ bot, session, currentNode }) => {
             }
             // Replace variables
             requestBody = (0, utils_2.replaceVariables)(requestBody, session.variables || {});
+            const isFarmerOrderRequest = /\/api\/vle\/farmers\/orders\/?$/.test(requestUrl) &&
+                String(data?.attributes?.method || 'GET').toUpperCase() === 'POST';
+            if (isFarmerOrderRequest && requestBody && typeof requestBody === 'object' && !Array.isArray(requestBody)) {
+                requestBody = {
+                    mobile: requestBody.mobile,
+                    product: requestBody.product,
+                };
+            }
             if (/\/api\/vle\/farmers\/[^/]+\/requirements(?:\?.*)?$/.test(requestUrl) &&
                 requestBody && typeof requestBody === "object" && Array.isArray(requestBody.requirements)) {
                 requestBody = {
@@ -193,7 +231,14 @@ const executeNode = async ({ bot, session, currentNode }) => {
                     return acc;
                 }, {});
             }
-            const isVleFarmerRequest = /^https:\/\/l07yapr0ub\.execute-api\.ap-south-1\.amazonaws\.com\/prod\/farmer-function\/api\/vle\/farmers(?:\/|$)/.test(requestUrl);
+            const farmerApiUrl = new URL(farmerApiBaseUrl);
+            const parsedRequestUrl = new URL(requestUrl);
+            const farmerApiPath = farmerApiUrl.pathname.replace(/\/+$/, '');
+            const farmerRequestPath = parsedRequestUrl.pathname.slice(farmerApiPath.length) || '/';
+            const isFarmerApiRequest = parsedRequestUrl.origin === farmerApiUrl.origin &&
+                (!farmerApiPath || parsedRequestUrl.pathname === farmerApiPath ||
+                    parsedRequestUrl.pathname.startsWith(`${farmerApiPath}/`));
+            const isVleFarmerRequest = isFarmerApiRequest && /^\/api\/vle\/farmers(?:\/|$)/.test(farmerRequestPath);
             if (isVleFarmerRequest) {
                 const internalApiKey = process.env.KRISHIVAN_INTERNAL_API_KEY?.trim();
                 const whatsappSender = session.variables?.phone_number || session.phone_number;
@@ -207,7 +252,8 @@ const executeNode = async ({ bot, session, currentNode }) => {
                 if (String(data?.attributes?.method || 'GET').toUpperCase() === 'POST') {
                     const messageId = session.variables?.whatsapp_message_id;
                     if (!messageId) throw new Error('WhatsApp message ID is required for VLE farmer changes.');
-                    const operation = requestUrl.endsWith('/requirements') ? 'requirements' : 'register';
+                    const operation = /\/orders\/?$/.test(requestUrl) ? 'order'
+                        : requestUrl.endsWith('/requirements') ? 'requirements' : 'register';
                     requestHeaders['Idempotency-Key'] = `${messageId}:${operation}`;
                 }
             }
@@ -247,9 +293,9 @@ const executeNode = async ({ bot, session, currentNode }) => {
             // Pincode lookup API handling
             const pincodeLookupUrl = /\/search-pincode\/?\d{6}(?:\?.*)?$/.test(requestUrl) &&
                 String(data?.attributes?.method || 'GET').toUpperCase() === 'GET';
-            const farmerListUrl = /^https:\/\/l07yapr0ub\.execute-api\.ap-south-1\.amazonaws\.com\/prod\/farmer-function\/api\/vle\/farmers(?:\?.*)?$/.test(requestUrl) &&
+            const farmerListUrl = isVleFarmerRequest && /^\/api\/vle\/farmers\/?$/.test(farmerRequestPath) &&
                 String(data?.attributes?.method || 'GET').toUpperCase() === 'GET';
-            const farmerRegistrationUrl = /^https:\/\/l07yapr0ub\.execute-api\.ap-south-1\.amazonaws\.com\/prod\/farmer-function\/api\/vle\/farmers\/?$/.test(requestUrl) &&
+            const farmerRegistrationUrl = isVleFarmerRequest && /^\/api\/vle\/farmers\/?$/.test(farmerRequestPath) &&
                 String(data?.attributes?.method || 'GET').toUpperCase() === 'POST';
             const farmerAlreadyRegistered = response.data?.data?.registration_status === 'already_registered';
             const farmerRegistrationFailed = farmerRegistrationUrl &&

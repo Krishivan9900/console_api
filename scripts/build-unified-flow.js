@@ -11,7 +11,7 @@ const id = (name) => uuid(`https://krishivan.com/flows/unified/v1/${name}`, uuid
 
 function buildUnifiedFlow({
   apiBaseUrl = DEFAULT_API,
-  farmerApiBaseUrl = DEFAULT_FARMER_API,
+  farmerApiBaseUrl = process.env.FARMER_SERVICE_BASE_URL?.trim() || DEFAULT_FARMER_API,
   phoneNumberId = DEFAULT_PHONE,
   catalogId = DEFAULT_CATALOG,
   registrationFlow = require('../customer-registration.fixed.json'),
@@ -820,7 +820,6 @@ function buildUnifiedFlow({
     const saveFarmerOrder = http(`vle/${language}/order/save`, 'Save farmer order', '/api/vle/farmers/orders', {
       mobile: '{{farmer_mobile}}',
       product: '{{product}}',
-      order_date: '{{order_date}}',
     });
     const orderSaved = condition(`vle/${language}/order/saved`, 'Order saved?', [
       equals('http_response.success', true),

@@ -30,6 +30,16 @@ ApiRoute.post('/internal/variant-images/:variantId', uploadVariantImage);
 const { requireMarketplaceAdmin } = require('../app/http/requireMarketplaceAdmin');
 const catalog = require('../app/http/controllers/catalog.controller').default;
 ApiRoute.post('/whatsapp/catalog/sync', requireMarketplaceAdmin, catalog.syncOrganizationVariants);
+const { handleFlowDataExchange } = require('../app/services/chatbot/flowDataExchange');
+ApiRoute.post('/whatsapp/flows/farmer-pincode/data-exchange', async (req, res) => {
+  try {
+    const encryptedResponse = await handleFlowDataExchange(req.body);
+    res.type('text/plain').send(encryptedResponse);
+  } catch (error) {
+    console.error('WhatsApp Flow data exchange failed:', error.message);
+    res.status(error.status || 500).json({ error: 'WhatsApp Flow request could not be processed.' });
+  }
+});
 ApiRoute.use('/whatsapp/chatflows', require('./chatflow.route'));
 
 // Public routes - no authentication

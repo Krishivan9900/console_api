@@ -27,7 +27,12 @@ const menuFlow = async ({ bot, session, incomingId, incomingText, message }) => 
     const nodeKey = currentNode.data?.key;
     if (nodeKey === "@whatsapp/send-business-flow" && message?.interactive?.nfm_reply) {
         const withRequirement = currentNode.data.attributes?.registrationWithRequirement === true;
-        const parseSubmission = withRequirement ? parseFarmerRegistrationRequirementSubmission : farmerRegistration_1.parseFarmerRegistrationSubmission;
+        const isOrderForm = currentNode.data.attributes?.isOrderForm === true;
+        const parseSubmission = isOrderForm
+            ? farmerRegistration_1.parseFarmerOrderSubmission
+            : withRequirement
+                ? parseFarmerRegistrationRequirementSubmission
+                : farmerRegistration_1.parseFarmerRegistrationSubmission;
         const submission = parseSubmission(
             message,
             session.variables?.farmer_registration_flow_token,
@@ -39,16 +44,20 @@ const menuFlow = async ({ bot, session, incomingId, incomingText, message }) => 
         if (!message.id) {
             return {
                 type: "text",
-                text: "The form submission could not be verified. Please open a new registration form.",
+                text: isOrderForm
+                    ? "The order submission could not be verified. Please open a new order form."
+                    : "The form submission could not be verified. Please open a new registration form.",
             };
         }
         const edge = bot.edges.find(item => item.source === currentNode.id);
         const nextNode = edge && bot.nodes.find(item => item.id === edge.target);
         if (!nextNode) {
-            console.error("Farmer registration form has no save action.", { nodeId: currentNode.id });
+            console.error(`${isOrderForm ? 'Farmer order' : 'Farmer registration'} form has no save action.`, { nodeId: currentNode.id });
             return {
                 type: "text",
-                text: "Farmer registration could not continue. Please contact support.",
+                text: isOrderForm
+                    ? "Farmer order could not continue. Please contact support."
+                    : "Farmer registration could not continue. Please contact support.",
             };
         }
         const updatedVariables = {
@@ -62,7 +71,7 @@ const menuFlow = async ({ bot, session, incomingId, incomingText, message }) => 
         };
         await chatSession_model_1.default.update(session.id, {
             current_node_id: nextNode.id,
-            last_message: "Farmer registration form submitted",
+            last_message: isOrderForm ? "Farmer order form submitted" : "Farmer registration form submitted",
             variables: updatedVariables,
         });
         return (0, executeNode_1.executeNode)({

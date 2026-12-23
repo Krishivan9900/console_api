@@ -13,7 +13,7 @@ const farmerRegistration = require('../src/app/services/chatbot/flows/farmerRegi
 const { matchesTriggerKeyword } = require('../src/app/services/chatbot/trigger.logic');
 const productSearchLogic = require('../src/app/services/productSearch.logic');
 
-function loadModule(file, mocks) {
+function loadModule(file, mocks, environment = {}) {
   const exports = {};
   vm.runInNewContext(ts.transpileModule(fs.readFileSync(path.join(__dirname, '..', file), 'utf8'), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020, esModuleInterop: true },
@@ -22,13 +22,15 @@ function loadModule(file, mocks) {
       KRISHIVAN_INTERNAL_API_KEY: 'test-internal-key',
       WHATSAPP_VLE_FARMER_REGISTRATION_FLOW_ID: 'test-farmer-registration-flow',
       WHATSAPP_VLE_FARMER_REGISTRATION_REQUIREMENT_FLOW_ID: 'test-farmer-requirement-flow',
+      WHATSAPP_VLE_FARMER_ORDER_FLOW_ID: 'test-farmer-order-flow',
+      ...environment,
     } }, console: { log() {}, info() {}, error() {} },
     require: createRequire(file, mocks),
   });
   return exports;
 }
 
-function runtime({ registered = true, override, bot = flow, dashboardRole } = {}) {
+function runtime({ registered = true, override, bot = flow, dashboardRole, farmerServiceBaseUrl } = {}) {
   bot = { id: 'bot', user_id: 'owner', flow_type: 'menu', ...bot };
   const requests = [];
   const catalogLookups = [];
@@ -113,6 +115,9 @@ function runtime({ registered = true, override, bot = flow, dashboardRole } = {}
       else if (request.url.endsWith('/api/vle/farmers') && request.method === 'POST') {
         data = { success: true, data: { farmer_id: 'FR12345678', registration_status: 'registered' } };
       }
+      else if (request.url.endsWith('/api/vle/farmers/orders') && request.method === 'POST') {
+        data = { success: true, data: { order_id: 'ORDER123' } };
+      }
       else if (request.url.includes('/api/vle/farmers/') && request.url.endsWith('/requirements')) {
         data = { success: true, data: { requirement_ids: ['requirement-1'], total_requirements_added: 1 } };
       }
@@ -133,7 +138,7 @@ function runtime({ registered = true, override, bot = flow, dashboardRole } = {}
     '../i18n': require('../src/app/services/chatbot/i18n'),
     './productSearch': { executeProductMessageNode },
     'node:crypto': { randomUUID: () => `test-flow-token-${++flowTokenCount}` },
-  });
+  }, { FARMER_SERVICE_BASE_URL: farmerServiceBaseUrl });
   const { menuFlow } = loadModule('src/app/services/chatbot/flows/menu.flow.js', {
     '@surefy/console/app/models/chatSession.model': model,
     '@surefy/console/services/chatbot/engine/executeNode': { executeNode },
@@ -583,16 +588,47 @@ test.skip('lookup failures never start registration or services - flow behavior 
   // Lookup failure behavior has changed with updated flow
 });
 
-test('a VLE Farmer Order button opens the order form directly after language selection', async () => {
+test('a VLE Farmer Order button opens the dedicated order Flow screen', async () => {
   const rt = runtime({ dashboardRole: 'vle' });
   await rt.start();
   await rt.click('en');
-  await rt.receive({
+  const opened = await rt.receive({
     type: 'interactive',
     interactive: { button_reply: { id: 'vle-services/en/order', title: 'Farmer Order' } },
   });
   assert.equal(rt.current().data.key, '@whatsapp/send-business-flow');
   assert.equal(rt.session.variables.vle_action, 'Farmer Order');
+  const flowMessage = messages(opened).find(message => message?.interactive?.type === 'flow');
+  assert.equal(flowMessage.interactive.action.parameters.flow_id, 'test-farmer-order-flow');
+  assert.deepEqual(
+    JSON.parse(JSON.stringify(flowMessage.interactive.action.parameters.flow_action_payload)),
+    { screen: 'FARMER_ORDER' },
+  );
+});
+
+test('Add Farmer opens the pincode lookup screen with localized state', async () => {
+  const rt = runtime({ dashboardRole: 'vle' });
+  await rt.start();
+  await rt.click('en');
+  const opened = await rt.receive({
+    type: 'interactive',
+    interactive: { button_reply: { id: 'vle-services/en/register', title: 'Add Farmer' } },
+  });
+  const flowMessage = messages(opened).find(message => message?.interactive?.type === 'flow');
+  assert.equal(flowMessage.interactive.action.parameters.flow_id, 'test-farmer-registration-flow');
+  assert.deepEqual(
+    JSON.parse(JSON.stringify(flowMessage.interactive.action.parameters.flow_action_payload)),
+    {
+      screen: 'PINCODE',
+      data: {
+        farmer_name: '',
+        mobile: '',
+        pincode: '',
+        error_message: '',
+        language: 'en',
+      },
+    },
+  );
 });
 
 test.skip('booking searches the existing catalog and waits for the native WhatsApp cart in each language - booking removed', async () => {
@@ -731,15 +767,30 @@ test('invalid Flow submissions reopen the form without calling farmer registrati
   assert.equal(rt.current().data.key, '@whatsapp/send-business-flow');
 });
 
-test('farmer registration Flow asset contains all required fields and a single submit action', () => {
+test('farmer registration Flow looks up pincode before showing the complete location form', () => {
   const asset = require('../meta-flows/farmer-registration.flow.json');
-  assert.equal(asset.screens.length, 1);
-  const form = asset.screens[0].layout.children.find(child => child.type === 'Form');
+  assert.equal(asset.data_api_version, '3.0');
+  assert.deepEqual(asset.routing_model, { PINCODE: ['FARMER_DETAILS'], FARMER_DETAILS: [] });
+  const pincodeScreen = asset.screens.find(screen => screen.id === 'PINCODE');
+  const pincodeForm = pincodeScreen.layout.children.find(child => child.type === 'Form');
+  const lookup = pincodeForm.children.find(child => child.type === 'Footer');
+  assert.equal(lookup['on-click-action'].name, 'data_exchange');
+  assert.deepEqual(lookup['on-click-action'].payload, {
+    farmer_name: '${form.farmer_name}',
+    mobile: '${form.mobile}',
+    pincode: '${form.pincode}',
+    language: '${data.language}',
+  });
+  const detailsScreen = asset.screens.find(screen => screen.id === 'FARMER_DETAILS');
+  const form = detailsScreen.layout.children.find(child => child.type === 'Form');
   const fields = form.children.filter(child => child.type !== 'Footer');
   assert.deepEqual(fields.map(field => field.label),
-    ['Farmer Name', 'Mobile Number', 'Pincode', 'District', 'Village', 'Mandal', 'Location']);
+    ['Farmer Name', 'Mobile Number', 'Pincode', 'District', 'Village (Talukka)', 'Mandal', 'Location']);
   assert.equal(fields[1]['input-type'], 'number');
   assert.equal(fields[1].pattern, '^[6-9][0-9]{9}$');
+  assert.equal(fields[3].readonly, true);
+  assert.equal(fields[4].readonly, true);
+  assert.equal(fields[5].readonly, true);
   const footer = form.children.filter(child => child.type === 'Footer');
   assert.equal(footer.length, 1);
   assert.equal(footer[0].label, 'Submit');
@@ -752,6 +803,16 @@ test('farmer registration Flow asset contains all required fields and a single s
     mandal: '${form.mandal}',
     location: '${form.location}'
   });
+  for (const language of ['hi', 'te', 'kn']) {
+    const localized = require(`../meta-flows/farmer-registration-${language}.flow.json`);
+    assert.equal(localized.data_api_version, '3.0');
+    assert.deepEqual(localized.routing_model, { PINCODE: ['FARMER_DETAILS'], FARMER_DETAILS: [] });
+    assert.equal(
+      localized.screens.find(screen => screen.id === 'PINCODE').layout.children[0].children
+        .find(child => child.type === 'Footer')['on-click-action'].name,
+      'data_exchange',
+    );
+  }
 });
 
 test('farmer Flow submissions require the active per-session token', () => {
@@ -767,16 +828,56 @@ test('farmer Flow submissions require the active per-session token', () => {
   assert.match(farmerRegistration.parseFarmerRegistrationSubmission(message, 'current-token').error, /expired/);
 });
 
-test('Farmer Order selection opens the order form', async () => {
-  const rt = runtime({ dashboardRole: 'vle' });
+test('Farmer Order submission saves by mobile and product without a farmer ID', async () => {
+  const asset = require('../meta-flows/farmer-order.flow.json');
+  const form = asset.screens[0].layout.children.find(child => child.type === 'Form');
+  const fields = form.children.filter(child => child.type !== 'Footer');
+  assert.deepEqual(fields.map(field => field.name), ['mobile', 'product']);
+  const footer = form.children.find(child => child.type === 'Footer');
+  assert.deepEqual(footer['on-click-action'].payload, {
+    mobile: '${form.mobile}',
+    product: '${form.product}',
+  });
+  for (const language of ['hi', 'te', 'kn']) {
+    const localized = require(`../meta-flows/farmer-order-${language}.flow.json`);
+    const localizedForm = localized.screens[0].layout.children.find(child => child.type === 'Form');
+    assert.deepEqual(
+      localizedForm.children.filter(child => child.type !== 'Footer').map(field => field.name),
+      ['mobile', 'product'],
+    );
+    assert.deepEqual(
+      localizedForm.children.find(child => child.type === 'Footer')['on-click-action'].payload,
+      { mobile: '${form.mobile}', product: '${form.product}' },
+    );
+  }
+  const generatedFlow = buildUnifiedFlow();
+  const saveNodes = generatedFlow.nodes.filter(node => node.data.title === 'Save farmer order');
+  assert(saveNodes.length > 0);
+  for (const saveNode of saveNodes) {
+    assert.deepEqual(JSON.parse(saveNode.data.attributes.body), {
+      mobile: '{{farmer_mobile}}',
+      product: '{{product}}',
+    });
+  }
+
+  const rt = runtime({ dashboardRole: 'vle', farmerServiceBaseUrl: 'http://localhost:3001' });
   await rt.start();
   await rt.click('en');
   await rt.receive({
     type: 'interactive',
     interactive: { button_reply: { id: 'vle-services/en/order', title: 'Farmer Order' } },
   });
-  assert.equal(rt.current().data.key, '@whatsapp/send-business-flow');
-  assert.equal(rt.session.variables.vle_action, 'Farmer Order');
+  const result = await rt.submitFlow({ mobile: '9876543210', product: 'Paddy Seeds' });
+  const orderRequest = rt.requests.find(request =>
+    request.url.endsWith('/api/vle/farmers/orders') && request.method === 'POST');
+  assert.equal(orderRequest.url, 'http://localhost:3001/api/vle/farmers/orders');
+  assert.deepEqual(JSON.parse(JSON.stringify(orderRequest.data)), {
+    mobile: '9876543210',
+    product: 'Paddy Seeds',
+  });
+  assert.equal(orderRequest.headers['X-WhatsApp-Sender'], '919372597458');
+  assert.match(orderRequest.headers['Idempotency-Key'], /^wamid\.test\.\d+:order$/);
+  assert(messages(result).some(message => message?.text?.includes('Order saved successfully')));
 });
 
 test('a failed farmer-list request is not presented as an empty farmer list', async () => {

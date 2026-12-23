@@ -30,27 +30,13 @@
                 "max-chars": 200
               },
               {
-                "type": "DatePicker",
-                "name": "order_date",
-                "label": "ಆರ್ಡರ್ ದಿನಾಂಕ",
-                "required": true
-              },
-              {
-                "type": "LocationPicker",
-                "name": "location",
-                "label": "ಸ್ಥಳ",
-                "required": true
-              },
-              {
                 "type": "Footer",
                 "label": "ಸಲ್ಲಿಸಿ",
                 "on-click-action": {
                   "name": "complete",
                   "payload": {
                     "mobile": "${form.mobile}",
-                    "product": "${form.product}",
-                    "order_date": "${form.order_date}",
-                    "location": "${form.location}"
+                    "product": "${form.product}"
                   }
                 }
               }

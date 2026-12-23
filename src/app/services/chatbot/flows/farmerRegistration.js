@@ -160,8 +160,6 @@ function parseFarmerOrderSubmission(message, expectedFlowToken) {
     response.data && typeof response.data === 'object' && !Array.isArray(response.data) ? response.data : response;
   const mobile = normalizeFarmerMobile(values.mobile);
   const product = typeof values.product === 'string' ? values.product.trim() : '';
-  const orderDate = typeof values.order_date === 'string' ? values.order_date.trim() : '';
-  const location = values.location;
 
   if (!mobile) {
     return { error: 'Enter a valid 10-digit Indian mobile number.' };
@@ -169,20 +167,11 @@ function parseFarmerOrderSubmission(message, expectedFlowToken) {
   if (!product || product.length > 200) {
     return { error: 'Enter a product name (max 200 characters).' };
   }
-  if (!orderDate) {
-    return { error: 'Please select an order date.' };
-  }
-  if (!location || (typeof location !== 'object') || 
-      (typeof location.latitude !== 'number' || typeof location.longitude !== 'number')) {
-    return { error: 'Please provide a valid location.' };
-  }
 
   return {
     data: {
       farmer_mobile: mobile,
-      product: product,
-      order_date: orderDate,
-      location: location,
+      product,
     },
   };
 }

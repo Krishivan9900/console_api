@@ -30,27 +30,13 @@
                 "max-chars": 200
               },
               {
-                "type": "DatePicker",
-                "name": "order_date",
-                "label": "ఆర్డర్ తేదీ",
-                "required": true
-              },
-              {
-                "type": "LocationPicker",
-                "name": "location",
-                "label": "స్థానం",
-                "required": true
-              },
-              {
                 "type": "Footer",
                 "label": "సమర్పించండి",
                 "on-click-action": {
                   "name": "complete",
                   "payload": {
                     "mobile": "${form.mobile}",
-                    "product": "${form.product}",
-                    "order_date": "${form.order_date}",
-                    "location": "${form.location}"
+                    "product": "${form.product}"
                   }
                 }
               }

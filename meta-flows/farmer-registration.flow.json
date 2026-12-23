@@ -1,10 +1,91 @@
 {
   "version": "7.2",
+  "data_api_version": "3.0",
+  "routing_model": {
+    "PINCODE": ["FARMER_DETAILS"],
+    "FARMER_DETAILS": []
+  },
   "screens": [
     {
-      "id": "FARMER_REGISTRATION",
+      "id": "PINCODE",
       "title": "Farmer Registration",
+      "data": {
+        "farmer_name": { "type": "string", "__example__": "Ramesh Kumar" },
+        "mobile": { "type": "string", "__example__": "9876543210" },
+        "pincode": { "type": "string", "__example__": "500001" },
+        "error_message": { "type": "string", "__example__": "" },
+        "language": { "type": "string", "__example__": "en" }
+      },
+      "layout": {
+        "type": "SingleColumnLayout",
+        "children": [
+          {
+            "type": "Form",
+            "name": "farmer_pincode_form",
+            "children": [
+              {
+                "type": "TextInput",
+                "name": "farmer_name",
+                "label": "Farmer Name",
+                "input-type": "text",
+                "required": true,
+                "max-chars": 80,
+                "init-value": "${data.farmer_name}"
+              },
+              {
+                "type": "TextInput",
+                "name": "mobile",
+                "label": "Mobile Number",
+                "input-type": "number",
+                "required": true,
+                "pattern": "^[6-9][0-9]{9}$",
+                "helper-text": "Enter a valid 10-digit mobile number",
+                "init-value": "${data.mobile}"
+              },
+              {
+                "type": "TextInput",
+                "name": "pincode",
+                "label": "Pincode",
+                "input-type": "number",
+                "required": true,
+                "pattern": "^[0-9]{6}$",
+                "helper-text": "Enter a valid 6-digit pincode",
+                "init-value": "${data.pincode}"
+              },
+              {
+                "type": "TextBody",
+                "text": "${data.error_message}"
+              },
+              {
+                "type": "Footer",
+                "label": "Find location",
+                "on-click-action": {
+                  "name": "data_exchange",
+                  "payload": {
+                    "farmer_name": "${form.farmer_name}",
+                    "mobile": "${form.mobile}",
+                    "pincode": "${form.pincode}",
+                    "language": "${data.language}"
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "FARMER_DETAILS",
+      "title": "Farmer Location",
       "terminal": true,
+      "data": {
+        "farmer_name": { "type": "string", "__example__": "Ramesh Kumar" },
+        "mobile": { "type": "string", "__example__": "9876543210" },
+        "pincode": { "type": "string", "__example__": "500001" },
+        "district": { "type": "string", "__example__": "Hyderabad" },
+        "village": { "type": "string", "__example__": "Hyderabad" },
+        "mandal": { "type": "string", "__example__": "Hyderabad" }
+      },
       "layout": {
         "type": "SingleColumnLayout",
         "children": [
@@ -18,7 +99,8 @@
                 "label": "Farmer Name",
                 "input-type": "text",
                 "required": true,
-                "max-chars": 80
+                "max-chars": 80,
+                "init-value": "${data.farmer_name}"
               },
               {
                 "type": "TextInput",
@@ -27,7 +109,7 @@
                 "input-type": "number",
                 "required": true,
                 "pattern": "^[6-9][0-9]{9}$",
-                "helper-text": "Enter a valid 10-digit mobile number"
+                "init-value": "${data.mobile}"
               },
               {
                 "type": "TextInput",
@@ -36,37 +118,37 @@
                 "input-type": "number",
                 "required": true,
                 "pattern": "^[0-9]{6}$",
-                "helper-text": "Enter a valid 6-digit pincode"
+                "init-value": "${data.pincode}"
               },
               {
                 "type": "TextInput",
                 "name": "district",
                 "label": "District",
                 "input-type": "text",
-                "required": false,
+                "required": true,
                 "max-chars": 100,
                 "readonly": true,
-                "helper-text": "Auto-populated from pincode"
+                "init-value": "${data.district}"
               },
               {
                 "type": "TextInput",
                 "name": "village",
-                "label": "Village",
+                "label": "Village (Talukka)",
                 "input-type": "text",
-                "required": false,
+                "required": true,
                 "max-chars": 100,
                 "readonly": true,
-                "helper-text": "Auto-populated from pincode"
+                "init-value": "${data.village}"
               },
               {
                 "type": "TextInput",
                 "name": "mandal",
                 "label": "Mandal",
                 "input-type": "text",
-                "required": false,
+                "required": true,
                 "max-chars": 100,
                 "readonly": true,
-                "helper-text": "Auto-populated from pincode"
+                "init-value": "${data.mandal}"
               },
               {
                 "type": "LocationPicker",
