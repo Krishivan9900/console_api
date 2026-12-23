@@ -11,8 +11,90 @@ const utils_1 = require("../../../../utils.js");
 const trigger_logic_1 = require("../trigger.logic");
 const farmerRegistration_1 = require("./farmerRegistration");
 const { parseFarmerRegistrationRequirementSubmission } = require("./farmerRegistrationRequirement");
+const axios = require('axios');
+const DEFAULT_FARMER_API_BASE_URL = 'https://l07yapr0ub.execute-api.ap-south-1.amazonaws.com/prod/farmer-function';
+const standaloneOrderFailure = 'We could not save the farmer order. Please try again later.';
+const standaloneFarmerOrderNode = (language) => ({
+    id: `standalone-farmer-order-${language}`,
+    data: {
+        key: '@whatsapp/send-business-flow',
+        title: `Farmer Order Form (${language})`,
+        attributes: { language, isOrderForm: true },
+    },
+});
+async function submitStandaloneFarmerOrder({ session, message, submission }) {
+    const phone = message.from;
+    const internalApiKey = process.env.KRISHIVAN_INTERNAL_API_KEY?.trim();
+    const finish = async (text, lastMessage) => {
+        await chatSession_model_1.default.update(session.id, {
+            variables: {
+                ...(session.variables || {}),
+                standalone_farmer_order_active: false,
+                farmer_registration_flow_token: null,
+                whatsapp_message_id: message.id,
+            },
+            last_message: lastMessage,
+        });
+        return { type: 'text', text };
+    };
+    if (!phone || phone !== (session.variables?.phone_number || session.phone_number) || !internalApiKey) {
+        console.error('Standalone Farmer Order is missing a verified sender or internal API key.');
+        return finish(standaloneOrderFailure, 'Farmer order submission failed');
+    }
+
+    const baseUrl = (process.env.FARMER_SERVICE_BASE_URL || DEFAULT_FARMER_API_BASE_URL).replace(/\/+$/, '');
+    let response;
+    try {
+        response = await axios({
+            method: 'POST',
+            url: `${baseUrl}/api/vle/farmers/orders`,
+            headers: {
+                'Content-Type': 'application/json',
+                'X-Internal-Api-Key': internalApiKey,
+                'X-WhatsApp-Sender': phone,
+                'Idempotency-Key': `${message.id}:order`,
+            },
+            data: {
+                mobile: submission.data.farmer_mobile,
+                product: submission.data.product,
+            },
+            timeout: 30000,
+            validateStatus: () => true,
+        });
+    } catch (error) {
+        console.error('Standalone Farmer Order request failed:', error?.code || error?.name || 'Unknown error');
+        return finish(standaloneOrderFailure, 'Farmer order submission failed');
+    }
+
+    const orderId = response.data?.data?.order_id;
+    if (response.status < 200 || response.status >= 300 ||
+        response.data?.success !== true || orderId === undefined || orderId === null || orderId === '') {
+        console.error('Standalone Farmer Order was rejected by the Farmer Service:', response.status);
+        return finish(standaloneOrderFailure, 'Farmer order submission failed');
+    }
+    return finish(`Order saved successfully. Order ID: ${orderId}`, 'Farmer order submitted');
+}
 const menuFlow = async ({ bot, session, incomingId, incomingText, message }) => {
     console.log("Menu Incoming ID", incomingId, incomingText);
+    if (session.variables?.standalone_farmer_order_active === true &&
+        message?.interactive?.nfm_reply) {
+        const language = session.variables.standalone_farmer_order_language || 'en';
+        const currentNode = standaloneFarmerOrderNode(language);
+        const submission = farmerRegistration_1.parseFarmerOrderSubmission(
+            message,
+            session.variables?.farmer_registration_flow_token,
+        );
+        if (submission.error || !message.id) {
+            const form = await (0, executeNode_1.executeNode)({ bot, session, currentNode });
+            return {
+                messages: [{
+                    type: 'text',
+                    text: submission.error || 'The order submission could not be verified. Please open a new order form.',
+                }, form],
+            };
+        }
+        return submitStandaloneFarmerOrder({ session, message, submission });
+    }
     // =========================================
     // START FLOW
     // =========================================
@@ -96,31 +178,22 @@ const menuFlow = async ({ bot, session, incomingId, incomingText, message }) => 
             const orderReply = /^vle-services\/(en|hi|te|kn)\/order$/.exec(incomingId);
             if (orderReply) {
                 const language = orderReply[1];
-                const orderNode = bot.nodes.find(node =>
-                    node.data?.key === '@whatsapp/send-business-flow' &&
-                    node.data.attributes?.isOrderForm === true &&
-                    node.data.attributes?.language === language);
-                if (!orderNode) {
-                    return {
-                        type: 'text',
-                        text: 'Farmer Order form is not configured in this chatbot. Please contact support.',
-                    };
-                }
                 const updatedVariables = {
                     ...(session.variables || {}),
                     vle_action: 'Farmer Order',
                     service_language: language,
+                    standalone_farmer_order_active: true,
+                    standalone_farmer_order_language: language,
                     ...(message?.id ? { whatsapp_message_id: message.id } : {}),
                 };
                 await chatSession_model_1.default.update(session.id, {
-                    current_node_id: orderNode.id,
                     variables: updatedVariables,
                     last_message: incomingText,
                 });
                 return (0, executeNode_1.executeNode)({
                     bot,
-                    session: { ...session, current_node_id: orderNode.id, variables: updatedVariables },
-                    currentNode: orderNode,
+                    session: { ...session, variables: updatedVariables },
+                    currentNode: standaloneFarmerOrderNode(language),
                 });
             }
         }

@@ -97,9 +97,10 @@ function runtime({
       return role ? { user_id: 'owner', role } : null;
     } },
   });
+  let axiosRequest;
   const { executeNode } = loadModule('src/app/services/chatbot/engine/executeNode.js', {
     '../uploadMenu': uploadMenu,
-    axios: async request => {
+    axios: axiosRequest = async request => {
       requests.push(request);
       const custom = override?.(request);
       if (custom instanceof Error) throw custom;
@@ -151,6 +152,7 @@ function runtime({
     '@surefy/console/app/models/chatSession.model': model,
     '@surefy/console/services/chatbot/engine/executeNode': { executeNode },
     '../uploadMenu': uploadMenu,
+    axios: axiosRequest,
     '@surefy/console/utils': { downloadImage: async id => { downloads.push(id); return { firebaseUrl: 'https://example.test/upload.jpg' }; } },
     '../trigger.logic': require('../src/app/services/chatbot/trigger.logic'),
     '../i18n': require('../src/app/services/chatbot/i18n'),
@@ -337,12 +339,16 @@ test('verified VLE account gets farmer actions when dashboard lookup has no matc
   assert.equal(menu.interactive.action.buttons[1].reply.id, 'vle-services/en/order');
 });
 
-test('VLE Farmer Order opens its form when the saved menu is missing the order edge', async () => {
+test('VLE Farmer Order opens and saves without saved order nodes or menu edges', async () => {
   const saved = JSON.parse(JSON.stringify(flow));
   saved.edges = saved.edges.filter(edge => {
     const data = typeof edge.data === 'string' ? JSON.parse(edge.data) : edge.data || {};
     return ![data.button_id, data.sourceHandle, edge.sourceHandle].includes('vle-services/en/order');
   });
+  saved.nodes = saved.nodes.filter(node =>
+    !(node.data?.key === '@whatsapp/send-business-flow' &&
+      node.data.attributes?.isOrderForm === true &&
+      node.data.attributes?.language === 'en'));
   const rt = runtime({ bot: saved, dashboardRole: 'vle' });
   await rt.start();
   await rt.click('en');
@@ -350,15 +356,23 @@ test('VLE Farmer Order opens its form when the saved menu is missing the order e
     type: 'interactive',
     interactive: { button_reply: { id: 'vle-services/en/order', title: 'Farmer Order' } },
   });
-  assert.equal(rt.current().data.attributes.isOrderForm, true);
-  assert.equal(
-    messages(response).find(message => message?.interactive?.type === 'flow')
-      .interactive.action.parameters.flow_id,
-    'test-farmer-order-flow',
-  );
+  const formMessage = messages(response).find(message => message?.interactive?.type === 'flow');
+  assert.equal(formMessage.interactive.action.parameters.flow_id, 'test-farmer-order-flow');
+  assert.equal(rt.session.variables.standalone_farmer_order_active, true);
+  const savedResponse = await rt.submitFlow({ mobile: '9876543210', product: 'Paddy Seeds' });
+  const orderRequest = rt.requests.find(request =>
+    request.url.endsWith('/api/vle/farmers/orders') && request.method === 'POST');
+  assert.deepEqual(JSON.parse(JSON.stringify(orderRequest.data)), {
+    mobile: '9876543210',
+    product: 'Paddy Seeds',
+  });
+  assert.equal(orderRequest.headers['X-WhatsApp-Sender'], '919372597458');
+  assert.match(orderRequest.headers['Idempotency-Key'], /^wamid\.test\.\d+:order$/);
+  assert(messages(savedResponse).some(message => message?.text?.includes('Order saved successfully')));
+  assert.equal(rt.session.variables.standalone_farmer_order_active, false);
   assert.equal(rt.restarts(), 0);
   assert.equal(rt.session.active, true);
-  assert.equal(rt.current().data.title, 'Farmer Order Form (en)');
+  assert.equal(rt.current().data.title, 'Services (en)');
 });
 
 test('all nine roles register once in each language; FPO completes Excel onboarding before services', async () => {
