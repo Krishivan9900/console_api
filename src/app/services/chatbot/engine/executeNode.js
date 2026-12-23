@@ -15,6 +15,7 @@ const contact_model_1 = __importDefault(require("../../../models/contact.model.j
 const contactTagRelation_model_1 = __importDefault(require("../../../models/contactTagRelation.model.js"));
 const condition_logic_1 = require("./condition.logic");
 const DEFAULT_FARMER_API_BASE_URL = 'https://l07yapr0ub.execute-api.ap-south-1.amazonaws.com/prod/farmer-function';
+const DEFAULT_FARMER_ORDER_FLOW_ID = '1715690416659313';
 const endSession = async (sessionId) => {
     await chatSession_model_1.default.update(sessionId, {
         active: false,
@@ -43,7 +44,9 @@ const executeNode = async ({ bot, session, currentNode }) => {
             : withRequirement
                 ? 'WHATSAPP_VLE_FARMER_REGISTRATION_REQUIREMENT_FLOW_ID'
                 : 'WHATSAPP_VLE_FARMER_REGISTRATION_FLOW_ID';
-        const flowId = process.env[`${configKey}_${language.toUpperCase()}`]?.trim() || process.env[configKey]?.trim();
+        const flowId = process.env[`${configKey}_${language.toUpperCase()}`]?.trim() ||
+            process.env[configKey]?.trim() ||
+            (isOrderForm ? DEFAULT_FARMER_ORDER_FLOW_ID : undefined);
         if (!flowId) {
             console.error(`WhatsApp VLE ${isOrderForm ? 'order' : 'registration'} Flow ID is not configured for language:`, language);
             return {

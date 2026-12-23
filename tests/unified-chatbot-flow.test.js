@@ -30,7 +30,14 @@ function loadModule(file, mocks, environment = {}) {
   return exports;
 }
 
-function runtime({ registered = true, override, bot = flow, dashboardRole, farmerServiceBaseUrl } = {}) {
+function runtime({
+  registered = true,
+  override,
+  bot = flow,
+  dashboardRole,
+  farmerServiceBaseUrl,
+  environment = {},
+} = {}) {
   bot = { id: 'bot', user_id: 'owner', flow_type: 'menu', ...bot };
   const requests = [];
   const catalogLookups = [];
@@ -138,7 +145,7 @@ function runtime({ registered = true, override, bot = flow, dashboardRole, farme
     '../i18n': require('../src/app/services/chatbot/i18n'),
     './productSearch': { executeProductMessageNode },
     'node:crypto': { randomUUID: () => `test-flow-token-${++flowTokenCount}` },
-  }, { FARMER_SERVICE_BASE_URL: farmerServiceBaseUrl });
+  }, { FARMER_SERVICE_BASE_URL: farmerServiceBaseUrl, ...environment });
   const { menuFlow } = loadModule('src/app/services/chatbot/flows/menu.flow.js', {
     '@surefy/console/app/models/chatSession.model': model,
     '@surefy/console/services/chatbot/engine/executeNode': { executeNode },
@@ -619,6 +626,25 @@ test('a VLE Farmer Order button opens the dedicated order Flow screen', async ()
   assert.equal(rt.session.variables.vle_action, 'Farmer Order');
   const flowMessage = messages(opened).find(message => message?.interactive?.type === 'flow');
   assert.equal(flowMessage.interactive.action.parameters.flow_id, 'test-farmer-order-flow');
+  assert.deepEqual(
+    JSON.parse(JSON.stringify(flowMessage.interactive.action.parameters.flow_action_payload)),
+    { screen: 'FARMER_ORDER' },
+  );
+});
+
+test('a VLE Farmer Order button uses the published Flow ID when no environment ID is set', async () => {
+  const rt = runtime({
+    dashboardRole: 'vle',
+    environment: { WHATSAPP_VLE_FARMER_ORDER_FLOW_ID: '' },
+  });
+  await rt.start();
+  await rt.click('en');
+  const opened = await rt.receive({
+    type: 'interactive',
+    interactive: { button_reply: { id: 'vle-services/en/order', title: 'Farmer Order' } },
+  });
+  const flowMessage = messages(opened).find(message => message?.interactive?.type === 'flow');
+  assert.equal(flowMessage.interactive.action.parameters.flow_id, '1715690416659313');
   assert.deepEqual(
     JSON.parse(JSON.stringify(flowMessage.interactive.action.parameters.flow_action_payload)),
     { screen: 'FARMER_ORDER' },
