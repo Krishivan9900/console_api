@@ -39,7 +39,7 @@ async function getUploadRole(phone) {
 
 // Keep the published reply IDs so older WhatsApp messages still work.
 // Only change the response built for this sender, never the shared bot nodes.
-async function uploadMenu(response, phone) {
+async function uploadMenu(response, phone, verifiedRole = null) {
     const buttons = response.interactive?.action?.buttons;
     if (!buttons?.some(b => importButton.test(b.reply?.id))) return { response, role: null };
     let owner;
@@ -49,25 +49,26 @@ async function uploadMenu(response, phone) {
         // A dashboard outage must not prevent ordering or using AI services.
         console.error('Unable to look up dashboard role for the WhatsApp services menu');
     }
-    if (owner?.role === 'vle') {
+    const role = owner?.role || (verifiedRole === 'vle' ? 'vle' : null);
+    if (role === 'vle') {
         const language = buttons.map(button => importButton.exec(button.reply?.id)?.[1]).find(Boolean);
         if (language && vleActions[language]) {
             response.interactive.action.buttons = vleActions[language].map(([action, title]) => ({
                 type: 'reply',
                 reply: { id: `vle-services/${language}/${action}`, title },
             }));
-            return { response, role: owner.role };
+            return { response, role };
         }
     }
     response.interactive.action.buttons = buttons.filter(button => {
         const match = importButton.exec(button.reply?.id);
         if (!match) return true;
-        const title = titles[owner?.role]?.[match[1]];
+        const title = titles[role]?.[match[1]];
         if (!title) return false;
         button.reply.title = title;
         return true;
     });
-    return { response, role: owner?.role || null };
+    return { response, role };
 }
 
 // A tap can come from an older menu. Do not trust its label, a previous

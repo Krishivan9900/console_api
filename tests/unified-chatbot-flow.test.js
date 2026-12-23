@@ -35,6 +35,7 @@ function runtime({
   override,
   bot = flow,
   dashboardRole,
+  registeredRole = 'farmer',
   farmerServiceBaseUrl,
   environment = {},
 } = {}) {
@@ -61,7 +62,7 @@ function runtime({
     deactivateOtherBots: async () => {},
     create: async data => { restarts++; return Object.assign(session, data); },
   };
-  const user = { id: 'registered-customer', role: 'farmer', deleted_at: null };
+  const user = { id: 'registered-customer', role: registeredRole, deleted_at: null };
   const catalogProducts = [
     { retailer_id: 'retailer-1', name: '160 GSM-18*24', description: 'Yellow Tarpaulin' },
     { retailer_id: 'related-tarp', name: 'Heavy Duty Tarp', description: 'Waterproof tarpaulin' },
@@ -323,6 +324,17 @@ test('VLE language selection shows Add Farmer, Farmer Order and View Farmers dir
       assert.equal(actionRuntime.current().data.key, expectedKey);
     }
   }
+});
+
+test('verified VLE account gets farmer actions when dashboard lookup has no match', async () => {
+  const rt = runtime({ registeredRole: 'vle' });
+  await rt.start();
+  const menu = await rt.click('en');
+  assert.deepEqual(
+    Array.from(menu.interactive.action.buttons, button => button.reply.title),
+    ['Add Farmer', 'Farmer Order', 'View VLE Farmers'],
+  );
+  assert.equal(menu.interactive.action.buttons[1].reply.id, 'vle-services/en/order');
 });
 
 test('an unmatched Farmer Order reply does not restart the active menu from its title', async () => {
