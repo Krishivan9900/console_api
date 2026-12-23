@@ -22,6 +22,15 @@ const standaloneFarmerOrderNode = (language) => ({
         attributes: { language, isOrderForm: true },
     },
 });
+function extractFarmerList(responseData) {
+    const envelopes = [responseData, responseData?.data, responseData?.data?.data];
+    for (const envelope of envelopes) {
+        if (Array.isArray(envelope)) return envelope;
+        if (Array.isArray(envelope?.farmers)) return envelope.farmers;
+        if (Array.isArray(envelope?.items)) return envelope.items;
+    }
+    return null;
+}
 async function submitStandaloneFarmerOrder({ session, message, submission, returnNodeId }) {
     const phone = message.from;
     const internalApiKey = process.env.KRISHIVAN_INTERNAL_API_KEY?.trim();
@@ -70,28 +79,47 @@ async function submitStandaloneFarmerOrder({ session, message, submission, retur
             return finish(standaloneOrderFailure, 'Farmer order submission failed');
         }
 
-        const farmers = lookupResponse.data?.data?.farmers;
+        const lookupData = lookupResponse.data;
+        const farmers = extractFarmerList(lookupData);
+        const lookupExplicitlyFailed = lookupData?.success === false ||
+            lookupData?.data?.success === false || lookupData?.data?.data?.success === false;
         if (lookupResponse.status < 200 || lookupResponse.status >= 300 ||
-            lookupResponse.data?.success !== true || !Array.isArray(farmers)) {
-            console.error('Standalone Farmer Order farmer lookup was rejected by the Farmer Service:', lookupResponse.status);
+            lookupExplicitlyFailed || !farmers) {
+            console.error('Standalone Farmer Order farmer lookup was rejected by the Farmer Service:', {
+                status: lookupResponse.status,
+                success: lookupData?.success,
+                responseKeys: lookupData && typeof lookupData === 'object' ? Object.keys(lookupData) : [],
+            });
             return finish(standaloneOrderFailure, 'Farmer order submission failed');
         }
 
-        const farmer = farmers.find(item =>
-            String(item.mobile || '').replace(/\D/g, '').slice(-10) === farmerMobile);
+        const farmer = farmers.find(item => {
+            const mobile = item?.mobile || item?.mobile_number || item?.phone_number || item?.phone || '';
+            return String(mobile).replace(/\D/g, '').slice(-10) === farmerMobile;
+        });
         if (farmer) {
-            if (!farmer.farmer_id) {
+            const matchedFarmerId = farmer.farmer_id || farmer.farmerId || farmer.id;
+            if (!matchedFarmerId) {
                 console.error('Standalone Farmer Order matched a farmer without a farmer ID.');
                 return finish(standaloneOrderFailure, 'Farmer order submission failed');
             }
-            farmerId = farmer.farmer_id;
+            farmerId = matchedFarmerId;
             break;
         }
 
-        const pageSignature = farmers.map(item => item.farmer_id || item.mobile || '').join('|');
-        const reportedTotalPages = Number(lookupResponse.data?.data?.pagination?.total_pages);
+        const pageSignature = farmers.map(item => item?.farmer_id || item?.farmerId || item?.id ||
+            item?.mobile || item?.mobile_number || item?.phone_number || item?.phone || '').join('|');
+        const pagination = lookupData?.pagination || lookupData?.data?.pagination ||
+            lookupData?.data?.data?.pagination || lookupData?.meta?.pagination ||
+            lookupData?.data?.meta?.pagination;
+        const reportedTotalPages = Number(pagination?.total_pages ?? pagination?.totalPages);
+        const reportedHasNext = pagination?.has_next_page ?? pagination?.hasNextPage ??
+            pagination?.has_more ?? pagination?.hasMore;
         if (Number.isInteger(reportedTotalPages) && reportedTotalPages >= page) {
             totalPages = reportedTotalPages;
+        } else if (reportedHasNext !== undefined) {
+            totalPages = reportedHasNext === true || reportedHasNext === 1 || reportedHasNext === 'true'
+                ? page + 1 : page;
         } else if (farmers.length < pageSize) {
             totalPages = page;
         } else if (pageSignature && pageSignature === previousPageSignature) {
