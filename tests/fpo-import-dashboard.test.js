@@ -85,7 +85,7 @@ function setup(t, role, file) {
 test('dashboard VLE sends one file, confirms from the same chat and imports only new farmers', async t => {
   const rt = setup(t, 'vle', excelFile(5, { roles: ['farmer', 'trader', 'vle', 'farmer', 'farmer'], missingPhoneRows: [3] }));
   assert.deepEqual(await auth.checkExistUser(sender), { role: 'vle', id: 'directory-code', deleted_at: null });
-  await rt.upload('second-business');
+  await assert.rejects(rt.upload('second-business'), { code: 'WHATSAPP_NUMBER_NOT_CONFIGURED' });
   assert.equal(rt.sent.length, 0);
   await rt.upload();
   await rt.upload();
