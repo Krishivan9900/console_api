@@ -274,12 +274,10 @@ function buildUnifiedFlow({
       service: 'Please choose a Krishivan service.',
       leads: 'Farmer upload',
       vleGreeting: 'Namaste! 👋\nHow can I assist you today?',
-      registerFarmer: 'Register Farmer',
-      addFarmerOrder: 'Add Farmer Order',
+      registerFarmer: 'Add Farmer',
+      addFarmerOrder: 'Farmer Order',
       viewFarmers: 'View VLE Farmers',
       krishivanTasks: 'Krishivan Tasks',
-      registerWithRequirement: 'Register + requirement',
-      addRequirement: 'Add Farmer Req.',
       chooseAction: 'Choose an action',
       tasksMenu: 'Krishivan Tasks',
       categorySection: 'Category',
@@ -325,8 +323,6 @@ function buildUnifiedFlow({
       addFarmerOrder: 'किसान ऑर्डर जोड़ें',
       viewFarmers: 'मेरे किसान देखें',
       krishivanTasks: 'कृषिवन कार्य',
-      registerWithRequirement: 'पंजीकरण + आवश्यकता',
-      addRequirement: 'आवश्यकता जोड़ें',
       chooseAction: 'एक सेवा चुनें',
       tasksMenu: 'कृषिवन कार्य',
       categorySection: 'श्रेणी',
@@ -372,8 +368,6 @@ function buildUnifiedFlow({
       addFarmerOrder: 'రైతు ఆర్డర్ జోడించండి',
       viewFarmers: 'నా రైతులను చూడండి',
       krishivanTasks: 'కృషివన కార్యాలు',
-      registerWithRequirement: 'నమోదు + అవసరం',
-      addRequirement: 'రైతు అవసరం',
       chooseAction: 'ఒక సేవను ఎంచుకోండి',
       tasksMenu: 'కృషివన కార్యాలు',
       categorySection: 'వర్గం',
@@ -420,8 +414,6 @@ function buildUnifiedFlow({
     addFarmerOrder: 'ರೈತರ ಆರ್ಡರ್ ಸೇರಿಸಿ',
     viewFarmers: 'ನನ್ನ ರೈತರನ್ನು ನೋಡಿ',
     krishivanTasks: 'ಕೃಷಿವನ ಕಾರ್ಯಗಳು',
-    registerWithRequirement: 'ನೋಂದಣಿ + ಅವಶ್ಯಕತೆ',
-    addRequirement: 'ಅವಶ್ಯಕತೆ ಸೇರಿಸಿ',
     chooseAction: 'ಆಯ್ಕೆಮಾಡಿ',
     tasksMenu: 'ಕೃಷಿವನ ಕಾರ್ಯಗಳು',
     categorySection: 'ವರ್ಗ',
@@ -548,8 +540,7 @@ function buildUnifiedFlow({
       t.farmerMenu,
       [
         ['register', t.registerFarmer],
-        ['register-requirement', t.registerWithRequirement],
-        ['requirement', t.addRequirement],
+        ['order', t.addFarmerOrder],
         ['farmers', t.viewFarmers],
       ],
       'vle_action',
@@ -644,7 +635,6 @@ function buildUnifiedFlow({
     const farmerSaved = text(`vle/${language}/register/success`, 'Farmer registration result', t.farmerSaved);
     const farmerFailed = text(`vle/${language}/register/failure`, 'Farmer registration failed', t.farmerSaveFailed);
     vleMenu.connect('register', farmerRegistrationForm);
-    vleMenu.connect('register-requirement', combinedRegistrationForm);
     vleMenu.connect('order', farmerOrderForm);
     edge(farmerRegistrationForm, pincodeLookup);
     edge(combinedRegistrationForm, pincodeLookup);
@@ -743,7 +733,6 @@ function buildUnifiedFlow({
       'Requirement save failed',
       t.requirementSaveFailed,
     );
-    vleMenu.connect('requirement', requirementFarmer);
     edge(requirementFarmer, requirementCategory.nodeId);
     for (const [value] of categories.slice(0, 9)) requirementCategory.connect(value, requirementProduct.nodeId);
     requirementCategory.connect('more', moreRequirementCategories.nodeId);

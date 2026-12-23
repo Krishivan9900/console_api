@@ -263,9 +263,12 @@ class MessageController {
                                         }));
                                     }
                                     catch (error) {
-                                        console.error(error?.details?.code === 'FPO_IMPORT_FORMAT'
-                                            ? 'FPO spreadsheet rejected by format validation'
-                                            : 'FPO spreadsheet processing failed');
+                                        console.error(
+                                            error?.details?.code === 'FPO_IMPORT_FORMAT'
+                                                ? 'FPO spreadsheet rejected by format validation'
+                                                : 'FPO spreadsheet processing failed',
+                                            error?.code || error?.details?.code || (error instanceof Error ? error.name : 'Unknown error'),
+                                        );
                                         const variables = (await ChatSessionModel.findActiveByPhoneNumberId(message.from, phoneNumberId))?.variables;
                                         await runStage('spreadsheet error notification', () => message_service_1.default.sendChatBotMessage(phoneNumberId, message.from, {
                                             type: 'text',

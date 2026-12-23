@@ -109,9 +109,9 @@ test('FPO registration sends its Excel sample while VLE registration continues t
         : welcomeId === 'c49d7141-f97c-4926-bdb6-5c6c0ecc294f' ? 'hi' : 'te';
       assert.deepEqual(farmerActions.data.attributes.message.interactive.action.sections.flatMap(section => section.rows.map(item => item.title)),
         {
-          en: ['Add Farmer', 'Register + requirement', 'Add Farmer Order', 'View VLE Farmers'],
-          hi: ['किसान पंजीकरण', 'पंजीकरण + आवश्यकता', 'आवश्यकता जोड़ें', 'मेरे किसान देखें'],
-          te: ['రైతు నమోదు', 'నమోదు + అవసరం', 'రైతు అవసరం', 'నా రైతులను చూడండి'],
+          en: ['Add Farmer', 'Farmer Order', 'View VLE Farmers'],
+          hi: ['किसान पंजीकरण', 'किसान ऑर्डर जोड़ें', 'मेरे किसान देखें'],
+          te: ['రైతు నమోదు', 'రైతు ఆర్డర్ జోడించండి', 'నా రైతులను చూడండి'],
         }[language]);
       continue;
     }

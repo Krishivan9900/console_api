@@ -20,7 +20,16 @@ const denied = 'Farmer uploads require an active FPO or VLE dashboard account. P
 const expired = 'This confirmation is no longer valid. Please send the file again.';
 
 async function requestUpload({ file, phoneNumberId, uploadingFpoPhone: phone, messageId, document }) {
-    if (phoneNumberId !== businessNumber || !messageId || !document?.id) return;
+    if (phoneNumberId !== businessNumber) {
+        throw Object.assign(new Error('Spreadsheet upload arrived on an unconfigured WhatsApp number.'), {
+            code: 'WHATSAPP_NUMBER_NOT_CONFIGURED',
+        });
+    }
+    if (!messageId || !document?.id) {
+        throw Object.assign(new Error('Spreadsheet upload is missing its message or document ID.'), {
+            code: 'INVALID_SPREADSHEET_UPLOAD',
+        });
+    }
     const session = await sessions.findActiveByPhoneNumberId(phone, businessNumber);
     const variables = session?.variables;
     const owner = await findDashboardUploader(phone);

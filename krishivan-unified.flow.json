@@ -3888,13 +3888,8 @@
                         "description": ""
                       },
                       {
-                        "id": "vle-services/en/register-requirement",
-                        "title": "Register + requirement",
-                        "description": ""
-                      },
-                      {
-                        "id": "vle-services/en/requirement",
-                        "title": "Add Farmer Order",
+                        "id": "vle-services/en/order",
+                        "title": "Farmer Order",
                         "description": ""
                       },
                       {
@@ -5049,13 +5044,8 @@
                         "description": ""
                       },
                       {
-                        "id": "vle-services/hi/register-requirement",
-                        "title": "पंजीकरण + आवश्यकता",
-                        "description": ""
-                      },
-                      {
-                        "id": "vle-services/hi/requirement",
-                        "title": "आवश्यकता जोड़ें",
+                        "id": "vle-services/hi/order",
+                        "title": "किसान ऑर्डर जोड़ें",
                         "description": ""
                       },
                       {
@@ -6238,13 +6228,8 @@
                         "description": ""
                       },
                       {
-                        "id": "vle-services/te/register-requirement",
-                        "title": "నమోదు + అవసరం",
-                        "description": ""
-                      },
-                      {
-                        "id": "vle-services/te/requirement",
-                        "title": "రైతు అవసరం",
+                        "id": "vle-services/te/order",
+                        "title": "రైతు ఆర్డర్ జోడించండి",
                         "description": ""
                       },
                       {
@@ -7429,13 +7414,8 @@
                         "description": ""
                       },
                       {
-                        "id": "vle-services/kn/register-requirement",
-                        "title": "ನೋಂದಣಿ + ಅವಶ್ಯಕತೆ",
-                        "description": ""
-                      },
-                      {
-                        "id": "vle-services/kn/requirement",
-                        "title": "ಅವಶ್ಯಕತೆ ಸೇರಿಸಿ",
+                        "id": "vle-services/kn/order",
+                        "title": "ರೈತರ ಆರ್ಡರ್ ಸೇರಿಸಿ",
                         "description": ""
                       },
                       {

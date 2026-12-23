@@ -975,7 +975,7 @@ test('previously published upload IDs still route to the current dashboard role'
     } });
     assert.equal(rt.current().data.attributes.variable, 'vle_action');
     assert.deepEqual(prompt.interactive.action.sections.flatMap(section => section.rows.map(row => row.title)),
-      ['Register Farmer', 'Register + requirement', 'Add Farmer Req.', 'View VLE Farmers']);
+      ['Add Farmer', 'Farmer Order', 'View VLE Farmers']);
   }
 });
 
