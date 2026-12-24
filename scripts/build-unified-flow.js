@@ -387,7 +387,6 @@ function buildUnifiedFlow({
     unavailable: 'ಈ ಸೇವೆ ಸದ್ಯಕ್ಕೆ ಲಭ್ಯವಿಲ್ಲ. ದಯವಿಟ್ಟು ಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ ಅಥವಾ ಬೇರೆ ಸೇವೆಯನ್ನು ಆಯ್ಕೆಮಾಡಿ.',
   };
   const serviceMenus = {};
-  const importPrompts = {};
   for (const [language, t] of Object.entries(translations)) {
     const serviceMenu = buttons(
       `services/${language}`,
@@ -411,41 +410,21 @@ function buildUnifiedFlow({
       'vle_action',
     );
 
-    const isVleUploader = condition(
-      `import/${language}/vle-role`,
-      'VLE dashboard account?',
-      [equals('dashboard_role', 'vle'), equals('dashboard_role', 'VLE')],
+    const hasFarmerServicesRole = condition(
+      `import/${language}/farmer-services-role`,
+      'VLE or FPO dashboard account?',
+      [
+        equals('dashboard_role', 'vle'),
+        equals('dashboard_role', 'VLE'),
+        equals('dashboard_role', 'fpo'),
+        equals('dashboard_role', 'FPO'),
+      ],
       'or',
     );
-
-    const importPrompt =
-      language === 'en'
-        ? 'd9dd4067-8559-4f77-9988-9940228a534a'
-        : question(
-            `import/${language}/upload`,
-            `FPO lead upload (${language})`,
-            'Please Import excel file for onboarding {{lead_import_role}} leads',
-            'excel_file',
-            'document',
-          );
-
-    serviceMenu.connect('import', gate(`import/${language}`, isVleUploader));
-
-    const promptNode = node(importPrompt);
-    promptNode.data.title = `Farmer upload (${language})`;
-    promptNode.data.attributes.message.text.body =
-      language === 'kn'
-        ? '{{lead_import_role}} ಸಂಪರ್ಕಗಳನ್ನು ಸೇರಿಸಲು ದಯವಿಟ್ಟು ಪೂರ್ಣಗೊಳಿಸಿದ Excel ಕಡತವನ್ನು ಅಪ್‌ಲೋಡ್ ಮಾಡಿ.'
-        : 'Please Import excel file for onboarding {{lead_import_role}} leads';
-    if (language === 'kn') promptNode.data.attributes.leadImportTemplate = true;
-    promptNode.data.attributes.resumeOnFpoImport = true;
-    edge(isVleUploader, importPrompt, undefined, false);
-    importPrompts[language] = importPrompt;
-    redirect(importPrompt, serviceMenu.nodeId);
-
-    edge(isVleUploader, vleMenu.nodeId, undefined, true);
-
     const unavailable = text(`unavailable/${language}`, `Service unavailable (${language})`, t.unavailable);
+    serviceMenu.connect('import', gate(`import/${language}`, hasFarmerServicesRole));
+    edge(hasFarmerServicesRole, vleMenu.nodeId, undefined, true);
+    edge(hasFarmerServicesRole, unavailable, undefined, false);
     edge(unavailable, serviceMenu.nodeId);
 
     const farmerRegistrationForm = add(
@@ -594,7 +573,7 @@ function buildUnifiedFlow({
   edge(telugu, serviceMenus.te, undefined, true);
   edge(telugu, serviceMenus.en, undefined, false);
 
-  // FPO receives the upload prompt; VLE continues to the service menu.
+  // FPO and VLE use the same farmer services menu after registration.
   const fpoWelcomeLanguages = {
     '19b0b848-0763-40b8-94f4-5e1360f40434': 'en',
     [kannadaId('19b0b848-0763-40b8-94f4-5e1360f40434')]: 'kn',
@@ -609,33 +588,8 @@ function buildUnifiedFlow({
   };
   for (const n of flow.nodes) {
     if (n.data.attributes?.message?.text?.body === '{{registration_welcome}}') {
-      const fpoLanguage = fpoWelcomeLanguages[n.id];
-      if (fpoLanguage) {
-        // FPO: redirect to import prompt
-        const importPrompt =
-          fpoLanguage === 'en'
-            ? 'd9dd4067-8559-4f77-9988-9940228a534a'
-            : question(
-                `import/${fpoLanguage}/upload`,
-                `FPO lead upload (${fpoLanguage})`,
-                'Please Import excel file for onboarding {{lead_import_role}} leads',
-                'excel_file',
-                'document',
-              );
-        const promptNode = node(importPrompt);
-        promptNode.data.title = `Farmer upload (${fpoLanguage})`;
-        promptNode.data.attributes.message.text.body =
-          fpoLanguage === 'kn'
-            ? '{{lead_import_role}} ಸಂಪರ್ಕಗಳನ್ನು ಸೇರಿಸಲು ದಯವಿಟ್ಟು ಪೂರ್ಣಗೊಳಿಸಿದ Excel ಕಡತವನ್ನು ಅಪ್‌ಲೋಡ್ ಮಾಡಿ.'
-            : 'Please Import excel file for onboarding {{lead_import_role}} leads';
-        if (fpoLanguage === 'kn') promptNode.data.attributes.leadImportTemplate = true;
-        promptNode.data.attributes.resumeOnFpoImport = true;
-        redirect(n.id, importPrompt);
-      } else {
-        // VLE: redirect to service menu
-        const language = regularWelcomeLanguages[n.id];
-        redirect(n.id, serviceMenus[language]);
-      }
+      const language = fpoWelcomeLanguages[n.id] || regularWelcomeLanguages[n.id];
+      if (language) redirect(n.id, serviceMenus[language]);
     }
   }
 

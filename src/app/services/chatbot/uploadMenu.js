@@ -91,8 +91,8 @@ async function uploadMenu(response, phone, verifiedRole = null) {
         // A dashboard outage must not prevent ordering or using AI services.
         console.error('Unable to look up dashboard role for the WhatsApp services menu');
     }
-    const role = owner?.role || (verifiedRole === 'vle' ? 'vle' : null);
-    if (role === 'vle') {
+    const role = owner?.role || (['vle', 'fpo'].includes(verifiedRole) ? verifiedRole : null);
+    if (role === 'vle' || role === 'fpo') {
         const language = buttons.map(button => importButton.exec(button.reply?.id)?.[1]).find(Boolean);
         if (language && vleActions[language]) {
             response.interactive.action.buttons = vleActions[language].map(([action, title]) => ({

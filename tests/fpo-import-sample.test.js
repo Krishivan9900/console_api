@@ -74,65 +74,24 @@ test('all saved sample spreadsheets contain exactly name, phone, role, village, 
   }
 });
 
-test('FPO registration sends its Excel sample while VLE registration continues to its services menu', async () => {
+test('FPO and VLE registration continue to their services menu without an Excel upload node', async () => {
   const flow = require('../krishivan-unified.flow.json');
-  for (const welcomeId of ['19b0b848-0763-40b8-94f4-5e1360f40434',
-    '20804977-a74d-4e8c-bd50-64d3b1064ee2', 'dd6c1d42-01f1-43fd-a630-4a9e3b89ec36',
-    'fee66286-c634-40af-8625-b88d3a7dc5b3', 'c49d7141-f97c-4926-bdb6-5c6c0ecc294f', '8f9e27b2-83d3-42ff-9f05-c84921ec42de']) {
-    let nextId = flow.edges.find(e => e.source === welcomeId).target;
-    if (flow.nodes.find(node => node.id === nextId).data.key === '@condition/condition-action') {
-      nextId = flow.edges.find(edge => edge.source === nextId && edge.data.condition === true).target;
-    }
-    const role = ['19b0b848-0763-40b8-94f4-5e1360f40434',
-      '20804977-a74d-4e8c-bd50-64d3b1064ee2', 'dd6c1d42-01f1-43fd-a630-4a9e3b89ec36'].includes(welcomeId) ? 'fpo' : 'vle';
-    const upload = flow.nodes.find(n => n.id === nextId);
-    if (role === 'vle') {
-      assert.equal(upload.data.key, '@whatsapp/send-button-message');
-      assert.equal(upload.data.attributes.variable, 'service');
-      const importButton = upload.data.attributes.message.interactive.action.buttons
-        .find(button => button.reply.id.endsWith('/import'));
-      assert(importButton, 'VLE services menu must retain its role-checked upload option');
-      const importRoute = flow.edges.find(edge => edge.data?.button_id === importButton.reply.id);
-      const lookup = flow.nodes.find(node => node.id === importRoute.target);
-      assert.equal(lookup.data.key, '@http/http-request');
-      const registrationCheckEdge = flow.edges.find(edge => edge.source === lookup.id);
-      const registrationCheck = flow.nodes.find(node => node.id === registrationCheckEdge.target);
-      assert.equal(registrationCheck.data.key, '@condition/condition-action');
-      const uploadRoleCheckEdge = flow.edges.find(edge => edge.source === registrationCheck.id && edge.data.condition === true);
-      const uploadRoleCheck = flow.nodes.find(node => node.id === uploadRoleCheckEdge.target);
-      assert.equal(uploadRoleCheck.data.key, '@condition/condition-action');
-      const farmerActionsEdge = flow.edges.find(edge => edge.source === uploadRoleCheck.id && edge.data.condition === true);
-      const farmerActions = flow.nodes.find(node => node.id === farmerActionsEdge.target);
-      assert.equal(farmerActions.data.key, '@whatsapp/send-button-message');
-      assert.equal(farmerActions.data.attributes.variable, 'vle_action');
-      const language = welcomeId === 'fee66286-c634-40af-8625-b88d3a7dc5b3' ? 'en'
-        : welcomeId === 'c49d7141-f97c-4926-bdb6-5c6c0ecc294f' ? 'hi' : 'te';
-      assert.deepEqual(farmerActions.data.attributes.message.interactive.action.buttons.map(button => button.reply.title),
-        {
-          en: ['Add Farmer', 'Farmer Order', 'View VLE Farmers'],
-          hi: ['किसान पंजीकरण', 'किसान ऑर्डर जोड़ें', 'मेरे किसान देखें'],
-          te: ['రైతు నమోదు', 'రైతు ఆర్డర్ జోడించండి', 'నా రైతులను చూడండి'],
-        }[language]);
-      continue;
-    }
-    assert.equal(upload.data.key, '@whatsapp/ask-question');
-    assert.equal(upload.data.attributes.variable, 'excel_file');
-    assert.equal(upload.data.attributes.resumeOnFpoImport, true);
-    const { sender, events } = runtime();
-    assert.equal(upload.data.attributes.message.text.body, 'Please Import excel file for onboarding {{lead_import_role}} leads');
-    await sender.sendChatBotMessage('760184003848443', 'recipient', { messages: [
-      { type: 'text', text: 'Your account has been created successfully.' },
-      { type: 'text', text: upload.data.attributes.message.text.body.replace('{{lead_import_role}}', role) },
-    ] });
-    const sent = events.filter(e => e.kind === 'send');
-    assert.deepEqual(sent.map(e => e.payload.type), ['text', 'text', 'document']);
-    assert.match(sent[1].payload.text.body, /^FPO upload/);
-    assert.match(sent[1].payload.text.body, /Confirm upload/);
-    assert.equal(sent[2].payload.document.filename, `${role}_leads_import_sample.xlsx`);
-    const workbook = XLSX.read(events.find(event => event.kind === 'upload').file.buffer, { type: 'buffer' });
-    assert.equal(workbook.SheetNames[0], `${role.toUpperCase()} Leads`);
-    assert(sent.every(e => e.phoneNumberId === '760184003848443'));
+  const welcomes = [
+    ['19b0b848-0763-40b8-94f4-5e1360f40434', 'en'],
+    ['20804977-a74d-4e8c-bd50-64d3b1064ee2', 'hi'],
+    ['dd6c1d42-01f1-43fd-a630-4a9e3b89ec36', 'te'],
+    ['fee66286-c634-40af-8625-b88d3a7dc5b3', 'en'],
+    ['c49d7141-f97c-4926-bdb6-5c6c0ecc294f', 'hi'],
+    ['8f9e27b2-83d3-42ff-9f05-c84921ec42de', 'te'],
+  ];
+  for (const [welcomeId, language] of welcomes) {
+    const edge = flow.edges.find(item => item.source === welcomeId);
+    const next = flow.nodes.find(node => node.id === edge.target);
+    assert.equal(next.data.title, `Services (${language})`);
+    assert.equal(next.data.key, '@whatsapp/send-button-message');
+    assert.equal(next.data.attributes.variable, 'service');
   }
+  assert.equal(flow.nodes.some(node => node.data.attributes?.resumeOnFpoImport), false);
 });
 
 test('VLE prompts attach a VLE workbook with only farmer examples and the shared import columns', async () => {

@@ -35,19 +35,14 @@ flowchart TD
   D --> F[Collect registration details; verify GST only for FPO]
   F -->|Invalid GST| F
   F --> G[Save registration on Render]
-  G -->|FPO saved| U[Welcome and FPO Excel upload prompt]
-  U --> V[Import completed spreadsheet]
-  V -->|Fully imported| H[Services menu]
-  V -->|Failed or partial| U
-  G -->|VLE or other role saved| H
+  G -->|FPO or VLE saved| H[Services menu]
+  G -->|Other role saved| H
   G -->|Failed| I[Show registration error]
   C --> H
-  H -->|VLE| R[Add Farmer / Farmer Order / View VLE Farmers]
-  H -->|FPO| Q[Role-checked Excel upload]
+  H -->|FPO or VLE| R[Add Farmer / Farmer Order / View VLE Farmers]
   H -->|Other roles| J[Order / Booking or AI services]
   J --> M[Recheck registration and open selected service]
   M --> H
-  Q --> V
   R --> S[Add Farmer]
   R --> Y[Farmer Order]
   R --> Z[View VLE Farmers]
@@ -69,11 +64,11 @@ An arbitrary first message containing a phone number is not treated as an FPO
 referral; the existing keyword-based referral messages retain that behavior.
 This change requires the updated API, with no flow reimport or database migration.
 
-English, Hindi, Telugu and Kannada registration offer nine roles, including **VLE**. FPO verifies GST. VLE asks for name, optional email, location and optional photo, with no GST question or verification. Its account uses the entered name and location along with the WhatsApp sender's phone number. FPO receives a welcome followed by **"Please Import excel file for onboarding fpo leads"** and `fpo_leads_import_sample.xlsx`. A successful VLE registration goes to the services menu so the VLE can open farmer services. Other roles continue directly from their welcome to services. Existing users choose a service language. GST validation still uses the supplied AWS GST verification endpoint; registration, local user lookup, and catalog search use `https://nlnc7g62lm2rvsk7gm3gtjxug40yvclm.lambda-url.ap-south-1.on.aws`.
+English, Hindi, Telugu and Kannada registration offer nine roles, including **FPO** and **VLE**. FPO verifies GST. VLE asks for name, optional email, location and optional photo, with no GST question or verification. A successful FPO or VLE registration goes to the farmer services menu; neither role is prompted to upload an Excel file. Other roles continue directly from their welcome to services. Existing users choose a service language. GST validation still uses the supplied AWS GST verification endpoint; registration, local user lookup, and catalog search use `https://nlnc7g62lm2rvsk7gm3gtjxug40yvclm.lambda-url.ap-south-1.on.aws`.
 
-After language selection, the services menu checks the sender's active dashboard role and falls back to the role from the successful server-side account lookup when the dashboard lookup has no match. VLEs see **Add Farmer**, **Farmer Order**, and **View VLE Farmers** immediately; they no longer need to choose a separate Farmer upload option. Add Farmer opens [`farmer-registration.flow.json`](../meta-flows/farmer-registration.flow.json), Farmer Order opens [`farmer-order.flow.json`](../meta-flows/farmer-order.flow.json), and View VLE Farmers lists farmers added by that VLE. The actions are localized and use WhatsApp's three-reply-button limit. FPOs retain their role-checked multi-role Excel import. Other roles keep their existing services.
+After language selection, the services menu checks the sender's active dashboard role and falls back to the role from the successful server-side account lookup when the dashboard lookup has no match. FPO and VLE users receive the same three localized buttons: **Add Farmer**, **Farmer Order**, and **View VLE Farmers**. Add Farmer opens [`farmer-registration.flow.json`](../meta-flows/farmer-registration.flow.json), Farmer Order opens [`farmer-order.flow.json`](../meta-flows/farmer-order.flow.json), and View VLE Farmers lists farmers associated with the sender. These are direct WhatsApp reply buttons; neither role receives the Excel upload option.
 
-The backend sends the VLE reply IDs (`vle-services/{language}/register`, `/order`, and `/farmers`). Farmer Order has a standalone runtime fallback: it opens the published Flow and saves the submitted mobile/product directly even when the active graph lacks the order node or its menu edge. Add Farmer and View VLE Farmers still require their matching saved graph edges; update the active graph if either edge is missing.
+The backend sends the shared FPO/VLE reply IDs (`vle-services/{language}/register`, `/order`, and `/farmers`). Farmer Order has a standalone runtime fallback: it opens the published Flow and saves the submitted mobile/product directly even when the active graph lacks the order node or its menu edge. Add Farmer and View VLE Farmers still require their matching saved graph edges.
 
 VLE actions use the Farmer Service endpoints `POST /api/vle/farmers`, `GET /api/vle/farmers`, and the order save endpoint `POST /api/vle/farmers/:farmerId/requirements`. Flow submissions are checked against a per-form token and validated server-side before registration. The Add Farmer form asks only for farmer name, mobile number, and pincode. The farmer list requests page 1 with 10 farmers and supports pagination. There is no separate requirement-entry form or registration-with-requirement flow. Farmer Order continues to save the selected product for the farmer. These requests use the existing `KRISHIVAN_INTERNAL_API_KEY` from the backend environment and message-ID-based idempotency keys for writes. The key is never stored in the flow JSON or sent in client-visible messages.
 

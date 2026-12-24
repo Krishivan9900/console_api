@@ -237,8 +237,13 @@ function runtime({
 }
 
 const importPrompt = (language, role) => language === 'kn' ? `${role} ಸಂಪರ್ಕಗಳನ್ನು ಸೇರಿಸಲು ದಯವಿಟ್ಟು ಪೂರ್ಣಗೊಳಿಸಿದ Excel ಕಡತವನ್ನು ಅಪ್‌ಲೋಡ್ ಮಾಡಿ.` : `Please Import excel file for onboarding ${role} leads`;
-
 const messages = response => response?.messages ? response.messages.flatMap(messages) : [response];
+const farmerActions = {
+  en: ['Add Farmer', 'Farmer Order', 'View VLE Farmers'],
+  hi: ['किसान पंजीकरण', 'किसान ऑर्डर जोड़ें', 'मेरे किसान देखें'],
+  te: ['రైతు నమోదు', 'రైతు ఆర్డర్', 'నా రైతులను చూడండి'],
+  kn: ['ರೈತರ ನೋಂದಣಿ', 'ರೈತರ ಆರ್ಡರ್ ಸೇರಿಸಿ', 'ನನ್ನ ರೈತರನ್ನು ನೋಡಿ'],
+};
 
 test('actual incoming Farmer upload button messages advance without greeting or language restart', async () => {
   for (const language of ['en', 'hi', 'te', 'kn']) {
@@ -285,48 +290,50 @@ test('registered users skip registration and reach every language service menu',
   }
 });
 
-test('VLE language selection shows Add Farmer, Farmer Order and View Farmers directly', async () => {
+test('FPO and VLE language selection shows the same three farmer actions', async () => {
   const expected = {
     en: ['Add Farmer', 'Farmer Order', 'View VLE Farmers'],
     hi: ['किसान पंजीकरण', 'किसान ऑर्डर जोड़ें', 'मेरे किसान देखें'],
     te: ['రైతు నమోదు', 'రైతు ఆర్డర్', 'నా రైతులను చూడండి'],
     kn: ['ರೈತರ ನೋಂದಣಿ', 'ರೈತರ ಆರ್ಡರ್ ಸೇರಿಸಿ', 'ನನ್ನ ರೈತರನ್ನು ನೋಡಿ'],
   };
-  for (const language of ['en', 'hi', 'te', 'kn']) {
-    const vleMenu = flow.nodes.find(node => node.data?.title === `VLE farmer services (${language})`);
-    assert.equal(vleMenu.data.key, '@whatsapp/send-button-message');
-    assert.equal(vleMenu.data.attributes.message.interactive.type, 'button');
-    assert.deepEqual(
-      Array.from(vleMenu.data.attributes.message.interactive.action.buttons, button => button.reply.id),
-      [`vle-services/${language}/register`, `vle-services/${language}/order`, `vle-services/${language}/farmers`],
-    );
-    const rt = runtime({ dashboardRole: 'vle' });
-    await rt.start();
-    const menu = await rt.click(language);
-    assert.deepEqual(Array.from(menu.interactive.action.buttons, button => button.reply.title), expected[language]);
-    assert(menu.interactive.action.buttons.every(button => button.reply.title.length <= 20));
-    assert.equal(rt.current().data.attributes.variable, 'service');
-    for (const [action, expectedKey] of [
-      ['add-farmer', '@whatsapp/send-business-flow'],
-      ['order', '@whatsapp/send-business-flow'],
-      ['farmers', '@whatsapp/send-button-message'],
-    ]) {
-      const actionRuntime = runtime({ dashboardRole: 'vle' });
-      await actionRuntime.start();
-      await actionRuntime.click(language);
-      const actionIndex = ['add-farmer', 'order', 'farmers'].indexOf(action);
-      const replyId = `vle-services/${language}/${action === 'add-farmer' ? 'register' : action}`;
-      await actionRuntime.receive({
-        type: 'interactive',
-        interactive: {
-          button_reply: {
-            id: replyId,
-            title: expected[language][actionIndex],
+  for (const role of ['vle', 'fpo']) {
+    for (const language of ['en', 'hi', 'te', 'kn']) {
+      const vleMenu = flow.nodes.find(node => node.data?.title === `VLE farmer services (${language})`);
+      assert.equal(vleMenu.data.key, '@whatsapp/send-button-message');
+      assert.equal(vleMenu.data.attributes.message.interactive.type, 'button');
+      assert.deepEqual(
+        Array.from(vleMenu.data.attributes.message.interactive.action.buttons, button => button.reply.id),
+        [`vle-services/${language}/register`, `vle-services/${language}/order`, `vle-services/${language}/farmers`],
+      );
+      const rt = runtime({ dashboardRole: role });
+      await rt.start();
+      const menu = await rt.click(language);
+      assert.deepEqual(Array.from(menu.interactive.action.buttons, button => button.reply.title), expected[language]);
+      assert(menu.interactive.action.buttons.every(button => button.reply.title.length <= 20));
+      assert.equal(rt.current().data.attributes.variable, 'service');
+      for (const [action, expectedKey] of [
+        ['register', '@whatsapp/send-business-flow'],
+        ['order', '@whatsapp/send-business-flow'],
+        ['farmers', '@whatsapp/send-button-message'],
+      ]) {
+        const actionRuntime = runtime({ dashboardRole: role });
+        await actionRuntime.start();
+        await actionRuntime.click(language);
+        const actionIndex = ['register', 'order', 'farmers'].indexOf(action);
+        const replyId = `vle-services/${language}/${action}`;
+        await actionRuntime.receive({
+          type: 'interactive',
+          interactive: {
+            button_reply: {
+              id: replyId,
+              title: expected[language][actionIndex],
+            },
           },
-        },
-      });
-      assert.equal(actionRuntime.session.variables.vle_action, expected[language][actionIndex]);
-      assert.equal(actionRuntime.current().data.key, expectedKey);
+        });
+        assert.equal(actionRuntime.session.variables.vle_action, expected[language][actionIndex]);
+        assert.equal(actionRuntime.current().data.key, expectedKey);
+      }
     }
   }
 });
@@ -357,7 +364,7 @@ test('legacy VLE action lists are replaced before being sent to WhatsApp', async
   assert.equal(menu.interactive.type, 'button');
   assert.deepEqual(
     Array.from(menu.interactive.action.buttons, button => button.reply.title),
-    ['Add Farmer', 'Farmer Order', 'View VLE Farmers'],
+    farmerActions.en,
   );
   assert.deepEqual(
     Array.from(menu.interactive.action.buttons, button => button.reply.id),
@@ -385,21 +392,23 @@ test('retired requirement reply IDs return the VLE menu instead of opening a for
     assert.equal(response.interactive.type, 'button');
     assert.deepEqual(
       Array.from(response.interactive.action.buttons, button => button.reply.title),
-      ['Add Farmer', 'Farmer Order', 'View VLE Farmers'],
+      farmerActions.en,
     );
     assert.notEqual(rt.current().data.key, '@whatsapp/send-business-flow');
   }
 });
 
-test('verified VLE account gets farmer actions when dashboard lookup has no match', async () => {
-  const rt = runtime({ registeredRole: 'vle' });
-  await rt.start();
-  const menu = await rt.click('en');
-  assert.deepEqual(
-    Array.from(menu.interactive.action.buttons, button => button.reply.title),
-    ['Add Farmer', 'Farmer Order', 'View VLE Farmers'],
-  );
-  assert.equal(menu.interactive.action.buttons[1].reply.id, 'vle-services/en/order');
+test('verified FPO and VLE accounts get farmer actions when dashboard lookup has no match', async () => {
+  for (const role of ['vle', 'fpo']) {
+    const rt = runtime({ registeredRole: role });
+    await rt.start();
+    const menu = await rt.click('en');
+    assert.deepEqual(
+      Array.from(menu.interactive.action.buttons, button => button.reply.title),
+      ['Add Farmer', 'Farmer Order', 'View VLE Farmers'],
+    );
+    assert.equal(menu.interactive.action.buttons[1].reply.id, 'vle-services/en/order');
+  }
 });
 
 test('VLE Farmer Order opens and saves without saved order nodes or menu edges', async () => {
@@ -456,12 +465,13 @@ test('VLE Farmer Order opens and saves without saved order nodes or menu edges',
   assert.equal(rt.current().data.title, 'Services (en)');
 });
 
-test('all nine roles register once in each language; FPO completes Excel onboarding before services', async () => {
+test('all nine roles register once in each language; FPO and VLE continue to farmer services', async () => {
   for (const [languageIndex, language] of [[0, 'hi'], [1, 'en'], [2, 'te'], [3, 'kn']]) {
     for (let roleIndex = 0; roleIndex < 9; roleIndex++) {
       const gstRole = roleIndex === 4;
-      const onboardingRole = roleIndex === 4;
-      const rt = runtime({ registered: false, dashboardRole: roleIndex === 5 ? 'vle' : undefined });
+      const farmerServicesRole = roleIndex === 4 || roleIndex === 5;
+      const dashboardRole = roleIndex === 4 ? 'fpo' : roleIndex === 5 ? 'vle' : undefined;
+      const rt = runtime({ registered: false, dashboardRole });
       await rt.start();
       assert.equal(rt.current().id, '3f7e0e2e-1ff7-4f43-8508-54747fbecb5d');
       await rt.click(languageIndex);
@@ -480,22 +490,19 @@ test('all nine roles register once in each language; FPO completes Excel onboard
         else if (variable === 'location') response = await rt.location();
         else response = await rt.answer({ name: 'Test Customer', email: 'customer@example.test', gstin: '36AAICK0914G1ZQ' }[variable] || 'test');
       }
-      if (onboardingRole) {
-        assert.equal(rt.current().data.attributes.variable, 'excel_file');
-        assert.equal(messages(response).at(-1).text, importPrompt(language, gstRole ? 'fpo' : 'vle'));
-        if (language === 'kn') assert.equal(messages(response).at(-1).leadImportTemplateRole, gstRole ? 'fpo' : 'vle');
-        assert(!messages(response).some(m => m?.type === 'interactive'));
-        if (gstRole) assert.equal(rt.session.variables.email, undefined);
-        await rt.completeImport();
-      }
       assert.equal(rt.current().data.title, `Services (${language})`);
-      if (roleIndex === 5) {
+      if (farmerServicesRole) {
         assert.equal(rt.current().data.attributes.variable, 'service');
-        assert(messages(response).some(message => message?.interactive?.action?.buttons?.some(
-          button => button.reply.title === {
-            en: 'Add Farmer', hi: 'किसान पंजीकरण',
-            te: 'రైతు నమోదు', kn: 'ರೈತರ ನೋಂದಣಿ',
-          }[language])));
+        assert.deepEqual(
+          Array.from(messages(response).flatMap(message => message?.interactive?.action?.buttons || []),
+            button => button.reply.title),
+          {
+            en: ['Add Farmer', 'Farmer Order', 'View VLE Farmers'],
+            hi: ['किसान पंजीकरण', 'किसान ऑर्डर जोड़ें', 'मेरे किसान देखें'],
+            te: ['రైతు నమోదు', 'రైతు ఆర్డర్', 'నా రైతులను చూడండి'],
+            kn: ['ರೈತರ ನೋಂದಣಿ', 'ರೈತರ ಆರ್ಡರ್ ಸೇರಿಸಿ', 'ನನ್ನ ರೈತರನ್ನು ನೋಡಿ'],
+          }[language],
+        );
       }
       const saves = rt.requests.filter(r => r.url.endsWith('/stored-chat-session'));
       assert.equal(saves.length, 1);
@@ -668,7 +675,7 @@ test('FPO retries invalid GST in every language and registers once with correcte
   for (const [languageIndex, language] of [[0, 'hi'], [1, 'en'], [2, 'te'], [3, 'kn']]) {
     for (const roleIndex of [4]) {
       let gstChecks = 0;
-      const rt = runtime({ registered: false, override: r => {
+      const rt = runtime({ registered: false, dashboardRole: 'fpo', override: r => {
         if (r.url.endsWith('/verify-gstin') && ++gstChecks === 1) {
           return { status: 422, data: { success: false, message: 'GSTIN is invalid', data: { valid: false } } };
         }
@@ -678,9 +685,13 @@ test('FPO retries invalid GST in every language and registers once with correcte
       assert.match(invalid.text, language === 'kn' ? /GST ಸಂಖ್ಯೆಯನ್ನು/ : /GSTIN is invalid/);
       assert.equal(rt.current().data.attributes.variable, 'gstin');
       assert(!rt.requests.some(r => r.url.endsWith('/stored-chat-session')));
-      await rt.answer('36AAICK0914G1ZQ');
-      assert.equal(rt.current().data.attributes.variable, 'excel_file');
-      await rt.completeImport();
+      const welcome = await rt.answer('36AAICK0914G1ZQ');
+      assert.equal(rt.current().data.attributes.variable, 'service');
+      const farmerMenu = messages(welcome).find(message => message?.interactive?.type === 'button');
+      assert.deepEqual(
+        Array.from(farmerMenu.interactive.action.buttons, button => button.reply.title),
+        farmerActions[language],
+      );
       assert.equal(rt.current().data.title, `Services (${language})`);
       const saves = rt.requests.filter(r => r.url.endsWith('/stored-chat-session'));
       assert.equal(saves.length, 1);
@@ -703,7 +714,7 @@ test('failed registration in the combined flow never sends a welcome or opens se
 test('FPO GST email reaches the Render request and localized welcome in every language', async () => {
   for (const languageIndex of [0, 1, 2, 3]) {
     for (const topLevelEmail of [false, true]) {
-      const rt = runtime({ registered: false, override: request => request.url.endsWith('/verify-gstin') ? {
+      const rt = runtime({ registered: false, dashboardRole: 'fpo', override: request => request.url.endsWith('/verify-gstin') ? {
         status: 201, data: { success: true, data: {
           valid: true, gstin: '36AAICK0914G1ZQ',
           ...(topLevelEmail ? { email: 'gst-contact@example.test' } : {}),
@@ -717,7 +728,12 @@ test('FPO GST email reaches the Render request and localized welcome in every la
       assert.equal(saved.url, 'https://nlnc7g62lm2rvsk7gm3gtjxug40yvclm.lambda-url.ap-south-1.on.aws/v1/auth/stored-chat-session');
       assert.equal(saved.data.session_data.email, 'gst-contact@example.test');
       assert(messages(response).some(message => message?.text?.includes('gst-contact@example.test')));
-      assert.equal(rt.current().data.attributes.variable, 'excel_file');
+      assert.equal(rt.current().data.attributes.variable, 'service');
+      const farmerMenu = messages(response).find(message => message?.interactive?.type === 'button');
+      assert.deepEqual(
+        Array.from(farmerMenu.interactive.action.buttons, button => button.reply.title),
+        farmerActions[['hi', 'en', 'te', 'kn'][languageIndex]],
+      );
     }
   }
 });
@@ -816,11 +832,7 @@ test.skip('missing AI routes show unavailable and return to the menu without cla
   // AI services removed per user requirements
 });
 
-test('VLE users get direct farmer actions; FPO users retain the translated upload option', async () => {
-  const labels = {
-    vle: { en: 'VLE farmer upload', hi: 'VLE किसान अपलोड', te: 'VLE రైతు అప్‌లోడ్', kn: 'VLE ರೈತರ ಅಪ್‌ಲೋಡ್' },
-    fpo: { en: 'FPO upload', hi: 'FPO अपलोड', te: 'FPO అప్‌లోడ్', kn: 'FPO ಅಪ್‌ಲೋಡ್' },
-  };
+test('FPO and VLE users receive the same three farmer actions', async () => {
   for (const role of ['vle', 'fpo']) {
     for (const language of ['en', 'hi', 'te', 'kn']) {
       const stale = role === 'vle' ? 'fpo' : 'vle';
@@ -831,26 +843,13 @@ test('VLE users get direct farmer actions; FPO users retain the translated uploa
       rt.session.variables.role = stale;
       const menu = await rt.click(language);
       const buttons = menu.interactive.action.buttons;
-      if (role === 'vle') {
-        assert.deepEqual(Array.from(buttons, b => b.reply.title), {
-          en: ['Add Farmer', 'Farmer Order', 'View VLE Farmers'],
-          hi: ['किसान पंजीकरण', 'किसान ऑर्डर जोड़ें', 'मेरे किसान देखें'],
-          te: ['రైతు నమోదు', 'రైతు ఆర్డర్', 'నా రైతులను చూడండి'],
-          kn: ['ರೈತರ ನೋಂದಣಿ', 'ರೈತರ ಆರ್ಡರ್ ಸೇರಿಸಿ', 'ನನ್ನ ರೈತರನ್ನು ನೋಡಿ'],
-        }[language]);
-        assert(buttons.every(button => !button.reply.id.endsWith('/import')));
-        assert(!JSON.stringify(menu).includes(stale.toUpperCase()));
-      } else {
-        const imports = buttons.filter(b => b.reply.id.endsWith('/import'));
-        assert.equal(imports.length, 1);
-        const button = imports[0].reply;
-        assert.equal(button.id, 'services/' + language + '/import');
-        assert.equal(button.title, labels[role][language]);
-        assert(button.title.length <= 20);
-        assert(!JSON.stringify(menu).includes(stale.toUpperCase()));
-        const response = await rt.receive({ type: 'interactive', interactive: { button_reply: button } });
-        assert.equal(response.text, importPrompt(language, language === 'kn' ? 'FPO' : 'fpo'));
-      }
+      assert.deepEqual(Array.from(buttons, b => b.reply.title), {
+        en: ['Add Farmer', 'Farmer Order', 'View VLE Farmers'],
+        hi: ['किसान पंजीकरण', 'किसान ऑर्डर जोड़ें', 'मेरे किसान देखें'],
+        te: ['రైతు నమోదు', 'రైతు ఆర్డర్', 'నా రైతులను చూడండి'],
+        kn: ['ರೈತರ ನೋಂದಣಿ', 'ರೈತರ ಆರ್ಡರ್ ಸೇರಿಸಿ', 'ನನ್ನ ರೈತರನ್ನು ನೋಡಿ'],
+      }[language]);
+      assert(buttons.every(button => !button.reply.id.endsWith('/import')));
       assert(rt.requests.every(request => request.url.endsWith('/check-user')));
     }
   }
@@ -1088,7 +1087,7 @@ test('a failed farmer-list request is not presented as an empty farmer list', as
   assert(!messages(response).some(message => message?.text?.includes('No farmers were found')));
 });
 
-test('previously published upload IDs still route to the current dashboard role', async () => {
+test('previously published upload IDs route FPO and VLE to farmer actions', async () => {
   let role = 'fpo';
   const bot = structuredClone(flow);
   const serviceNode = bot.nodes.find(n => n.data.title === 'Services (en)');
@@ -1098,14 +1097,17 @@ test('previously published upload IDs still route to the current dashboard role'
     const rt = runtime({ bot, dashboardRole: () => role });
     await rt.start();
     const menu = await rt.click('en');
-    assert.equal(menu.interactive.action.buttons[2].reply.title, 'FPO upload');
+    assert.deepEqual(
+      Array.from(menu.interactive.action.buttons, button => button.reply.title),
+      ['Add Farmer', 'Farmer Order', 'View VLE Farmers'],
+    );
     assert.equal(oldButton.title, 'FPO lead import');
     role = 'vle';
     const prompt = await rt.receive({ type: 'interactive', interactive: {
       button_reply: { id: oldButton.id, title: 'FPO / VLE upload' },
     } });
     assert.equal(rt.current().data.attributes.variable, 'vle_action');
-    assert.deepEqual(prompt.interactive.action.sections.flatMap(section => section.rows.map(row => row.title)),
+    assert.deepEqual(prompt.interactive.action.buttons.map(button => button.reply.title),
       ['Add Farmer', 'Farmer Order', 'View VLE Farmers']);
   }
 });
@@ -1114,34 +1116,25 @@ test.skip('no upload access or a failed dashboard lookup leaves booking and AI a
   // Booking and AI services removed per user requirements
 });
 
-test('the existing FPO import option waits for Excel and continues to the same services menu', async () => {
+test('FPO users get farmer actions and legacy import replies do not open Excel upload', async () => {
   const rt = runtime({ dashboardRole: 'fpo' });
-  await rt.start(); await rt.click('en');
-  const result = await rt.click('import');
-  assert.equal(result.text, 'Please Import excel file for onboarding fpo leads');
-  assert.equal(rt.current().data.attributes.variable, 'excel_file');
-  assert(rt.requests.every(r => r.url.endsWith('/check-user')));
-  await rt.completeImport();
-  assert.equal(rt.current().data.title, 'Services (en)');
-  assert.equal(rt.session.variables.excel_file.filename, 'leads.xlsx');
-  assert.equal(rt.session.variables.fpo_import_result.imported_count, 3);
-});
+  await rt.start();
+  const menu = await rt.click('en');
+  assert.deepEqual(
+    Array.from(menu.interactive.action.buttons, button => button.reply.title),
+    ['Add Farmer', 'Farmer Order', 'View VLE Farmers'],
+  );
+  assert(menu.interactive.action.buttons.every(button => !button.reply.id.endsWith('/import')));
 
-test('ordinary text and failed or partial imports leave the upload question waiting', async () => {
-  const rt = runtime({ dashboardRole: 'fpo' });
-  await rt.start(); await rt.click('en'); await rt.click('import');
-  const waitingId = rt.current().id;
-  const reminder = await rt.answer('done');
-  assert.match(reminder.text, /upload the completed Excel/);
-  assert.equal(rt.current().id, waitingId);
-  for (const result of [
-    { success: false, imported_count: 0, failed_count: 3 },
-    { success: false, imported_count: 2, failed_count: 1 },
-    { success: true, imported_count: 0, failed_count: 0 },
-  ]) {
-    assert.equal(await rt.completeImport(result), null);
-    assert.equal(rt.current().id, waitingId);
-  }
+  const legacyImport = await rt.receive({
+    type: 'interactive',
+    interactive: { button_reply: { id: 'services/en/import', title: 'Farmer upload' } },
+  });
+  assert.equal(legacyImport.interactive.type, 'button');
+  assert.deepEqual(
+    Array.from(legacyImport.interactive.action.buttons, button => button.reply.title),
+    ['Add Farmer', 'Farmer Order', 'View VLE Farmers'],
+  );
   assert.equal(rt.session.variables.excel_file, undefined);
 });
 
