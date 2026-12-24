@@ -532,12 +532,10 @@ function buildUnifiedFlow({
     serviceMenus[language] = serviceMenu.nodeId;
     languageMenu.connect(language, serviceMenu.nodeId);
 
-    const vleMenu = list(
+    const vleMenu = buttons(
       `vle-services/${language}`,
       `VLE farmer services (${language})`,
       t.vleGreeting,
-      t.chooseAction,
-      t.farmerMenu,
       [
         ['register', t.registerFarmer],
         ['order', t.addFarmerOrder],

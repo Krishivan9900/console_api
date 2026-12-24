@@ -295,6 +295,13 @@ test('VLE language selection shows Add Farmer, Farmer Order and View Farmers dir
     kn: ['ರೈತರ ನೋಂದಣಿ', 'ರೈತರ ಆರ್ಡರ್ ಸೇರಿಸಿ', 'ನನ್ನ ರೈತರನ್ನು ನೋಡಿ'],
   };
   for (const language of ['en', 'hi', 'te', 'kn']) {
+    const vleMenu = flow.nodes.find(node => node.data?.title === `VLE farmer services (${language})`);
+    assert.equal(vleMenu.data.key, '@whatsapp/send-button-message');
+    assert.equal(vleMenu.data.attributes.message.interactive.type, 'button');
+    assert.deepEqual(
+      Array.from(vleMenu.data.attributes.message.interactive.action.buttons, button => button.reply.id),
+      [`vle-services/${language}/register`, `vle-services/${language}/order`, `vle-services/${language}/farmers`],
+    );
     const rt = runtime({ dashboardRole: 'vle' });
     await rt.start();
     const menu = await rt.click(language);
