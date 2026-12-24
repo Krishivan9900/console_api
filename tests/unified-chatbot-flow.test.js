@@ -21,7 +21,6 @@ function loadModule(file, mocks, environment = {}) {
     exports, URL, process: { env: {
       KRISHIVAN_INTERNAL_API_KEY: 'test-internal-key',
       WHATSAPP_VLE_FARMER_REGISTRATION_FLOW_ID: 'test-farmer-registration-flow',
-      WHATSAPP_VLE_FARMER_REGISTRATION_REQUIREMENT_FLOW_ID: 'test-farmer-requirement-flow',
       WHATSAPP_VLE_FARMER_ORDER_FLOW_ID: 'test-farmer-order-flow',
       ...environment,
     } }, console: { log() {}, info() {}, error() {} },
@@ -155,7 +154,6 @@ function runtime({
     '../trigger.logic': require('../src/app/services/chatbot/trigger.logic'),
     '../i18n': require('../src/app/services/chatbot/i18n'),
     './farmerRegistration': require('../src/app/services/chatbot/flows/farmerRegistration'),
-    './farmerRegistrationRequirement': require('../src/app/services/chatbot/flows/farmerRegistrationRequirement'),
   }, { FARMER_SERVICE_BASE_URL: farmerServiceBaseUrl, ...environment });
   const { resumeAfterFpoLeadImport } = loadModule('src/app/services/chatbot/fpoImport.flow.js', {
     '../../models/chatSession.model': model,
@@ -330,6 +328,66 @@ test('VLE language selection shows Add Farmer, Farmer Order and View Farmers dir
       assert.equal(actionRuntime.session.variables.vle_action, expected[language][actionIndex]);
       assert.equal(actionRuntime.current().data.key, expectedKey);
     }
+  }
+});
+
+test('legacy VLE action lists are replaced before being sent to WhatsApp', async () => {
+  const saved = JSON.parse(JSON.stringify(flow));
+  const vleMenu = saved.nodes.find(node => node.data?.title === 'VLE farmer services (en)');
+  vleMenu.data.key = '@whatsapp/send-list-message';
+  vleMenu.data.attributes.message.interactive = {
+    type: 'list',
+    body: { text: 'Namaste! How can I assist you today?' },
+    action: {
+      button: 'Choose an action',
+      sections: [{
+        title: 'Farmer menu',
+        rows: [
+          { id: 'vle-services/en/register', title: 'Register Farmer' },
+          { id: 'vle-services/en/register-requirement', title: 'Register + requirement' },
+          { id: 'vle-services/en/requirement', title: 'Add Farmer Req.' },
+          { id: 'vle-services/en/farmers', title: 'View VLE Farmers' },
+        ],
+      }],
+    },
+  };
+  const rt = runtime({ bot: saved, dashboardRole: 'vle' });
+  await rt.start();
+  const menu = await rt.click('en');
+  assert.equal(menu.interactive.type, 'button');
+  assert.deepEqual(
+    Array.from(menu.interactive.action.buttons, button => button.reply.title),
+    ['Add Farmer', 'Farmer Order', 'View VLE Farmers'],
+  );
+  assert.deepEqual(
+    Array.from(menu.interactive.action.buttons, button => button.reply.id),
+    ['vle-services/en/register', 'vle-services/en/order', 'vle-services/en/farmers'],
+  );
+  await rt.receive({
+    type: 'interactive',
+    interactive: { button_reply: menu.interactive.action.buttons[0].reply },
+  });
+  assert.equal(rt.current().data.key, '@whatsapp/send-business-flow');
+});
+
+test('retired requirement reply IDs return the VLE menu instead of opening a form', async () => {
+  const rt = runtime({ dashboardRole: 'vle' });
+  await rt.start();
+  for (const id of [
+    'vle-services/en/register-requirement',
+    'vle-services/en/requirement',
+    'services/en/add-requirement',
+  ]) {
+    const response = await rt.receive({
+      type: 'interactive',
+      interactive: { button_reply: { id, title: 'Add Farmer Req.' } },
+    });
+    assert.equal(response.interactive.type, 'button');
+    assert.deepEqual(
+      Array.from(response.interactive.action.buttons, button => button.reply.title),
+      ['Add Farmer', 'Farmer Order', 'View VLE Farmers'],
+    );
+    assert.notEqual(rt.current().data.key, '@whatsapp/send-business-flow');
   }
 });
 
@@ -798,10 +856,6 @@ test('VLE users get direct farmer actions; FPO users retain the translated uploa
   }
 });
 
-test.skip('VLE farmer menu registers farmers, saves requirements idempotently and lists farmers - combined flow changes', async () => {
-  // VLE farmer registration flow needs to be updated for pincode field
-});
-
 test('VLE can continue through every farmer page from WhatsApp', async () => {
   const rt = runtime({
     dashboardRole: 'vle',
@@ -831,14 +885,6 @@ test('VLE can continue through every farmer page from WhatsApp', async () => {
 
   const noMorePages = await rt.click('next');
   assert(messages(noMorePages).some(message => message?.text?.includes('There are no more farmer pages.')));
-});
-
-test.skip('already-registered farmers return their existing ID instead of a registration error - combined flow changes', async () => {
-  // VLE farmer registration flow needs to be updated for pincode field
-});
-
-test.skip('farmer registration failures include the API status and error message - combined flow changes', async () => {
-  // VLE farmer registration flow needs to be updated for pincode field
 });
 
 test('invalid Flow submissions reopen the form without calling farmer registration', async () => {
@@ -1197,42 +1243,3 @@ test.skip('Kannada failures stay localized through registration, catalog and AI 
   // AI and booking services removed per user requirements
 });
 
-test.skip('both native forms work in all four languages and combined requirements use the registered farmer - pincode change requires implementation', async () => {
-  // Combined registration flow needs to be updated to handle pincode instead of village
-});
-
-test.skip('combined registration without a requirement never reuses old requirement fields - combined flow changes', async () => {
-  // Combined registration flow needs to be updated for pincode field
-});
-
-test.skip('combined form validates requirements before registration and rejects expired tokens - requirement flow changed', async () => {
-  const { parseFarmerRegistrationRequirementSubmission: parse } = require('../src/app/services/chatbot/flows/farmerRegistrationRequirement');
-  const valid = { farmer_name: 'Farmer', mobile: '9876543210', pincode: '500001' };
-  const message = values => ({ interactive: { nfm_reply: { name: 'flow', response_json: JSON.stringify({ flow_token: 'active', data: { ...valid, ...values } }) } } });
-  assert.match(parse(message({}), 'expired').error, /expired/);
-  for (const invalid of [
-    { requirement_category: 'invalid' }, { requirement_description: 'Missing category' },
-    { requirement_category: 'seeds', requirement_quantity: '-1' }, { requirement_category: 'seeds', requirement_quantity: 'abc' },
-    { requirement_category: 'seeds', requirement_quantity: 0 }, { requirement_category: 'seeds', requirement_quantity: 1000000001 },
-    { requirement_category: 'seeds', requirement_quantity: true }, { requirement_category: 'seeds', requirement_unit: 'x'.repeat(21) },
-    { requirement_category: 'seeds', requirement_description: 'x'.repeat(501) },
-  ]) assert(parse(message(invalid), 'active').error);
-  const rt = runtime({ dashboardRole: 'vle' });
-  await rt.start(); await rt.click('en'); await rt.click('import'); await rt.click('register-requirement');
-  const result = await rt.submitFlow({ ...valid, requirement_quantity: '10' });
-  assert.equal(rt.requests.filter(request => request.url.includes('/api/vle/farmers')).length, 0);
-  assert(messages(result).some(message => message?.text?.includes('Choose a requirement category')));
-  assert.equal(rt.current().data.attributes.registrationWithRequirement, true);
-});
-
-test.skip('combined registration without a requirement never reuses old requirement fields - pincode change requires implementation', async () => {
-  // Combined registration flow needs to be updated to handle pincode instead of village
-});
-
-test.skip('combined registration handles existing farmers and does not save requirements after registration failures - pincode change requires implementation', async () => {
-  // Combined registration flow needs to be updated to handle pincode instead of village
-});
-
-test.skip('requirement failure reports the saved farmer and failure separately - pincode change requires implementation', async () => {
-  // Combined registration flow needs to be updated to handle pincode instead of village
-});

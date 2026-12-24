@@ -70,20 +70,6 @@ function buildUnifiedFlow({
       message: { type: 'text', text: { body, preview_url: false } },
       format: { type },
     });
-  const optionalQuestion = (name, title, body, variable, skipTitle) => {
-    const nodeId = question(name, title, body, variable);
-    const skipButton = { id: `${name}/skip`, title: skipTitle };
-    node(nodeId).data.attributes.skipButton = skipButton;
-    return {
-      nodeId,
-      connect: (target) => {
-        edge(nodeId, target);
-        const skip = edge(nodeId, target, skipButton.id);
-        skip.data.action = 'skip-question';
-        skip.data.button_id = skipButton.id;
-      },
-    };
-  };
   const http = (name, title, endpoint, body, method = 'POST', params = []) =>
     add(name, '@http/http-request', title, {
       method,
@@ -278,9 +264,7 @@ function buildUnifiedFlow({
       addFarmerOrder: 'Farmer Order',
       viewFarmers: 'View VLE Farmers',
       krishivanTasks: 'Krishivan Tasks',
-      chooseAction: 'Choose an action',
       tasksMenu: 'Krishivan Tasks',
-      categorySection: 'Category',
       farmerName: 'Please enter the farmer name.',
       farmerMobile: 'Enter the farmer mobile number.',
       farmerVillage: 'Enter the farmer village.',
@@ -292,17 +276,6 @@ function buildUnifiedFlow({
       nextFarmerPage: 'Next page',
       farmerMenu: 'Farmer menu',
       noMoreFarmerPages: 'There are no more farmer pages.',
-      requirementFarmer: 'Enter the farmer ID to add a requirement.',
-      requirementCategory: 'Choose the requirement category.',
-      moreCategories: 'More categories',
-      requirementProduct: 'Enter the product name (optional). Tap Skip to leave it blank.',
-      requirementQuantity: 'Enter the quantity (optional). Tap Skip to leave it blank.',
-      requirementUnit: 'Enter the unit (optional, e.g. kg). Tap Skip to leave it blank.',
-      requirementDescription: 'Describe the requirement (optional). Tap Skip to leave it blank.',
-      skip: 'Skip',
-      requirementSaved: 'Farmer requirement added successfully.',
-      requirementSaveFailed:
-        'We could not confirm the requirement was saved. Check this farmer’s requirements before trying again.',
       farmerList: '{{vle_farmers_summary}}',
       aiMenu: 'Choose an AI service.',
       chat: 'Chat support',
@@ -323,9 +296,7 @@ function buildUnifiedFlow({
       addFarmerOrder: 'किसान ऑर्डर जोड़ें',
       viewFarmers: 'मेरे किसान देखें',
       krishivanTasks: 'कृषिवन कार्य',
-      chooseAction: 'एक सेवा चुनें',
       tasksMenu: 'कृषिवन कार्य',
-      categorySection: 'श्रेणी',
       farmerName: 'किसान का नाम दर्ज करें।',
       farmerMobile: 'किसान का मोबाइल नंबर दर्ज करें।',
       farmerVillage: 'किसान का गाँव दर्ज करें।',
@@ -337,17 +308,6 @@ function buildUnifiedFlow({
       nextFarmerPage: 'अगला पेज',
       farmerMenu: 'किसान मेनू',
       noMoreFarmerPages: 'किसानों के और पेज नहीं हैं।',
-      requirementFarmer: 'आवश्यकता जोड़ने के लिए किसान ID दर्ज करें।',
-      requirementCategory: 'आवश्यकता की श्रेणी चुनें।',
-      moreCategories: 'और श्रेणियाँ',
-      requirementProduct: 'उत्पाद का नाम लिखें (वैकल्पिक)। खाली छोड़ने के लिए Skip दबाएँ।',
-      requirementQuantity: 'मात्रा लिखें (वैकल्पिक)। खाली छोड़ने के लिए Skip दबाएँ।',
-      requirementUnit: 'इकाई लिखें (वैकल्पिक, जैसे kg)। खाली छोड़ने के लिए Skip दबाएँ।',
-      requirementDescription: 'आवश्यकता का विवरण लिखें (वैकल्पिक)। खाली छोड़ने के लिए Skip दबाएँ।',
-      skip: 'छोड़ें',
-      requirementSaved: 'किसान की आवश्यकता जोड़ दी गई है।',
-      requirementSaveFailed:
-        'आवश्यकता सेव होने की पुष्टि नहीं हो सकी। दोबारा कोशिश करने से पहले इस किसान की आवश्यकताएँ जाँचें।',
       farmerList: '{{vle_farmers_summary}}',
       aiMenu: 'कृपया एआई सेवा चुनें।',
       chat: 'चैट सहायता',
@@ -368,9 +328,7 @@ function buildUnifiedFlow({
       addFarmerOrder: 'రైతు ఆర్డర్ జోడించండి',
       viewFarmers: 'నా రైతులను చూడండి',
       krishivanTasks: 'కృషివన కార్యాలు',
-      chooseAction: 'ఒక సేవను ఎంచుకోండి',
       tasksMenu: 'కృషివన కార్యాలు',
-      categorySection: 'వర్గం',
       farmerName: 'రైతు పేరును నమోదు చేయండి.',
       farmerMobile: 'రైతు మొబైల్ నంబర్ నమోదు చేయండి.',
       farmerVillage: 'రైతు గ్రామాన్ని నమోదు చేయండి.',
@@ -382,17 +340,6 @@ function buildUnifiedFlow({
       nextFarmerPage: 'తదుపరి పేజీ',
       farmerMenu: 'రైతు మెనూ',
       noMoreFarmerPages: 'రైతుల పేజీలు ఇక లేవు.',
-      requirementFarmer: 'అవసరాన్ని జోడించడానికి రైతు ID నమోదు చేయండి.',
-      requirementCategory: 'అవసరపు వర్గాన్ని ఎంచుకోండి.',
-      moreCategories: 'మరిన్ని వర్గాలు',
-      requirementProduct: 'ఉత్పత్తి పేరును నమోదు చేయండి (ఐచ్ఛికం). ఖాళీగా ఉంచడానికి Skip నొక్కండి.',
-      requirementQuantity: 'పరిమాణాన్ని నమోదు చేయండి (ఐచ్ఛికం). ఖాళీగా ఉంచడానికి Skip నొక్కండి.',
-      requirementUnit: 'యూనిట్‌ను నమోదు చేయండి (ఐచ్ఛికం, ఉదా. kg). ఖాళీగా ఉంచడానికి Skip నొక్కండి.',
-      requirementDescription: 'అవసరాన్ని వివరించండి (ఐచ్ఛికం). ఖాళీగా ఉంచడానికి Skip నొక్కండి.',
-      skip: 'దాటవేయి',
-      requirementSaved: 'రైతు అవసరం విజయవంతంగా జోడించబడింది.',
-      requirementSaveFailed:
-        'అవసరం సేవ్ అయిందని నిర్ధారించలేకపోయాము. మళ్లీ ప్రయత్నించే ముందు ఈ రైతు అవసరాలను తనిఖీ చేయండి.',
       farmerList: '{{vle_farmers_summary}}',
       aiMenu: 'AI సేవను ఎంచుకోండి.',
       chat: 'చాట్ సహాయం',
@@ -414,9 +361,7 @@ function buildUnifiedFlow({
     addFarmerOrder: 'ರೈತರ ಆರ್ಡರ್ ಸೇರಿಸಿ',
     viewFarmers: 'ನನ್ನ ರೈತರನ್ನು ನೋಡಿ',
     krishivanTasks: 'ಕೃಷಿವನ ಕಾರ್ಯಗಳು',
-    chooseAction: 'ಆಯ್ಕೆಮಾಡಿ',
     tasksMenu: 'ಕೃಷಿವನ ಕಾರ್ಯಗಳು',
-    categorySection: 'ವರ್ಗ',
     farmerName: 'ರೈತರ ಹೆಸರನ್ನು ನಮೂದಿಸಿ.',
     farmerMobile: 'ರೈತರ ಮೊಬೈಲ್ ಸಂಖ್ಯೆಯನ್ನು ನಮೂದಿಸಿ.',
     farmerVillage: 'ರೈತರ ಹಳ್ಳಿಯನ್ನು ನಮೂದಿಸಿ.',
@@ -428,17 +373,6 @@ function buildUnifiedFlow({
     nextFarmerPage: 'ಮುಂದಿನ ಪುಟ',
     farmerMenu: 'ರೈತರ ಮೆನು',
     noMoreFarmerPages: 'ರೈತರ ಹೆಚ್ಚಿನ ಪುಟಗಳಿಲ್ಲ.',
-    requirementFarmer: 'ಅವಶ್ಯಕತೆಯನ್ನು ಸೇರಿಸಲು ರೈತರ ID ನಮೂದಿಸಿ.',
-    requirementCategory: 'ಅವಶ್ಯಕತೆಯ ವರ್ಗವನ್ನು ಆಯ್ಕೆಮಾಡಿ.',
-    moreCategories: 'ಇನ್ನಷ್ಟು ವರ್ಗಗಳು',
-    requirementProduct: 'ಉತ್ಪನ್ನದ ಹೆಸರನ್ನು ನಮೂದಿಸಿ (ಐಚ್ಛಿಕ). ಖಾಲಿ ಬಿಡಲು Skip ಒತ್ತಿರಿ.',
-    requirementQuantity: 'ಪ್ರಮಾಣವನ್ನು ನಮೂದಿಸಿ (ಐಚ್ಛಿಕ). ಖಾಲಿ ಬಿಡಲು Skip ಒತ್ತಿರಿ.',
-    requirementUnit: 'ಘಟಕವನ್ನು ನಮೂದಿಸಿ (ಐಚ್ಛಿಕ, ಉದಾ. kg). ಖಾಲಿ ಬಿಡಲು Skip ಒತ್ತಿರಿ.',
-    requirementDescription: 'ಅವಶ್ಯಕತೆಯನ್ನು ವಿವರಿಸಿ (ಐಚ್ಛಿಕ). ಖಾಲಿ ಬಿಡಲು Skip ಒತ್ತಿರಿ.',
-    skip: 'ಬಿಟ್ಟುಬಿಡಿ',
-    requirementSaved: 'ರೈತರ ಅವಶ್ಯಕತೆಯನ್ನು ಯಶಸ್ವಿಯಾಗಿ ಸೇರಿಸಲಾಗಿದೆ.',
-    requirementSaveFailed:
-      'ಅವಶ್ಯಕತೆ ಉಳಿಸಲಾಗಿದೆ ಎಂದು ದೃಢೀಕರಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸುವ ಮೊದಲು ಈ ರೈತರ ಅವಶ್ಯಕತೆಗಳನ್ನು ಪರಿಶೀಲಿಸಿ.',
     farmerList: '{{vle_farmers_summary}}',
     aiMenu: 'ದಯವಿಟ್ಟು AI ಸೇವೆಯನ್ನು ಆಯ್ಕೆಮಾಡಿ.',
     chat: 'ಚಾಟ್ ಸಹಾಯ',
@@ -451,73 +385,6 @@ function buildUnifiedFlow({
     problem: 'ನಿಮಗೆ ಸಹಾಯ ಮಾಡಲು ದಯವಿಟ್ಟು ನಿಮ್ಮ ಸಮಸ್ಯೆಯನ್ನು ವಿವರವಾಗಿ ತಿಳಿಸಿ.',
     photo: 'ಚಿತ್ರ ಗುರುತಿಸುವಿಕೆಗಾಗಿ ದಯವಿಟ್ಟು ಫೋಟೋವನ್ನು ಅಪ್‌ಲೋಡ್ ಮಾಡಿ.',
     unavailable: 'ಈ ಸೇವೆ ಸದ್ಯಕ್ಕೆ ಲಭ್ಯವಿಲ್ಲ. ದಯವಿಟ್ಟು ಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ ಅಥವಾ ಬೇರೆ ಸೇವೆಯನ್ನು ಆಯ್ಕೆಮಾಡಿ.',
-  };
-  const requirementKeys = [
-    'seeds',
-    'fertilisers',
-    'pesticides',
-    'farm_equipment',
-    'sell_produce',
-    'crop_advisory',
-    'financial_assistance',
-    'government_schemes',
-    'irrigation',
-    'soil_testing',
-    'other',
-  ];
-  const requirementLabels = {
-    en: [
-      'Seeds',
-      'Fertilisers',
-      'Pesticides',
-      'Farm equipment',
-      'Sell produce',
-      'Crop advisory',
-      'Financial assistance',
-      'Government schemes',
-      'Irrigation',
-      'Soil testing',
-      'Other',
-    ],
-    hi: [
-      'बीज',
-      'उर्वरक',
-      'कीटनाशक',
-      'कृषि उपकरण',
-      'उपज बेचें',
-      'फसल सलाह',
-      'वित्तीय सहायता',
-      'सरकारी योजनाएँ',
-      'सिंचाई',
-      'मृदा परीक्षण',
-      'अन्य',
-    ],
-    te: [
-      'విత్తనాలు',
-      'ఎరువులు',
-      'పురుగుమందులు',
-      'వ్యవసాయ పరికరాలు',
-      'పంటలను అమ్మండి',
-      'పంట సలహా',
-      'ఆర్థిక సహాయం',
-      'ప్రభుత్వ పథకాలు',
-      'నీటిపారుదల',
-      'నేల పరీక్ష',
-      'ఇతర',
-    ],
-    kn: [
-      'ಬೀಜಗಳು',
-      'ರಸಗೊಬ್ಬರಗಳು',
-      'ಕೀಟನಾಶಕಗಳು',
-      'ಕೃಷಿ ಉಪಕರಣಗಳು',
-      'ಉತ್ಪನ್ನ ಮಾರಾಟ',
-      'ಬೆಳೆ ಸಲಹೆ',
-      'ಹಣಕಾಸು ಸಹಾಯ',
-      'ಸರ್ಕಾರಿ ಯೋಜನೆಗಳು',
-      'ನೀರಾವರಿ',
-      'ಮಣ್ಣಿನ ಪರೀಕ್ಷೆ',
-      'ಇತರೆ',
-    ],
   };
   const serviceMenus = {};
   const importPrompts = {};
@@ -677,7 +544,7 @@ function buildUnifiedFlow({
     edge(nextFarmersPage, farmerList);
     edge(noMoreFarmers, farmerPages.nodeId);
 
-    // Save the ordered product as a farmer requirement.
+    // Save the order product for this farmer.
     const saveFarmerOrder = http(
       `vle/${language}/order/save`,
       'Save farmer order',

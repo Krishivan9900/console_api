@@ -562,12 +562,19 @@ const executeNode = async ({ bot, session, currentNode }) => {
         return require('../uploadMenu').uploadPrompt(sender, session.variables);
     }
     const response = await (0, utils_1.buildResponse)(currentNode, session, bot);
+    const uploadMenu = require('../uploadMenu');
+    const normalizedVleMenu = uploadMenu.replaceLegacyVleActionsMenu(
+        response,
+        currentNode,
+        session.variables,
+    );
+    if (normalizedVleMenu !== response) return normalizedVleMenu;
     if (key === "@whatsapp/send-button-message" && data.attributes?.variable === 'service') {
         const accountResponse = session.variables?.api_response;
         const verifiedRole = accountResponse?.success === true && accountResponse.data?.deleted_at == null
             ? String(accountResponse.data?.role || '').trim().toLowerCase()
             : null;
-        const menu = await require('../uploadMenu').uploadMenu(response, sender, verifiedRole);
+        const menu = await uploadMenu.uploadMenu(response, sender, verifiedRole);
         await chatSession_model_1.default.update(session.id, {
             variables: { ...(session.variables || {}), dashboard_role: menu.role },
         });

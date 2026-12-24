@@ -269,6 +269,21 @@ const menuFlow = async ({ bot, session, incomingId, incomingText, message }) => 
     // GLOBAL INTERACTIVE Actions
     // ========================================
     if (incomingId) {
+        const obsoleteRequirementReply =
+            /^vle-services\/(en|hi|te|kn)\/(?:register-requirement|add-requirement|requirements?)$/.exec(incomingId) ||
+            /^services\/(en|hi|te|kn)\/add-requirement$/.exec(incomingId);
+        if (obsoleteRequirementReply) {
+            const language = obsoleteRequirementReply[1] || obsoleteRequirementReply[2];
+            const vleMenu = bot.nodes.find(node =>
+                node.data?.title === `VLE farmer services (${language})`) ||
+                bot.nodes.find(node => node.data?.attributes?.variable === 'vle_action');
+            if (!vleMenu) return { ignoreMessage: true };
+            return (0, executeNode_1.executeNode)({
+                bot,
+                session,
+                currentNode: vleMenu,
+            });
+        }
         // Find ANY edges globally
         let updatedVariables = session.variables;
         let variable;
@@ -327,7 +342,7 @@ const menuFlow = async ({ bot, session, incomingId, incomingText, message }) => 
             ].includes(sourceNode?.data?.key)) {
                 console.log("Current Node", currentNode);
                 variable = sourceNode.data?.attributes?.variable;
-                if (['farmer_language', 'requirement_category'].includes(variable) &&
+                if (variable === 'farmer_language' &&
                     typeof message?.interactive?.list_reply?.id === 'string') {
                     variableValue = message.interactive.list_reply.id.split('/').pop();
                 }
@@ -343,7 +358,7 @@ const menuFlow = async ({ bot, session, incomingId, incomingText, message }) => 
                     }
                 }
                 // Handle VLE-specific farmer services
-                if (variable === 'service' && /^services\/(?:en|hi|te|kn)\/(add-farmer|add-requirement|view-farmers)$/.test(incomingId)) {
+                if (variable === 'service' && /^services\/(?:en|hi|te|kn)\/(add-farmer|view-farmers)$/.test(incomingId)) {
                     const serviceType = incomingId.split('/').pop();
                     updatedVariables = {
                         ...(session?.variables || {}),
@@ -454,8 +469,7 @@ const menuFlow = async ({ bot, session, incomingId, incomingText, message }) => 
         const existingVariables = session?.variables || {};
         console.log("Existing Variable", existingVariables);
         let answer = message?.type === 'text' && typeof message?.text?.body === 'string' &&
-            ['farmer_id', 'farmer_name', 'farmer_village', 'requirement_product_name',
-                'requirement_unit', 'requirement_description'].includes(variable)
+            ['farmer_name', 'farmer_village'].includes(variable)
             ? message.text.body
             : incomingText;
         // location support

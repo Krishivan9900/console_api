@@ -32,6 +32,48 @@ const vleActions = {
     ],
 };
 
+function replaceLegacyVleActionsMenu(response, currentNode, variables = {}) {
+    if (currentNode?.data?.key !== '@whatsapp/send-list-message' ||
+        currentNode.data.attributes?.variable !== 'vle_action' ||
+        response.interactive?.type !== 'list') return response;
+
+    const languageFromTitle = /\((en|hi|te|kn)\)$/.exec(currentNode.data.title || '')?.[1];
+    const languageFromVariables = String(
+        variables.service_language || variables.native_language || variables.primary_language || '',
+    ).trim().toLowerCase();
+    const language = languageFromTitle || currentNode.data.locale ||
+        (/^(hi|hindi|हिंदी)$/.test(languageFromVariables) ? 'hi' :
+            /^(te|telugu|తెలుగు)$/.test(languageFromVariables) ? 'te' :
+                /^(kn|kannada|ಕನ್ನಡ)$/.test(languageFromVariables) ? 'kn' : 'en');
+    const actions = vleActions[language] || vleActions.en;
+    const rows = response.interactive.action?.sections?.flatMap(section => section.rows || []) || [];
+    const findRow = (action, matchesTitle) =>
+        rows.find(row => row.id?.endsWith(`/${action}`)) ||
+        rows.find(row => matchesTitle(String(row.title || '').toLowerCase()));
+    const registerRow = findRow('register', title => /^(register farmer|add farmer)$/.test(title));
+    const farmersRow = findRow('farmers', title => title.includes('view') && title.includes('farmer'));
+    const orderRow = findRow('order', title => title.includes('order'));
+    const replyId = (row, action) => row?.id || `vle-services/${language}/${action}`;
+    const [registerTitle, orderTitle, farmersTitle] = actions.map(([, title]) => title);
+
+    return {
+        type: 'interactive',
+        interactive: {
+            type: 'button',
+            ...(response.interactive.header ? { header: response.interactive.header } : {}),
+            body: response.interactive.body || { text: '' },
+            ...(response.interactive.footer ? { footer: response.interactive.footer } : {}),
+            action: {
+                buttons: [
+                    { type: 'reply', reply: { id: replyId(registerRow, 'register'), title: registerTitle } },
+                    { type: 'reply', reply: { id: replyId(orderRow, 'order'), title: orderTitle } },
+                    { type: 'reply', reply: { id: replyId(farmersRow, 'farmers'), title: farmersTitle } },
+                ],
+            },
+        },
+    };
+}
+
 async function getUploadRole(phone) {
     const owner = await findDashboardUploader(phone);
     return owner?.role || null;
@@ -86,5 +128,6 @@ async function uploadPrompt(phone, variables) {
 }
 
 exports.uploadMenu = uploadMenu;
+exports.replaceLegacyVleActionsMenu = replaceLegacyVleActionsMenu;
 exports.uploadPrompt = uploadPrompt;
 exports.getUploadRole = getUploadRole;
