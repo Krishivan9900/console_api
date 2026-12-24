@@ -4012,28 +4012,10 @@
       }
     },
     {
-      "id": "4d97be9a-959f-5a3d-b1ad-fd05ca658645",
-      "type": "action",
-      "position": {
-        "x": 6400,
-        "y": 6600
-      },
-      "data": {
-        "key": "@whatsapp/send-business-flow",
-        "title": "Farmer and Requirement Form (en)",
-        "type": "action",
-        "nextHandle": true,
-        "attributes": {
-          "language": "en",
-          "registrationWithRequirement": true
-        }
-      }
-    },
-    {
       "id": "0ff9c384-e167-51d9-8a88-a21893f377a9",
       "type": "action",
       "position": {
-        "x": 6900,
+        "x": 6400,
         "y": 6600
       },
       "data": {
@@ -4051,7 +4033,7 @@
       "id": "eb5eb8bc-fac4-509b-814c-0e4644587b06",
       "type": "action",
       "position": {
-        "x": 7400,
+        "x": 6900,
         "y": 6600
       },
       "data": {
@@ -4078,7 +4060,7 @@
       "id": "670fb4cc-c9cb-53df-b57a-698c2a248c72",
       "type": "action",
       "position": {
-        "x": 7900,
+        "x": 7400,
         "y": 6600
       },
       "data": {
@@ -4105,7 +4087,7 @@
       "id": "201fd935-26ad-595a-95aa-68b2ff11ffd5",
       "type": "action",
       "position": {
-        "x": 8400,
+        "x": 7900,
         "y": 6600
       },
       "data": {
@@ -4133,8 +4115,8 @@
       "id": "b6e167f5-bdd3-5fd0-a0ce-4ce5fedaed26",
       "type": "action",
       "position": {
-        "x": 6400,
-        "y": 6900
+        "x": 8400,
+        "y": 6600
       },
       "data": {
         "key": "@condition/condition-action",
@@ -4161,7 +4143,7 @@
       "id": "813e311d-f08e-54dc-bd62-bd7f698a1266",
       "type": "action",
       "position": {
-        "x": 6900,
+        "x": 6400,
         "y": 6900
       },
       "data": {
@@ -4184,7 +4166,7 @@
       "id": "f9686f3a-4689-537f-a8f5-c9ff4a5e97d0",
       "type": "action",
       "position": {
-        "x": 7400,
+        "x": 6900,
         "y": 6900
       },
       "data": {
@@ -4207,7 +4189,7 @@
       "id": "0ce8f6aa-d56f-519d-9db9-c70d1e293d5f",
       "type": "action",
       "position": {
-        "x": 7900,
+        "x": 7400,
         "y": 6900
       },
       "data": {
@@ -4227,451 +4209,11 @@
       }
     },
     {
-      "id": "c3e19095-efdd-546e-898b-b11d84a4dd55",
-      "type": "action",
-      "position": {
-        "x": 8400,
-        "y": 6900
-      },
-      "data": {
-        "key": "@condition/condition-action",
-        "title": "Form includes a requirement?",
-        "type": "action",
-        "nextHandle": false,
-        "attributes": {
-          "conditions": [
-            {
-              "field": "{{farmer_registration_with_requirement}}",
-              "comparator": "equals",
-              "value": true
-            },
-            {
-              "field": "{{requirement_category}}",
-              "comparator": "is_not_empty"
-            }
-          ],
-          "operator": "and"
-        }
-      }
-    },
-    {
-      "id": "d4adb8c9-e20c-5797-84af-21c54ec32f00",
-      "type": "action",
-      "position": {
-        "x": 6400,
-        "y": 7200
-      },
-      "data": {
-        "key": "@whatsapp/ask-question",
-        "title": "Requirement farmer (en)",
-        "type": "action",
-        "nextHandle": true,
-        "attributes": {
-          "variable": "farmer_id",
-          "message": {
-            "type": "text",
-            "text": {
-              "body": "Enter the farmer ID to add a requirement.",
-              "preview_url": false
-            }
-          },
-          "format": {
-            "type": "text"
-          }
-        }
-      }
-    },
-    {
-      "id": "3e4ff916-9115-524d-9c1f-0407fb72cbc7",
-      "type": "action",
-      "position": {
-        "x": 6900,
-        "y": 7200
-      },
-      "data": {
-        "key": "@whatsapp/send-list-message",
-        "title": "Requirement category (en)",
-        "type": "action",
-        "nextHandle": true,
-        "attributes": {
-          "variable": "requirement_category",
-          "message": {
-            "type": "interactive",
-            "interactive": {
-              "type": "list",
-              "body": {
-                "text": "Choose the requirement category."
-              },
-              "action": {
-                "button": "Choose an action",
-                "sections": [
-                  {
-                    "title": "Category",
-                    "rows": [
-                      {
-                        "id": "vle/en/requirement/category/seeds",
-                        "title": "Seeds",
-                        "description": ""
-                      },
-                      {
-                        "id": "vle/en/requirement/category/fertilisers",
-                        "title": "Fertilisers",
-                        "description": ""
-                      },
-                      {
-                        "id": "vle/en/requirement/category/pesticides",
-                        "title": "Pesticides",
-                        "description": ""
-                      },
-                      {
-                        "id": "vle/en/requirement/category/farm_equipment",
-                        "title": "Farm equipment",
-                        "description": ""
-                      },
-                      {
-                        "id": "vle/en/requirement/category/sell_produce",
-                        "title": "Sell produce",
-                        "description": ""
-                      },
-                      {
-                        "id": "vle/en/requirement/category/crop_advisory",
-                        "title": "Crop advisory",
-                        "description": ""
-                      },
-                      {
-                        "id": "vle/en/requirement/category/financial_assistance",
-                        "title": "Financial assistance",
-                        "description": ""
-                      },
-                      {
-                        "id": "vle/en/requirement/category/government_schemes",
-                        "title": "Government schemes",
-                        "description": ""
-                      },
-                      {
-                        "id": "vle/en/requirement/category/irrigation",
-                        "title": "Irrigation",
-                        "description": ""
-                      },
-                      {
-                        "id": "vle/en/requirement/category/more",
-                        "title": "More categories",
-                        "description": ""
-                      }
-                    ]
-                  }
-                ]
-              }
-            }
-          }
-        }
-      }
-    },
-    {
-      "id": "14f6dad5-4892-5d52-a980-7f6dff232451",
-      "type": "action",
-      "position": {
-        "x": 7400,
-        "y": 7200
-      },
-      "data": {
-        "key": "@whatsapp/send-list-message",
-        "title": "More requirement categories (en)",
-        "type": "action",
-        "nextHandle": true,
-        "attributes": {
-          "variable": "requirement_category",
-          "message": {
-            "type": "interactive",
-            "interactive": {
-              "type": "list",
-              "body": {
-                "text": "Choose the requirement category."
-              },
-              "action": {
-                "button": "Choose an action",
-                "sections": [
-                  {
-                    "title": "Category",
-                    "rows": [
-                      {
-                        "id": "vle/en/requirement/category-more/soil_testing",
-                        "title": "Soil testing",
-                        "description": ""
-                      },
-                      {
-                        "id": "vle/en/requirement/category-more/other",
-                        "title": "Other",
-                        "description": ""
-                      }
-                    ]
-                  }
-                ]
-              }
-            }
-          }
-        }
-      }
-    },
-    {
-      "id": "3d1d04f8-a244-5ff5-8712-6fc2b633b9a4",
-      "type": "action",
-      "position": {
-        "x": 7900,
-        "y": 7200
-      },
-      "data": {
-        "key": "@whatsapp/ask-question",
-        "title": "Requirement product (en)",
-        "type": "action",
-        "nextHandle": true,
-        "attributes": {
-          "variable": "requirement_product_name",
-          "message": {
-            "type": "text",
-            "text": {
-              "body": "Enter the product name (optional). Tap Skip to leave it blank.",
-              "preview_url": false
-            }
-          },
-          "format": {
-            "type": "text"
-          },
-          "skipButton": {
-            "id": "vle/en/requirement/product/skip",
-            "title": "Skip"
-          }
-        }
-      }
-    },
-    {
-      "id": "1db8ff81-e5e6-584b-9329-e55f166cd927",
-      "type": "action",
-      "position": {
-        "x": 8400,
-        "y": 7200
-      },
-      "data": {
-        "key": "@whatsapp/ask-question",
-        "title": "Requirement quantity (en)",
-        "type": "action",
-        "nextHandle": true,
-        "attributes": {
-          "variable": "requirement_quantity",
-          "message": {
-            "type": "text",
-            "text": {
-              "body": "Enter the quantity (optional). Tap Skip to leave it blank.",
-              "preview_url": false
-            }
-          },
-          "format": {
-            "type": "text"
-          },
-          "skipButton": {
-            "id": "vle/en/requirement/quantity/skip",
-            "title": "Skip"
-          }
-        }
-      }
-    },
-    {
-      "id": "050675c6-1604-52e8-911a-8e8a7b9f43cc",
-      "type": "action",
-      "position": {
-        "x": 6400,
-        "y": 7500
-      },
-      "data": {
-        "key": "@whatsapp/ask-question",
-        "title": "Requirement unit (en)",
-        "type": "action",
-        "nextHandle": true,
-        "attributes": {
-          "variable": "requirement_unit",
-          "message": {
-            "type": "text",
-            "text": {
-              "body": "Enter the unit (optional, e.g. kg). Tap Skip to leave it blank.",
-              "preview_url": false
-            }
-          },
-          "format": {
-            "type": "text"
-          },
-          "skipButton": {
-            "id": "vle/en/requirement/unit/skip",
-            "title": "Skip"
-          }
-        }
-      }
-    },
-    {
-      "id": "1dde3d90-ee77-5e57-876b-726366b33b0f",
-      "type": "action",
-      "position": {
-        "x": 6900,
-        "y": 7500
-      },
-      "data": {
-        "key": "@whatsapp/ask-question",
-        "title": "Requirement description (en)",
-        "type": "action",
-        "nextHandle": true,
-        "attributes": {
-          "variable": "requirement_description",
-          "message": {
-            "type": "text",
-            "text": {
-              "body": "Describe the requirement (optional). Tap Skip to leave it blank.",
-              "preview_url": false
-            }
-          },
-          "format": {
-            "type": "text"
-          },
-          "skipButton": {
-            "id": "vle/en/requirement/description/skip",
-            "title": "Skip"
-          }
-        }
-      }
-    },
-    {
-      "id": "4c864ad0-1dea-5ccc-a8d9-0ebfefa4b8a7",
-      "type": "action",
-      "position": {
-        "x": 7400,
-        "y": 7500
-      },
-      "data": {
-        "key": "@http/http-request",
-        "title": "Save farmer requirement",
-        "type": "action",
-        "nextHandle": true,
-        "attributes": {
-          "method": "POST",
-          "url": "https://l07yapr0ub.execute-api.ap-south-1.amazonaws.com/prod/farmer-function/api/vle/farmers/{{farmer_id}}/requirements",
-          "headers": [
-            {
-              "key": "Content-Type",
-              "value": "application/json"
-            }
-          ],
-          "params": [],
-          "body": "{\n  \"requirements\": [\n    {\n      \"category\": \"{{requirement_category}}\",\n      \"product_name\": \"{{requirement_product_name}}\",\n      \"quantity\": \"{{requirement_quantity}}\",\n      \"unit\": \"{{requirement_unit}}\",\n      \"description\": \"{{requirement_description}}\"\n    }\n  ]\n}",
-          "continueOnHttpError": true
-        }
-      }
-    },
-    {
-      "id": "7696d5e9-23b1-5935-8947-8437d259ea34",
-      "type": "action",
-      "position": {
-        "x": 7900,
-        "y": 7500
-      },
-      "data": {
-        "key": "@condition/condition-action",
-        "title": "Requirement saved?",
-        "type": "action",
-        "nextHandle": false,
-        "attributes": {
-          "conditions": [
-            {
-              "field": "{{http_response.success}}",
-              "comparator": "equals",
-              "value": true
-            },
-            {
-              "field": "{{http_response.data.requirement_ids}}",
-              "comparator": "is_not_empty"
-            }
-          ],
-          "operator": "and"
-        }
-      }
-    },
-    {
-      "id": "816ef4ab-a5d2-5e0a-abbb-fab3072ce100",
-      "type": "action",
-      "position": {
-        "x": 8400,
-        "y": 7500
-      },
-      "data": {
-        "key": "@whatsapp/send-text-message",
-        "title": "Requirement saved",
-        "type": "action",
-        "nextHandle": true,
-        "attributes": {
-          "message": {
-            "type": "text",
-            "text": {
-              "body": "Farmer requirement added successfully.",
-              "preview_url": false
-            }
-          }
-        }
-      }
-    },
-    {
-      "id": "719f7c0e-11b1-5b02-8885-45a8598df5c0",
-      "type": "action",
-      "position": {
-        "x": 6400,
-        "y": 7800
-      },
-      "data": {
-        "key": "@whatsapp/send-text-message",
-        "title": "Requirement save failed",
-        "type": "action",
-        "nextHandle": true,
-        "attributes": {
-          "message": {
-            "type": "text",
-            "text": {
-              "body": "We could not confirm the requirement was saved. Check this farmer’s requirements before trying again.",
-              "preview_url": false
-            }
-          }
-        }
-      }
-    },
-    {
-      "id": "afe3bdae-604e-5013-87ab-724692a6f42a",
-      "type": "action",
-      "position": {
-        "x": 6900,
-        "y": 7800
-      },
-      "data": {
-        "key": "@http/http-request",
-        "title": "Save registration form requirement",
-        "type": "action",
-        "nextHandle": true,
-        "attributes": {
-          "method": "POST",
-          "url": "https://l07yapr0ub.execute-api.ap-south-1.amazonaws.com/prod/farmer-function/api/vle/farmers/{{http_response.data.farmer_id}}/requirements",
-          "headers": [
-            {
-              "key": "Content-Type",
-              "value": "application/json"
-            }
-          ],
-          "params": [],
-          "body": "{\n  \"requirements\": [\n    {\n      \"category\": \"{{requirement_category}}\",\n      \"product_name\": \"{{requirement_product_name}}\",\n      \"quantity\": \"{{requirement_quantity}}\",\n      \"unit\": \"{{requirement_unit}}\",\n      \"description\": \"{{requirement_description}}\"\n    }\n  ]\n}",
-          "continueOnHttpError": true,
-          "continueOnRequestError": true
-        }
-      }
-    },
-    {
       "id": "5259342c-9b24-5741-a117-063195169573",
       "type": "action",
       "position": {
-        "x": 7400,
-        "y": 7800
+        "x": 7900,
+        "y": 6900
       },
       "data": {
         "key": "@http/http-request",
@@ -4706,8 +4248,8 @@
       "id": "e8ff9165-f039-56a3-89df-950231e3e4cb",
       "type": "action",
       "position": {
-        "x": 7900,
-        "y": 7800
+        "x": 8400,
+        "y": 6900
       },
       "data": {
         "key": "@whatsapp/send-button-message",
@@ -4743,7 +4285,7 @@
                     "type": "reply",
                     "reply": {
                       "id": "vle/en/farmers/pages/add-order",
-                      "title": "Add Farmer Order"
+                      "title": "Farmer Order"
                     }
                   }
                 ]
@@ -4757,8 +4299,8 @@
       "id": "ce64e9a7-3777-5819-b9e5-354d94ab3745",
       "type": "action",
       "position": {
-        "x": 8400,
-        "y": 7800
+        "x": 6400,
+        "y": 7200
       },
       "data": {
         "key": "@http/http-request",
@@ -4784,8 +4326,8 @@
       "id": "74b65fb6-59a5-53f4-9206-f54c1eee5bb3",
       "type": "action",
       "position": {
-        "x": 6400,
-        "y": 8100
+        "x": 6900,
+        "y": 7200
       },
       "data": {
         "key": "@condition/condition-action",
@@ -4808,8 +4350,8 @@
       "id": "16bcc0a6-f546-50c9-aa9c-e35483a1f5ae",
       "type": "action",
       "position": {
-        "x": 6900,
-        "y": 8100
+        "x": 7400,
+        "y": 7200
       },
       "data": {
         "key": "@whatsapp/send-text-message",
@@ -4831,8 +4373,8 @@
       "id": "c812fa90-000c-51a4-b7c0-7db499aa0aef",
       "type": "action",
       "position": {
-        "x": 7400,
-        "y": 8100
+        "x": 7900,
+        "y": 7200
       },
       "data": {
         "key": "@whatsapp/send-text-message",
@@ -4854,8 +4396,8 @@
       "id": "cb73339e-4b39-5475-8d59-985230ad30a0",
       "type": "action",
       "position": {
-        "x": 7900,
-        "y": 8100
+        "x": 8400,
+        "y": 7200
       },
       "data": {
         "key": "@http/http-request",
@@ -4881,8 +4423,8 @@
       "id": "bbd5b6c0-5b08-5d55-aa27-28f7a00463d9",
       "type": "action",
       "position": {
-        "x": 8400,
-        "y": 8100
+        "x": 6400,
+        "y": 7500
       },
       "data": {
         "key": "@condition/condition-action",
@@ -4909,8 +4451,8 @@
       "id": "c825d00d-8f72-566e-8db5-d2a2f4ce19ee",
       "type": "action",
       "position": {
-        "x": 6400,
-        "y": 8400
+        "x": 6900,
+        "y": 7500
       },
       "data": {
         "key": "@whatsapp/send-text-message",
@@ -4932,8 +4474,8 @@
       "id": "cf9442fe-cbb1-5f4d-af6c-392c97e3d49c",
       "type": "action",
       "position": {
-        "x": 6900,
-        "y": 8400
+        "x": 7400,
+        "y": 7500
       },
       "data": {
         "key": "@whatsapp/send-text-message",
@@ -4952,34 +4494,11 @@
       }
     },
     {
-      "id": "227b58a4-04a1-55ca-afad-d921b27d0eba",
-      "type": "action",
-      "position": {
-        "x": 7400,
-        "y": 8400
-      },
-      "data": {
-        "key": "@whatsapp/send-text-message",
-        "title": "Krishivan Tasks",
-        "type": "action",
-        "nextHandle": true,
-        "attributes": {
-          "message": {
-            "type": "text",
-            "text": {
-              "body": "Krishivan Tasks feature coming soon. Please check back later.",
-              "preview_url": false
-            }
-          }
-        }
-      }
-    },
-    {
       "id": "d3b003f1-f47a-5e62-933a-f5c8e91be7aa",
       "type": "action",
       "position": {
         "x": 7900,
-        "y": 8400
+        "y": 7500
       },
       "data": {
         "key": "@whatsapp/send-button-message",
@@ -5016,7 +4535,7 @@
       "type": "action",
       "position": {
         "x": 8400,
-        "y": 8400
+        "y": 7500
       },
       "data": {
         "key": "@whatsapp/send-list-message",
@@ -5067,7 +4586,7 @@
       "type": "action",
       "position": {
         "x": 6400,
-        "y": 8700
+        "y": 7800
       },
       "data": {
         "key": "@condition/condition-action",
@@ -5096,7 +4615,7 @@
       "type": "action",
       "position": {
         "x": 6900,
-        "y": 8700
+        "y": 7800
       },
       "data": {
         "key": "@whatsapp/ask-question",
@@ -5124,7 +4643,7 @@
       "type": "action",
       "position": {
         "x": 7400,
-        "y": 8700
+        "y": 7800
       },
       "data": {
         "key": "@http/http-request",
@@ -5151,7 +4670,7 @@
       "type": "action",
       "position": {
         "x": 7900,
-        "y": 8700
+        "y": 7800
       },
       "data": {
         "key": "@condition/condition-action",
@@ -5183,7 +4702,7 @@
       "type": "action",
       "position": {
         "x": 6400,
-        "y": 9000
+        "y": 8100
       },
       "data": {
         "key": "@whatsapp/send-business-flow",
@@ -5196,29 +4715,11 @@
       }
     },
     {
-      "id": "c652f22a-b479-5c41-9ae0-a530cf671cae",
-      "type": "action",
-      "position": {
-        "x": 6900,
-        "y": 9000
-      },
-      "data": {
-        "key": "@whatsapp/send-business-flow",
-        "title": "Farmer and Requirement Form (hi)",
-        "type": "action",
-        "nextHandle": true,
-        "attributes": {
-          "language": "hi",
-          "registrationWithRequirement": true
-        }
-      }
-    },
-    {
       "id": "2a2c8a8f-b3da-57fd-b06a-98cd11282944",
       "type": "action",
       "position": {
-        "x": 7400,
-        "y": 9000
+        "x": 6900,
+        "y": 8100
       },
       "data": {
         "key": "@whatsapp/send-business-flow",
@@ -5235,8 +4736,8 @@
       "id": "5565f22a-e7b6-563d-a171-265a185d1e20",
       "type": "action",
       "position": {
-        "x": 7900,
-        "y": 9000
+        "x": 7400,
+        "y": 8100
       },
       "data": {
         "key": "@http/http-request",
@@ -5262,8 +4763,8 @@
       "id": "b41efb75-f947-535e-a1f9-878adf779ac4",
       "type": "action",
       "position": {
-        "x": 8400,
-        "y": 9000
+        "x": 7900,
+        "y": 8100
       },
       "data": {
         "key": "@http/http-request",
@@ -5289,8 +4790,8 @@
       "id": "16088c6e-d87a-5784-85f6-412b9a1c4445",
       "type": "action",
       "position": {
-        "x": 6400,
-        "y": 9300
+        "x": 8400,
+        "y": 8100
       },
       "data": {
         "key": "@condition/condition-action",
@@ -5317,8 +4818,8 @@
       "id": "89489abb-16b3-5b77-8ba7-f4e2c60765df",
       "type": "action",
       "position": {
-        "x": 6900,
-        "y": 9300
+        "x": 6400,
+        "y": 8400
       },
       "data": {
         "key": "@condition/condition-action",
@@ -5345,8 +4846,8 @@
       "id": "108a029f-fd66-5ea6-ae3a-84aed60ceb69",
       "type": "action",
       "position": {
-        "x": 7400,
-        "y": 9300
+        "x": 6900,
+        "y": 8400
       },
       "data": {
         "key": "@whatsapp/send-text-message",
@@ -5368,8 +4869,8 @@
       "id": "18e6c74e-4071-5aa5-8d45-ecc0671b2db5",
       "type": "action",
       "position": {
-        "x": 7900,
-        "y": 9300
+        "x": 7400,
+        "y": 8400
       },
       "data": {
         "key": "@whatsapp/send-text-message",
@@ -5391,8 +4892,8 @@
       "id": "bd4cba3c-41c2-5ba5-9b32-0a69836af817",
       "type": "action",
       "position": {
-        "x": 8400,
-        "y": 9300
+        "x": 7900,
+        "y": 8400
       },
       "data": {
         "key": "@whatsapp/send-text-message",
@@ -5411,451 +4912,11 @@
       }
     },
     {
-      "id": "2c51671b-93f6-5da2-a904-d7938b21d24d",
-      "type": "action",
-      "position": {
-        "x": 6400,
-        "y": 9600
-      },
-      "data": {
-        "key": "@condition/condition-action",
-        "title": "Form includes a requirement?",
-        "type": "action",
-        "nextHandle": false,
-        "attributes": {
-          "conditions": [
-            {
-              "field": "{{farmer_registration_with_requirement}}",
-              "comparator": "equals",
-              "value": true
-            },
-            {
-              "field": "{{requirement_category}}",
-              "comparator": "is_not_empty"
-            }
-          ],
-          "operator": "and"
-        }
-      }
-    },
-    {
-      "id": "1266ae4b-039c-5288-a395-5eda5ed11a4b",
-      "type": "action",
-      "position": {
-        "x": 6900,
-        "y": 9600
-      },
-      "data": {
-        "key": "@whatsapp/ask-question",
-        "title": "Requirement farmer (hi)",
-        "type": "action",
-        "nextHandle": true,
-        "attributes": {
-          "variable": "farmer_id",
-          "message": {
-            "type": "text",
-            "text": {
-              "body": "आवश्यकता जोड़ने के लिए किसान ID दर्ज करें।",
-              "preview_url": false
-            }
-          },
-          "format": {
-            "type": "text"
-          }
-        }
-      }
-    },
-    {
-      "id": "b0c9291f-c24a-569f-8c39-68994cb3f608",
-      "type": "action",
-      "position": {
-        "x": 7400,
-        "y": 9600
-      },
-      "data": {
-        "key": "@whatsapp/send-list-message",
-        "title": "Requirement category (hi)",
-        "type": "action",
-        "nextHandle": true,
-        "attributes": {
-          "variable": "requirement_category",
-          "message": {
-            "type": "interactive",
-            "interactive": {
-              "type": "list",
-              "body": {
-                "text": "आवश्यकता की श्रेणी चुनें।"
-              },
-              "action": {
-                "button": "एक सेवा चुनें",
-                "sections": [
-                  {
-                    "title": "श्रेणी",
-                    "rows": [
-                      {
-                        "id": "vle/hi/requirement/category/seeds",
-                        "title": "बीज",
-                        "description": ""
-                      },
-                      {
-                        "id": "vle/hi/requirement/category/fertilisers",
-                        "title": "उर्वरक",
-                        "description": ""
-                      },
-                      {
-                        "id": "vle/hi/requirement/category/pesticides",
-                        "title": "कीटनाशक",
-                        "description": ""
-                      },
-                      {
-                        "id": "vle/hi/requirement/category/farm_equipment",
-                        "title": "कृषि उपकरण",
-                        "description": ""
-                      },
-                      {
-                        "id": "vle/hi/requirement/category/sell_produce",
-                        "title": "उपज बेचें",
-                        "description": ""
-                      },
-                      {
-                        "id": "vle/hi/requirement/category/crop_advisory",
-                        "title": "फसल सलाह",
-                        "description": ""
-                      },
-                      {
-                        "id": "vle/hi/requirement/category/financial_assistance",
-                        "title": "वित्तीय सहायता",
-                        "description": ""
-                      },
-                      {
-                        "id": "vle/hi/requirement/category/government_schemes",
-                        "title": "सरकारी योजनाएँ",
-                        "description": ""
-                      },
-                      {
-                        "id": "vle/hi/requirement/category/irrigation",
-                        "title": "सिंचाई",
-                        "description": ""
-                      },
-                      {
-                        "id": "vle/hi/requirement/category/more",
-                        "title": "और श्रेणियाँ",
-                        "description": ""
-                      }
-                    ]
-                  }
-                ]
-              }
-            }
-          }
-        }
-      }
-    },
-    {
-      "id": "5c0dd7b6-cab1-526c-948a-bbaf487f7c09",
-      "type": "action",
-      "position": {
-        "x": 7900,
-        "y": 9600
-      },
-      "data": {
-        "key": "@whatsapp/send-list-message",
-        "title": "More requirement categories (hi)",
-        "type": "action",
-        "nextHandle": true,
-        "attributes": {
-          "variable": "requirement_category",
-          "message": {
-            "type": "interactive",
-            "interactive": {
-              "type": "list",
-              "body": {
-                "text": "आवश्यकता की श्रेणी चुनें।"
-              },
-              "action": {
-                "button": "एक सेवा चुनें",
-                "sections": [
-                  {
-                    "title": "श्रेणी",
-                    "rows": [
-                      {
-                        "id": "vle/hi/requirement/category-more/soil_testing",
-                        "title": "मृदा परीक्षण",
-                        "description": ""
-                      },
-                      {
-                        "id": "vle/hi/requirement/category-more/other",
-                        "title": "अन्य",
-                        "description": ""
-                      }
-                    ]
-                  }
-                ]
-              }
-            }
-          }
-        }
-      }
-    },
-    {
-      "id": "47fbb519-511b-5416-8ff5-7a793320c67b",
-      "type": "action",
-      "position": {
-        "x": 8400,
-        "y": 9600
-      },
-      "data": {
-        "key": "@whatsapp/ask-question",
-        "title": "Requirement product (hi)",
-        "type": "action",
-        "nextHandle": true,
-        "attributes": {
-          "variable": "requirement_product_name",
-          "message": {
-            "type": "text",
-            "text": {
-              "body": "उत्पाद का नाम लिखें (वैकल्पिक)। खाली छोड़ने के लिए Skip दबाएँ।",
-              "preview_url": false
-            }
-          },
-          "format": {
-            "type": "text"
-          },
-          "skipButton": {
-            "id": "vle/hi/requirement/product/skip",
-            "title": "छोड़ें"
-          }
-        }
-      }
-    },
-    {
-      "id": "2f818822-ece4-5a53-a69d-de956324e297",
-      "type": "action",
-      "position": {
-        "x": 6400,
-        "y": 9900
-      },
-      "data": {
-        "key": "@whatsapp/ask-question",
-        "title": "Requirement quantity (hi)",
-        "type": "action",
-        "nextHandle": true,
-        "attributes": {
-          "variable": "requirement_quantity",
-          "message": {
-            "type": "text",
-            "text": {
-              "body": "मात्रा लिखें (वैकल्पिक)। खाली छोड़ने के लिए Skip दबाएँ।",
-              "preview_url": false
-            }
-          },
-          "format": {
-            "type": "text"
-          },
-          "skipButton": {
-            "id": "vle/hi/requirement/quantity/skip",
-            "title": "छोड़ें"
-          }
-        }
-      }
-    },
-    {
-      "id": "5a159965-cc4b-55bc-aaef-f700cf90dad9",
-      "type": "action",
-      "position": {
-        "x": 6900,
-        "y": 9900
-      },
-      "data": {
-        "key": "@whatsapp/ask-question",
-        "title": "Requirement unit (hi)",
-        "type": "action",
-        "nextHandle": true,
-        "attributes": {
-          "variable": "requirement_unit",
-          "message": {
-            "type": "text",
-            "text": {
-              "body": "इकाई लिखें (वैकल्पिक, जैसे kg)। खाली छोड़ने के लिए Skip दबाएँ।",
-              "preview_url": false
-            }
-          },
-          "format": {
-            "type": "text"
-          },
-          "skipButton": {
-            "id": "vle/hi/requirement/unit/skip",
-            "title": "छोड़ें"
-          }
-        }
-      }
-    },
-    {
-      "id": "e6413a54-6592-5a9d-a7ae-fbb7e7e9306f",
-      "type": "action",
-      "position": {
-        "x": 7400,
-        "y": 9900
-      },
-      "data": {
-        "key": "@whatsapp/ask-question",
-        "title": "Requirement description (hi)",
-        "type": "action",
-        "nextHandle": true,
-        "attributes": {
-          "variable": "requirement_description",
-          "message": {
-            "type": "text",
-            "text": {
-              "body": "आवश्यकता का विवरण लिखें (वैकल्पिक)। खाली छोड़ने के लिए Skip दबाएँ।",
-              "preview_url": false
-            }
-          },
-          "format": {
-            "type": "text"
-          },
-          "skipButton": {
-            "id": "vle/hi/requirement/description/skip",
-            "title": "छोड़ें"
-          }
-        }
-      }
-    },
-    {
-      "id": "0ef2ad0b-b6ad-512d-9c20-b57da208c8c3",
-      "type": "action",
-      "position": {
-        "x": 7900,
-        "y": 9900
-      },
-      "data": {
-        "key": "@http/http-request",
-        "title": "Save farmer requirement",
-        "type": "action",
-        "nextHandle": true,
-        "attributes": {
-          "method": "POST",
-          "url": "https://l07yapr0ub.execute-api.ap-south-1.amazonaws.com/prod/farmer-function/api/vle/farmers/{{farmer_id}}/requirements",
-          "headers": [
-            {
-              "key": "Content-Type",
-              "value": "application/json"
-            }
-          ],
-          "params": [],
-          "body": "{\n  \"requirements\": [\n    {\n      \"category\": \"{{requirement_category}}\",\n      \"product_name\": \"{{requirement_product_name}}\",\n      \"quantity\": \"{{requirement_quantity}}\",\n      \"unit\": \"{{requirement_unit}}\",\n      \"description\": \"{{requirement_description}}\"\n    }\n  ]\n}",
-          "continueOnHttpError": true
-        }
-      }
-    },
-    {
-      "id": "7b222b86-e2c8-5747-b0cd-07a5faa98b6b",
-      "type": "action",
-      "position": {
-        "x": 8400,
-        "y": 9900
-      },
-      "data": {
-        "key": "@condition/condition-action",
-        "title": "Requirement saved?",
-        "type": "action",
-        "nextHandle": false,
-        "attributes": {
-          "conditions": [
-            {
-              "field": "{{http_response.success}}",
-              "comparator": "equals",
-              "value": true
-            },
-            {
-              "field": "{{http_response.data.requirement_ids}}",
-              "comparator": "is_not_empty"
-            }
-          ],
-          "operator": "and"
-        }
-      }
-    },
-    {
-      "id": "97f71629-0377-51a4-a2b4-382debc8862c",
-      "type": "action",
-      "position": {
-        "x": 6400,
-        "y": 10200
-      },
-      "data": {
-        "key": "@whatsapp/send-text-message",
-        "title": "Requirement saved",
-        "type": "action",
-        "nextHandle": true,
-        "attributes": {
-          "message": {
-            "type": "text",
-            "text": {
-              "body": "किसान की आवश्यकता जोड़ दी गई है।",
-              "preview_url": false
-            }
-          }
-        }
-      }
-    },
-    {
-      "id": "7b72df0d-4d03-558a-ba99-e86348fe20d4",
-      "type": "action",
-      "position": {
-        "x": 6900,
-        "y": 10200
-      },
-      "data": {
-        "key": "@whatsapp/send-text-message",
-        "title": "Requirement save failed",
-        "type": "action",
-        "nextHandle": true,
-        "attributes": {
-          "message": {
-            "type": "text",
-            "text": {
-              "body": "आवश्यकता सेव होने की पुष्टि नहीं हो सकी। दोबारा कोशिश करने से पहले इस किसान की आवश्यकताएँ जाँचें।",
-              "preview_url": false
-            }
-          }
-        }
-      }
-    },
-    {
-      "id": "3f23fcd6-cea0-5bb7-9ec7-94c46f681bb7",
-      "type": "action",
-      "position": {
-        "x": 7400,
-        "y": 10200
-      },
-      "data": {
-        "key": "@http/http-request",
-        "title": "Save registration form requirement",
-        "type": "action",
-        "nextHandle": true,
-        "attributes": {
-          "method": "POST",
-          "url": "https://l07yapr0ub.execute-api.ap-south-1.amazonaws.com/prod/farmer-function/api/vle/farmers/{{http_response.data.farmer_id}}/requirements",
-          "headers": [
-            {
-              "key": "Content-Type",
-              "value": "application/json"
-            }
-          ],
-          "params": [],
-          "body": "{\n  \"requirements\": [\n    {\n      \"category\": \"{{requirement_category}}\",\n      \"product_name\": \"{{requirement_product_name}}\",\n      \"quantity\": \"{{requirement_quantity}}\",\n      \"unit\": \"{{requirement_unit}}\",\n      \"description\": \"{{requirement_description}}\"\n    }\n  ]\n}",
-          "continueOnHttpError": true,
-          "continueOnRequestError": true
-        }
-      }
-    },
-    {
       "id": "8f2b633f-5773-5748-8e91-5237e117ff62",
       "type": "action",
       "position": {
-        "x": 7900,
-        "y": 10200
+        "x": 8400,
+        "y": 8400
       },
       "data": {
         "key": "@http/http-request",
@@ -5890,8 +4951,8 @@
       "id": "3847933c-39eb-5bf2-9c8e-2b49ba46439e",
       "type": "action",
       "position": {
-        "x": 8400,
-        "y": 10200
+        "x": 6400,
+        "y": 8700
       },
       "data": {
         "key": "@whatsapp/send-button-message",
@@ -5941,8 +5002,8 @@
       "id": "ba691c89-87dd-53e5-beb2-0ea5db2f8a1e",
       "type": "action",
       "position": {
-        "x": 6400,
-        "y": 10500
+        "x": 6900,
+        "y": 8700
       },
       "data": {
         "key": "@http/http-request",
@@ -5968,8 +5029,8 @@
       "id": "85dbe241-193e-5d94-90a1-d6b3d673dabb",
       "type": "action",
       "position": {
-        "x": 6900,
-        "y": 10500
+        "x": 7400,
+        "y": 8700
       },
       "data": {
         "key": "@condition/condition-action",
@@ -5992,8 +5053,8 @@
       "id": "922278b2-6fe8-5aaa-bd56-9485a1970e50",
       "type": "action",
       "position": {
-        "x": 7400,
-        "y": 10500
+        "x": 7900,
+        "y": 8700
       },
       "data": {
         "key": "@whatsapp/send-text-message",
@@ -6015,8 +5076,8 @@
       "id": "6c31f174-6c02-54cf-bf66-a50c9f6184f8",
       "type": "action",
       "position": {
-        "x": 7900,
-        "y": 10500
+        "x": 8400,
+        "y": 8700
       },
       "data": {
         "key": "@whatsapp/send-text-message",
@@ -6038,8 +5099,8 @@
       "id": "b489a355-741c-5887-9a50-2748d8af5a32",
       "type": "action",
       "position": {
-        "x": 8400,
-        "y": 10500
+        "x": 6400,
+        "y": 9000
       },
       "data": {
         "key": "@http/http-request",
@@ -6065,8 +5126,8 @@
       "id": "6d3ea037-14cc-591e-a0ce-5494af97d4b9",
       "type": "action",
       "position": {
-        "x": 6400,
-        "y": 10800
+        "x": 6900,
+        "y": 9000
       },
       "data": {
         "key": "@condition/condition-action",
@@ -6093,8 +5154,8 @@
       "id": "ce8863e2-03ab-5df2-9188-a5ba894c3c90",
       "type": "action",
       "position": {
-        "x": 6900,
-        "y": 10800
+        "x": 7400,
+        "y": 9000
       },
       "data": {
         "key": "@whatsapp/send-text-message",
@@ -6116,8 +5177,8 @@
       "id": "de02dc56-2c93-55d9-bae9-3817f0d8e96b",
       "type": "action",
       "position": {
-        "x": 7400,
-        "y": 10800
+        "x": 7900,
+        "y": 9000
       },
       "data": {
         "key": "@whatsapp/send-text-message",
@@ -6136,34 +5197,11 @@
       }
     },
     {
-      "id": "4bc53c48-0008-5147-952e-1193b6b0a09e",
-      "type": "action",
-      "position": {
-        "x": 7900,
-        "y": 10800
-      },
-      "data": {
-        "key": "@whatsapp/send-text-message",
-        "title": "Krishivan Tasks",
-        "type": "action",
-        "nextHandle": true,
-        "attributes": {
-          "message": {
-            "type": "text",
-            "text": {
-              "body": "Krishivan Tasks feature coming soon. Please check back later.",
-              "preview_url": false
-            }
-          }
-        }
-      }
-    },
-    {
       "id": "c2c124e8-7fb1-5927-9ccc-45fdfa1d1797",
       "type": "action",
       "position": {
         "x": 8400,
-        "y": 10800
+        "y": 9000
       },
       "data": {
         "key": "@whatsapp/send-button-message",
@@ -6200,7 +5238,7 @@
       "type": "action",
       "position": {
         "x": 6400,
-        "y": 11100
+        "y": 9300
       },
       "data": {
         "key": "@whatsapp/send-list-message",
@@ -6251,7 +5289,7 @@
       "type": "action",
       "position": {
         "x": 6900,
-        "y": 11100
+        "y": 9300
       },
       "data": {
         "key": "@condition/condition-action",
@@ -6280,7 +5318,7 @@
       "type": "action",
       "position": {
         "x": 7400,
-        "y": 11100
+        "y": 9300
       },
       "data": {
         "key": "@whatsapp/ask-question",
@@ -6308,7 +5346,7 @@
       "type": "action",
       "position": {
         "x": 7900,
-        "y": 11100
+        "y": 9300
       },
       "data": {
         "key": "@http/http-request",
@@ -6335,7 +5373,7 @@
       "type": "action",
       "position": {
         "x": 8400,
-        "y": 11100
+        "y": 9300
       },
       "data": {
         "key": "@condition/condition-action",
@@ -6367,7 +5405,7 @@
       "type": "action",
       "position": {
         "x": 6900,
-        "y": 11400
+        "y": 9600
       },
       "data": {
         "key": "@whatsapp/send-business-flow",
@@ -6380,29 +5418,11 @@
       }
     },
     {
-      "id": "5c4dc44c-4d83-5dc5-bf22-0f5ae3738899",
-      "type": "action",
-      "position": {
-        "x": 7400,
-        "y": 11400
-      },
-      "data": {
-        "key": "@whatsapp/send-business-flow",
-        "title": "Farmer and Requirement Form (te)",
-        "type": "action",
-        "nextHandle": true,
-        "attributes": {
-          "language": "te",
-          "registrationWithRequirement": true
-        }
-      }
-    },
-    {
       "id": "a0cde522-76e2-5589-8505-a06a1ee1072d",
       "type": "action",
       "position": {
-        "x": 7900,
-        "y": 11400
+        "x": 7400,
+        "y": 9600
       },
       "data": {
         "key": "@whatsapp/send-business-flow",
@@ -6419,8 +5439,8 @@
       "id": "abfb9040-c36a-51e4-ad64-915735b1a40c",
       "type": "action",
       "position": {
-        "x": 8400,
-        "y": 11400
+        "x": 7900,
+        "y": 9600
       },
       "data": {
         "key": "@http/http-request",
@@ -6446,8 +5466,8 @@
       "id": "9e22c09c-52a9-5e8d-8a07-66baf81bc9cd",
       "type": "action",
       "position": {
-        "x": 6400,
-        "y": 11700
+        "x": 8400,
+        "y": 9600
       },
       "data": {
         "key": "@http/http-request",
@@ -6473,8 +5493,8 @@
       "id": "92a0779c-0cb9-5738-b2cd-891853af7a1b",
       "type": "action",
       "position": {
-        "x": 6900,
-        "y": 11700
+        "x": 6400,
+        "y": 9900
       },
       "data": {
         "key": "@condition/condition-action",
@@ -6501,8 +5521,8 @@
       "id": "0f9e244a-84c5-5d6c-a0ac-be63172b1b84",
       "type": "action",
       "position": {
-        "x": 7400,
-        "y": 11700
+        "x": 6900,
+        "y": 9900
       },
       "data": {
         "key": "@condition/condition-action",
@@ -6529,8 +5549,8 @@
       "id": "dd2bfca8-ac4a-57df-940d-703376b6a8a8",
       "type": "action",
       "position": {
-        "x": 7900,
-        "y": 11700
+        "x": 7400,
+        "y": 9900
       },
       "data": {
         "key": "@whatsapp/send-text-message",
@@ -6552,8 +5572,8 @@
       "id": "e9df05eb-c4da-57d6-acf3-d49241f1cd6d",
       "type": "action",
       "position": {
-        "x": 8400,
-        "y": 11700
+        "x": 7900,
+        "y": 9900
       },
       "data": {
         "key": "@whatsapp/send-text-message",
@@ -6575,8 +5595,8 @@
       "id": "7a8df380-74c7-5fd6-b329-06da002ca899",
       "type": "action",
       "position": {
-        "x": 6400,
-        "y": 12000
+        "x": 8400,
+        "y": 9900
       },
       "data": {
         "key": "@whatsapp/send-text-message",
@@ -6595,451 +5615,11 @@
       }
     },
     {
-      "id": "c605416c-2b4d-5094-9fbc-5ce6bde20f2c",
-      "type": "action",
-      "position": {
-        "x": 6900,
-        "y": 12000
-      },
-      "data": {
-        "key": "@condition/condition-action",
-        "title": "Form includes a requirement?",
-        "type": "action",
-        "nextHandle": false,
-        "attributes": {
-          "conditions": [
-            {
-              "field": "{{farmer_registration_with_requirement}}",
-              "comparator": "equals",
-              "value": true
-            },
-            {
-              "field": "{{requirement_category}}",
-              "comparator": "is_not_empty"
-            }
-          ],
-          "operator": "and"
-        }
-      }
-    },
-    {
-      "id": "d08dd964-bd84-5c6c-98f4-3c56c90b1e1b",
-      "type": "action",
-      "position": {
-        "x": 7400,
-        "y": 12000
-      },
-      "data": {
-        "key": "@whatsapp/ask-question",
-        "title": "Requirement farmer (te)",
-        "type": "action",
-        "nextHandle": true,
-        "attributes": {
-          "variable": "farmer_id",
-          "message": {
-            "type": "text",
-            "text": {
-              "body": "అవసరాన్ని జోడించడానికి రైతు ID నమోదు చేయండి.",
-              "preview_url": false
-            }
-          },
-          "format": {
-            "type": "text"
-          }
-        }
-      }
-    },
-    {
-      "id": "f70a1427-0141-5e45-9030-907d944d9e85",
-      "type": "action",
-      "position": {
-        "x": 7900,
-        "y": 12000
-      },
-      "data": {
-        "key": "@whatsapp/send-list-message",
-        "title": "Requirement category (te)",
-        "type": "action",
-        "nextHandle": true,
-        "attributes": {
-          "variable": "requirement_category",
-          "message": {
-            "type": "interactive",
-            "interactive": {
-              "type": "list",
-              "body": {
-                "text": "అవసరపు వర్గాన్ని ఎంచుకోండి."
-              },
-              "action": {
-                "button": "ఒక సేవను ఎంచుకోండి",
-                "sections": [
-                  {
-                    "title": "వర్గం",
-                    "rows": [
-                      {
-                        "id": "vle/te/requirement/category/seeds",
-                        "title": "విత్తనాలు",
-                        "description": ""
-                      },
-                      {
-                        "id": "vle/te/requirement/category/fertilisers",
-                        "title": "ఎరువులు",
-                        "description": ""
-                      },
-                      {
-                        "id": "vle/te/requirement/category/pesticides",
-                        "title": "పురుగుమందులు",
-                        "description": ""
-                      },
-                      {
-                        "id": "vle/te/requirement/category/farm_equipment",
-                        "title": "వ్యవసాయ పరికరాలు",
-                        "description": ""
-                      },
-                      {
-                        "id": "vle/te/requirement/category/sell_produce",
-                        "title": "పంటలను అమ్మండి",
-                        "description": ""
-                      },
-                      {
-                        "id": "vle/te/requirement/category/crop_advisory",
-                        "title": "పంట సలహా",
-                        "description": ""
-                      },
-                      {
-                        "id": "vle/te/requirement/category/financial_assistance",
-                        "title": "ఆర్థిక సహాయం",
-                        "description": ""
-                      },
-                      {
-                        "id": "vle/te/requirement/category/government_schemes",
-                        "title": "ప్రభుత్వ పథకాలు",
-                        "description": ""
-                      },
-                      {
-                        "id": "vle/te/requirement/category/irrigation",
-                        "title": "నీటిపారుదల",
-                        "description": ""
-                      },
-                      {
-                        "id": "vle/te/requirement/category/more",
-                        "title": "మరిన్ని వర్గాలు",
-                        "description": ""
-                      }
-                    ]
-                  }
-                ]
-              }
-            }
-          }
-        }
-      }
-    },
-    {
-      "id": "c8dcfef5-140d-5366-80c7-1347e8e4c18d",
-      "type": "action",
-      "position": {
-        "x": 8400,
-        "y": 12000
-      },
-      "data": {
-        "key": "@whatsapp/send-list-message",
-        "title": "More requirement categories (te)",
-        "type": "action",
-        "nextHandle": true,
-        "attributes": {
-          "variable": "requirement_category",
-          "message": {
-            "type": "interactive",
-            "interactive": {
-              "type": "list",
-              "body": {
-                "text": "అవసరపు వర్గాన్ని ఎంచుకోండి."
-              },
-              "action": {
-                "button": "ఒక సేవను ఎంచుకోండి",
-                "sections": [
-                  {
-                    "title": "వర్గం",
-                    "rows": [
-                      {
-                        "id": "vle/te/requirement/category-more/soil_testing",
-                        "title": "నేల పరీక్ష",
-                        "description": ""
-                      },
-                      {
-                        "id": "vle/te/requirement/category-more/other",
-                        "title": "ఇతర",
-                        "description": ""
-                      }
-                    ]
-                  }
-                ]
-              }
-            }
-          }
-        }
-      }
-    },
-    {
-      "id": "c2153479-ab77-520c-b683-52d2f4906946",
-      "type": "action",
-      "position": {
-        "x": 6400,
-        "y": 12300
-      },
-      "data": {
-        "key": "@whatsapp/ask-question",
-        "title": "Requirement product (te)",
-        "type": "action",
-        "nextHandle": true,
-        "attributes": {
-          "variable": "requirement_product_name",
-          "message": {
-            "type": "text",
-            "text": {
-              "body": "ఉత్పత్తి పేరును నమోదు చేయండి (ఐచ్ఛికం). ఖాళీగా ఉంచడానికి Skip నొక్కండి.",
-              "preview_url": false
-            }
-          },
-          "format": {
-            "type": "text"
-          },
-          "skipButton": {
-            "id": "vle/te/requirement/product/skip",
-            "title": "దాటవేయి"
-          }
-        }
-      }
-    },
-    {
-      "id": "e3b1a347-4d7a-54e2-af59-eb365399b5d5",
-      "type": "action",
-      "position": {
-        "x": 6900,
-        "y": 12300
-      },
-      "data": {
-        "key": "@whatsapp/ask-question",
-        "title": "Requirement quantity (te)",
-        "type": "action",
-        "nextHandle": true,
-        "attributes": {
-          "variable": "requirement_quantity",
-          "message": {
-            "type": "text",
-            "text": {
-              "body": "పరిమాణాన్ని నమోదు చేయండి (ఐచ్ఛికం). ఖాళీగా ఉంచడానికి Skip నొక్కండి.",
-              "preview_url": false
-            }
-          },
-          "format": {
-            "type": "text"
-          },
-          "skipButton": {
-            "id": "vle/te/requirement/quantity/skip",
-            "title": "దాటవేయి"
-          }
-        }
-      }
-    },
-    {
-      "id": "d1dd5f79-dbaf-5583-be23-69a38ba83911",
-      "type": "action",
-      "position": {
-        "x": 7400,
-        "y": 12300
-      },
-      "data": {
-        "key": "@whatsapp/ask-question",
-        "title": "Requirement unit (te)",
-        "type": "action",
-        "nextHandle": true,
-        "attributes": {
-          "variable": "requirement_unit",
-          "message": {
-            "type": "text",
-            "text": {
-              "body": "యూనిట్‌ను నమోదు చేయండి (ఐచ్ఛికం, ఉదా. kg). ఖాళీగా ఉంచడానికి Skip నొక్కండి.",
-              "preview_url": false
-            }
-          },
-          "format": {
-            "type": "text"
-          },
-          "skipButton": {
-            "id": "vle/te/requirement/unit/skip",
-            "title": "దాటవేయి"
-          }
-        }
-      }
-    },
-    {
-      "id": "c56fceea-eb15-50dc-ad17-2d017c136642",
-      "type": "action",
-      "position": {
-        "x": 7900,
-        "y": 12300
-      },
-      "data": {
-        "key": "@whatsapp/ask-question",
-        "title": "Requirement description (te)",
-        "type": "action",
-        "nextHandle": true,
-        "attributes": {
-          "variable": "requirement_description",
-          "message": {
-            "type": "text",
-            "text": {
-              "body": "అవసరాన్ని వివరించండి (ఐచ్ఛికం). ఖాళీగా ఉంచడానికి Skip నొక్కండి.",
-              "preview_url": false
-            }
-          },
-          "format": {
-            "type": "text"
-          },
-          "skipButton": {
-            "id": "vle/te/requirement/description/skip",
-            "title": "దాటవేయి"
-          }
-        }
-      }
-    },
-    {
-      "id": "b95f5b66-2e49-58ec-8e86-70547e37c04f",
-      "type": "action",
-      "position": {
-        "x": 8400,
-        "y": 12300
-      },
-      "data": {
-        "key": "@http/http-request",
-        "title": "Save farmer requirement",
-        "type": "action",
-        "nextHandle": true,
-        "attributes": {
-          "method": "POST",
-          "url": "https://l07yapr0ub.execute-api.ap-south-1.amazonaws.com/prod/farmer-function/api/vle/farmers/{{farmer_id}}/requirements",
-          "headers": [
-            {
-              "key": "Content-Type",
-              "value": "application/json"
-            }
-          ],
-          "params": [],
-          "body": "{\n  \"requirements\": [\n    {\n      \"category\": \"{{requirement_category}}\",\n      \"product_name\": \"{{requirement_product_name}}\",\n      \"quantity\": \"{{requirement_quantity}}\",\n      \"unit\": \"{{requirement_unit}}\",\n      \"description\": \"{{requirement_description}}\"\n    }\n  ]\n}",
-          "continueOnHttpError": true
-        }
-      }
-    },
-    {
-      "id": "15447825-4617-5951-85ed-2ffdbc536105",
-      "type": "action",
-      "position": {
-        "x": 6400,
-        "y": 12600
-      },
-      "data": {
-        "key": "@condition/condition-action",
-        "title": "Requirement saved?",
-        "type": "action",
-        "nextHandle": false,
-        "attributes": {
-          "conditions": [
-            {
-              "field": "{{http_response.success}}",
-              "comparator": "equals",
-              "value": true
-            },
-            {
-              "field": "{{http_response.data.requirement_ids}}",
-              "comparator": "is_not_empty"
-            }
-          ],
-          "operator": "and"
-        }
-      }
-    },
-    {
-      "id": "1fb93305-e9c0-5b0e-871c-e30dfb8b288b",
-      "type": "action",
-      "position": {
-        "x": 6900,
-        "y": 12600
-      },
-      "data": {
-        "key": "@whatsapp/send-text-message",
-        "title": "Requirement saved",
-        "type": "action",
-        "nextHandle": true,
-        "attributes": {
-          "message": {
-            "type": "text",
-            "text": {
-              "body": "రైతు అవసరం విజయవంతంగా జోడించబడింది.",
-              "preview_url": false
-            }
-          }
-        }
-      }
-    },
-    {
-      "id": "b268bf8c-12cf-5869-9434-674dbc67b295",
-      "type": "action",
-      "position": {
-        "x": 7400,
-        "y": 12600
-      },
-      "data": {
-        "key": "@whatsapp/send-text-message",
-        "title": "Requirement save failed",
-        "type": "action",
-        "nextHandle": true,
-        "attributes": {
-          "message": {
-            "type": "text",
-            "text": {
-              "body": "అవసరం సేవ్ అయిందని నిర్ధారించలేకపోయాము. మళ్లీ ప్రయత్నించే ముందు ఈ రైతు అవసరాలను తనిఖీ చేయండి.",
-              "preview_url": false
-            }
-          }
-        }
-      }
-    },
-    {
-      "id": "b1add93e-6d9b-531b-8411-0641a3053ff3",
-      "type": "action",
-      "position": {
-        "x": 7900,
-        "y": 12600
-      },
-      "data": {
-        "key": "@http/http-request",
-        "title": "Save registration form requirement",
-        "type": "action",
-        "nextHandle": true,
-        "attributes": {
-          "method": "POST",
-          "url": "https://l07yapr0ub.execute-api.ap-south-1.amazonaws.com/prod/farmer-function/api/vle/farmers/{{http_response.data.farmer_id}}/requirements",
-          "headers": [
-            {
-              "key": "Content-Type",
-              "value": "application/json"
-            }
-          ],
-          "params": [],
-          "body": "{\n  \"requirements\": [\n    {\n      \"category\": \"{{requirement_category}}\",\n      \"product_name\": \"{{requirement_product_name}}\",\n      \"quantity\": \"{{requirement_quantity}}\",\n      \"unit\": \"{{requirement_unit}}\",\n      \"description\": \"{{requirement_description}}\"\n    }\n  ]\n}",
-          "continueOnHttpError": true,
-          "continueOnRequestError": true
-        }
-      }
-    },
-    {
       "id": "daa5374a-c306-5a4e-a054-55d361de20bf",
       "type": "action",
       "position": {
-        "x": 8400,
-        "y": 12600
+        "x": 6400,
+        "y": 10200
       },
       "data": {
         "key": "@http/http-request",
@@ -7074,8 +5654,8 @@
       "id": "4ac69053-7b9b-5679-ae8c-fcc806b8c480",
       "type": "action",
       "position": {
-        "x": 6400,
-        "y": 12900
+        "x": 6900,
+        "y": 10200
       },
       "data": {
         "key": "@whatsapp/send-button-message",
@@ -7125,8 +5705,8 @@
       "id": "bf56b1a6-092c-5d60-8caf-53d65e225e11",
       "type": "action",
       "position": {
-        "x": 6900,
-        "y": 12900
+        "x": 7400,
+        "y": 10200
       },
       "data": {
         "key": "@http/http-request",
@@ -7152,8 +5732,8 @@
       "id": "76b8341f-bf9c-5224-b438-5673789f15e9",
       "type": "action",
       "position": {
-        "x": 7400,
-        "y": 12900
+        "x": 7900,
+        "y": 10200
       },
       "data": {
         "key": "@condition/condition-action",
@@ -7176,8 +5756,8 @@
       "id": "b26e8b81-ce9a-52d2-85ad-a7fbcb3225ea",
       "type": "action",
       "position": {
-        "x": 7900,
-        "y": 12900
+        "x": 8400,
+        "y": 10200
       },
       "data": {
         "key": "@whatsapp/send-text-message",
@@ -7199,8 +5779,8 @@
       "id": "4239a526-0996-5a28-a249-ae72cd508920",
       "type": "action",
       "position": {
-        "x": 8400,
-        "y": 12900
+        "x": 6400,
+        "y": 10500
       },
       "data": {
         "key": "@whatsapp/send-text-message",
@@ -7222,8 +5802,8 @@
       "id": "143225f6-09cc-5ee4-9aa7-18e28ce2f573",
       "type": "action",
       "position": {
-        "x": 6400,
-        "y": 13200
+        "x": 6900,
+        "y": 10500
       },
       "data": {
         "key": "@http/http-request",
@@ -7249,8 +5829,8 @@
       "id": "21b95af6-dc2c-5511-a1f4-901a9206fb4e",
       "type": "action",
       "position": {
-        "x": 6900,
-        "y": 13200
+        "x": 7400,
+        "y": 10500
       },
       "data": {
         "key": "@condition/condition-action",
@@ -7277,8 +5857,8 @@
       "id": "64966ac1-151b-5b35-a5a1-5be99a78afd8",
       "type": "action",
       "position": {
-        "x": 7400,
-        "y": 13200
+        "x": 7900,
+        "y": 10500
       },
       "data": {
         "key": "@whatsapp/send-text-message",
@@ -7300,8 +5880,8 @@
       "id": "d2fbc2a8-1088-5a91-ba08-988aecf65875",
       "type": "action",
       "position": {
-        "x": 7900,
-        "y": 13200
+        "x": 8400,
+        "y": 10500
       },
       "data": {
         "key": "@whatsapp/send-text-message",
@@ -7320,34 +5900,11 @@
       }
     },
     {
-      "id": "cbb796a2-81aa-543f-81dd-b46efc749630",
-      "type": "action",
-      "position": {
-        "x": 8400,
-        "y": 13200
-      },
-      "data": {
-        "key": "@whatsapp/send-text-message",
-        "title": "Krishivan Tasks",
-        "type": "action",
-        "nextHandle": true,
-        "attributes": {
-          "message": {
-            "type": "text",
-            "text": {
-              "body": "Krishivan Tasks feature coming soon. Please check back later.",
-              "preview_url": false
-            }
-          }
-        }
-      }
-    },
-    {
       "id": "054605ec-d76b-5446-8fca-2edd6a3e668a",
       "type": "action",
       "position": {
         "x": 6400,
-        "y": 13500
+        "y": 10800
       },
       "data": {
         "key": "@whatsapp/send-button-message",
@@ -7385,7 +5942,7 @@
       "type": "action",
       "position": {
         "x": 6900,
-        "y": 13500
+        "y": 10800
       },
       "data": {
         "key": "@whatsapp/send-list-message",
@@ -7437,7 +5994,7 @@
       "type": "action",
       "position": {
         "x": 7400,
-        "y": 13500
+        "y": 10800
       },
       "data": {
         "key": "@condition/condition-action",
@@ -7467,7 +6024,7 @@
       "type": "action",
       "position": {
         "x": 7900,
-        "y": 13500
+        "y": 10800
       },
       "data": {
         "key": "@whatsapp/ask-question",
@@ -7497,7 +6054,7 @@
       "type": "action",
       "position": {
         "x": 8400,
-        "y": 13500
+        "y": 10800
       },
       "data": {
         "key": "@http/http-request",
@@ -7525,7 +6082,7 @@
       "type": "action",
       "position": {
         "x": 6400,
-        "y": 13800
+        "y": 11100
       },
       "data": {
         "key": "@condition/condition-action",
@@ -7558,7 +6115,7 @@
       "type": "action",
       "position": {
         "x": 7400,
-        "y": 13800
+        "y": 11100
       },
       "data": {
         "key": "@whatsapp/send-business-flow",
@@ -7572,30 +6129,11 @@
       }
     },
     {
-      "id": "bf0a4dde-7bdd-591f-a27d-4896a81342d5",
-      "type": "action",
-      "position": {
-        "x": 7900,
-        "y": 13800
-      },
-      "data": {
-        "key": "@whatsapp/send-business-flow",
-        "title": "Farmer and Requirement Form (kn)",
-        "type": "action",
-        "locale": "kn",
-        "nextHandle": true,
-        "attributes": {
-          "language": "kn",
-          "registrationWithRequirement": true
-        }
-      }
-    },
-    {
       "id": "3e89b173-8f20-5037-9511-88ee6c4eaecf",
       "type": "action",
       "position": {
-        "x": 8400,
-        "y": 13800
+        "x": 7900,
+        "y": 11100
       },
       "data": {
         "key": "@whatsapp/send-business-flow",
@@ -7613,8 +6151,8 @@
       "id": "8c6e00c7-7d98-52fa-a9b8-f51d48c6d437",
       "type": "action",
       "position": {
-        "x": 6400,
-        "y": 14100
+        "x": 8400,
+        "y": 11100
       },
       "data": {
         "key": "@http/http-request",
@@ -7641,8 +6179,8 @@
       "id": "9f16ab9d-c9af-50ea-93de-b53943334874",
       "type": "action",
       "position": {
-        "x": 6900,
-        "y": 14100
+        "x": 6400,
+        "y": 11400
       },
       "data": {
         "key": "@http/http-request",
@@ -7669,8 +6207,8 @@
       "id": "fae5b36e-da08-52a8-9f45-37bcff21ef9a",
       "type": "action",
       "position": {
-        "x": 7400,
-        "y": 14100
+        "x": 6900,
+        "y": 11400
       },
       "data": {
         "key": "@condition/condition-action",
@@ -7698,8 +6236,8 @@
       "id": "a65f349a-854e-5e95-a7b2-6e1963964f1f",
       "type": "action",
       "position": {
-        "x": 7900,
-        "y": 14100
+        "x": 7400,
+        "y": 11400
       },
       "data": {
         "key": "@condition/condition-action",
@@ -7727,8 +6265,8 @@
       "id": "36b79243-317e-5338-b7d8-818c599d6187",
       "type": "action",
       "position": {
-        "x": 8400,
-        "y": 14100
+        "x": 7900,
+        "y": 11400
       },
       "data": {
         "key": "@whatsapp/send-text-message",
@@ -7751,8 +6289,8 @@
       "id": "3e8f963a-6007-55a3-b102-6b8d890fde38",
       "type": "action",
       "position": {
-        "x": 6400,
-        "y": 14400
+        "x": 8400,
+        "y": 11400
       },
       "data": {
         "key": "@whatsapp/send-text-message",
@@ -7775,8 +6313,8 @@
       "id": "8d39e571-ec9c-5bc6-a240-131ec2446185",
       "type": "action",
       "position": {
-        "x": 6900,
-        "y": 14400
+        "x": 6400,
+        "y": 11700
       },
       "data": {
         "key": "@whatsapp/send-text-message",
@@ -7796,464 +6334,11 @@
       }
     },
     {
-      "id": "4cda7c84-bcc0-5a1c-a76e-30695b2c0850",
-      "type": "action",
-      "position": {
-        "x": 7400,
-        "y": 14400
-      },
-      "data": {
-        "key": "@condition/condition-action",
-        "title": "Form includes a requirement?",
-        "type": "action",
-        "locale": "kn",
-        "nextHandle": false,
-        "attributes": {
-          "conditions": [
-            {
-              "field": "{{farmer_registration_with_requirement}}",
-              "comparator": "equals",
-              "value": true
-            },
-            {
-              "field": "{{requirement_category}}",
-              "comparator": "is_not_empty"
-            }
-          ],
-          "operator": "and"
-        }
-      }
-    },
-    {
-      "id": "67eba43e-c7ca-570f-a0bf-d22ddb617308",
-      "type": "action",
-      "position": {
-        "x": 7900,
-        "y": 14400
-      },
-      "data": {
-        "key": "@whatsapp/ask-question",
-        "title": "Requirement farmer (kn)",
-        "type": "action",
-        "locale": "kn",
-        "nextHandle": true,
-        "attributes": {
-          "variable": "farmer_id",
-          "message": {
-            "type": "text",
-            "text": {
-              "body": "ಅವಶ್ಯಕತೆಯನ್ನು ಸೇರಿಸಲು ರೈತರ ID ನಮೂದಿಸಿ.",
-              "preview_url": false
-            }
-          },
-          "format": {
-            "type": "text"
-          }
-        }
-      }
-    },
-    {
-      "id": "3c5d1583-07e9-5242-920f-b8a40406d1b6",
-      "type": "action",
-      "position": {
-        "x": 8400,
-        "y": 14400
-      },
-      "data": {
-        "key": "@whatsapp/send-list-message",
-        "title": "Requirement category (kn)",
-        "type": "action",
-        "locale": "kn",
-        "nextHandle": true,
-        "attributes": {
-          "variable": "requirement_category",
-          "message": {
-            "type": "interactive",
-            "interactive": {
-              "type": "list",
-              "body": {
-                "text": "ಅವಶ್ಯಕತೆಯ ವರ್ಗವನ್ನು ಆಯ್ಕೆಮಾಡಿ."
-              },
-              "action": {
-                "button": "ಆಯ್ಕೆಮಾಡಿ",
-                "sections": [
-                  {
-                    "title": "ವರ್ಗ",
-                    "rows": [
-                      {
-                        "id": "vle/kn/requirement/category/seeds",
-                        "title": "ಬೀಜಗಳು",
-                        "description": ""
-                      },
-                      {
-                        "id": "vle/kn/requirement/category/fertilisers",
-                        "title": "ರಸಗೊಬ್ಬರಗಳು",
-                        "description": ""
-                      },
-                      {
-                        "id": "vle/kn/requirement/category/pesticides",
-                        "title": "ಕೀಟನಾಶಕಗಳು",
-                        "description": ""
-                      },
-                      {
-                        "id": "vle/kn/requirement/category/farm_equipment",
-                        "title": "ಕೃಷಿ ಉಪಕರಣಗಳು",
-                        "description": ""
-                      },
-                      {
-                        "id": "vle/kn/requirement/category/sell_produce",
-                        "title": "ಉತ್ಪನ್ನ ಮಾರಾಟ",
-                        "description": ""
-                      },
-                      {
-                        "id": "vle/kn/requirement/category/crop_advisory",
-                        "title": "ಬೆಳೆ ಸಲಹೆ",
-                        "description": ""
-                      },
-                      {
-                        "id": "vle/kn/requirement/category/financial_assistance",
-                        "title": "ಹಣಕಾಸು ಸಹಾಯ",
-                        "description": ""
-                      },
-                      {
-                        "id": "vle/kn/requirement/category/government_schemes",
-                        "title": "ಸರ್ಕಾರಿ ಯೋಜನೆಗಳು",
-                        "description": ""
-                      },
-                      {
-                        "id": "vle/kn/requirement/category/irrigation",
-                        "title": "ನೀರಾವರಿ",
-                        "description": ""
-                      },
-                      {
-                        "id": "vle/kn/requirement/category/more",
-                        "title": "ಇನ್ನಷ್ಟು ವರ್ಗಗಳು",
-                        "description": ""
-                      }
-                    ]
-                  }
-                ]
-              }
-            }
-          }
-        }
-      }
-    },
-    {
-      "id": "2ffc88d9-7680-5c01-a0a0-c9dac5167769",
-      "type": "action",
-      "position": {
-        "x": 6400,
-        "y": 14700
-      },
-      "data": {
-        "key": "@whatsapp/send-list-message",
-        "title": "More requirement categories (kn)",
-        "type": "action",
-        "locale": "kn",
-        "nextHandle": true,
-        "attributes": {
-          "variable": "requirement_category",
-          "message": {
-            "type": "interactive",
-            "interactive": {
-              "type": "list",
-              "body": {
-                "text": "ಅವಶ್ಯಕತೆಯ ವರ್ಗವನ್ನು ಆಯ್ಕೆಮಾಡಿ."
-              },
-              "action": {
-                "button": "ಆಯ್ಕೆಮಾಡಿ",
-                "sections": [
-                  {
-                    "title": "ವರ್ಗ",
-                    "rows": [
-                      {
-                        "id": "vle/kn/requirement/category-more/soil_testing",
-                        "title": "ಮಣ್ಣಿನ ಪರೀಕ್ಷೆ",
-                        "description": ""
-                      },
-                      {
-                        "id": "vle/kn/requirement/category-more/other",
-                        "title": "ಇತರೆ",
-                        "description": ""
-                      }
-                    ]
-                  }
-                ]
-              }
-            }
-          }
-        }
-      }
-    },
-    {
-      "id": "4e94992c-df2c-5f55-82ad-90742163cb09",
-      "type": "action",
-      "position": {
-        "x": 6900,
-        "y": 14700
-      },
-      "data": {
-        "key": "@whatsapp/ask-question",
-        "title": "Requirement product (kn)",
-        "type": "action",
-        "locale": "kn",
-        "nextHandle": true,
-        "attributes": {
-          "variable": "requirement_product_name",
-          "message": {
-            "type": "text",
-            "text": {
-              "body": "ಉತ್ಪನ್ನದ ಹೆಸರನ್ನು ನಮೂದಿಸಿ (ಐಚ್ಛಿಕ). ಖಾಲಿ ಬಿಡಲು Skip ಒತ್ತಿರಿ.",
-              "preview_url": false
-            }
-          },
-          "format": {
-            "type": "text"
-          },
-          "skipButton": {
-            "id": "vle/kn/requirement/product/skip",
-            "title": "ಬಿಟ್ಟುಬಿಡಿ"
-          }
-        }
-      }
-    },
-    {
-      "id": "cb125e7d-117e-5c90-9e7b-00ce3b1f315f",
-      "type": "action",
-      "position": {
-        "x": 7400,
-        "y": 14700
-      },
-      "data": {
-        "key": "@whatsapp/ask-question",
-        "title": "Requirement quantity (kn)",
-        "type": "action",
-        "locale": "kn",
-        "nextHandle": true,
-        "attributes": {
-          "variable": "requirement_quantity",
-          "message": {
-            "type": "text",
-            "text": {
-              "body": "ಪ್ರಮಾಣವನ್ನು ನಮೂದಿಸಿ (ಐಚ್ಛಿಕ). ಖಾಲಿ ಬಿಡಲು Skip ಒತ್ತಿರಿ.",
-              "preview_url": false
-            }
-          },
-          "format": {
-            "type": "text"
-          },
-          "skipButton": {
-            "id": "vle/kn/requirement/quantity/skip",
-            "title": "ಬಿಟ್ಟುಬಿಡಿ"
-          }
-        }
-      }
-    },
-    {
-      "id": "50eeb405-dfb4-5c57-9616-5c8737926a15",
-      "type": "action",
-      "position": {
-        "x": 7900,
-        "y": 14700
-      },
-      "data": {
-        "key": "@whatsapp/ask-question",
-        "title": "Requirement unit (kn)",
-        "type": "action",
-        "locale": "kn",
-        "nextHandle": true,
-        "attributes": {
-          "variable": "requirement_unit",
-          "message": {
-            "type": "text",
-            "text": {
-              "body": "ಘಟಕವನ್ನು ನಮೂದಿಸಿ (ಐಚ್ಛಿಕ, ಉದಾ. kg). ಖಾಲಿ ಬಿಡಲು Skip ಒತ್ತಿರಿ.",
-              "preview_url": false
-            }
-          },
-          "format": {
-            "type": "text"
-          },
-          "skipButton": {
-            "id": "vle/kn/requirement/unit/skip",
-            "title": "ಬಿಟ್ಟುಬಿಡಿ"
-          }
-        }
-      }
-    },
-    {
-      "id": "42cf4cac-74e7-5fb8-8259-995badf93f18",
-      "type": "action",
-      "position": {
-        "x": 8400,
-        "y": 14700
-      },
-      "data": {
-        "key": "@whatsapp/ask-question",
-        "title": "Requirement description (kn)",
-        "type": "action",
-        "locale": "kn",
-        "nextHandle": true,
-        "attributes": {
-          "variable": "requirement_description",
-          "message": {
-            "type": "text",
-            "text": {
-              "body": "ಅವಶ್ಯಕತೆಯನ್ನು ವಿವರಿಸಿ (ಐಚ್ಛಿಕ). ಖಾಲಿ ಬಿಡಲು Skip ಒತ್ತಿರಿ.",
-              "preview_url": false
-            }
-          },
-          "format": {
-            "type": "text"
-          },
-          "skipButton": {
-            "id": "vle/kn/requirement/description/skip",
-            "title": "ಬಿಟ್ಟುಬಿಡಿ"
-          }
-        }
-      }
-    },
-    {
-      "id": "b8f01c79-d11e-58ad-b0ec-8a418e33fa79",
-      "type": "action",
-      "position": {
-        "x": 6400,
-        "y": 15000
-      },
-      "data": {
-        "key": "@http/http-request",
-        "title": "Save farmer requirement",
-        "type": "action",
-        "locale": "kn",
-        "nextHandle": true,
-        "attributes": {
-          "method": "POST",
-          "url": "https://l07yapr0ub.execute-api.ap-south-1.amazonaws.com/prod/farmer-function/api/vle/farmers/{{farmer_id}}/requirements",
-          "headers": [
-            {
-              "key": "Content-Type",
-              "value": "application/json"
-            }
-          ],
-          "params": [],
-          "body": "{\n  \"requirements\": [\n    {\n      \"category\": \"{{requirement_category}}\",\n      \"product_name\": \"{{requirement_product_name}}\",\n      \"quantity\": \"{{requirement_quantity}}\",\n      \"unit\": \"{{requirement_unit}}\",\n      \"description\": \"{{requirement_description}}\"\n    }\n  ]\n}",
-          "continueOnHttpError": true
-        }
-      }
-    },
-    {
-      "id": "725cb5c0-57b4-5bbd-80d0-b9d3cdb6d98a",
-      "type": "action",
-      "position": {
-        "x": 6900,
-        "y": 15000
-      },
-      "data": {
-        "key": "@condition/condition-action",
-        "title": "Requirement saved?",
-        "type": "action",
-        "locale": "kn",
-        "nextHandle": false,
-        "attributes": {
-          "conditions": [
-            {
-              "field": "{{http_response.success}}",
-              "comparator": "equals",
-              "value": true
-            },
-            {
-              "field": "{{http_response.data.requirement_ids}}",
-              "comparator": "is_not_empty"
-            }
-          ],
-          "operator": "and"
-        }
-      }
-    },
-    {
-      "id": "41617e3b-b4b6-5f85-a455-6eb432666a7a",
-      "type": "action",
-      "position": {
-        "x": 7400,
-        "y": 15000
-      },
-      "data": {
-        "key": "@whatsapp/send-text-message",
-        "title": "Requirement saved",
-        "type": "action",
-        "locale": "kn",
-        "nextHandle": true,
-        "attributes": {
-          "message": {
-            "type": "text",
-            "text": {
-              "body": "ರೈತರ ಅವಶ್ಯಕತೆಯನ್ನು ಯಶಸ್ವಿಯಾಗಿ ಸೇರಿಸಲಾಗಿದೆ.",
-              "preview_url": false
-            }
-          }
-        }
-      }
-    },
-    {
-      "id": "665cb729-06a7-582b-ae30-f69f3026d18b",
-      "type": "action",
-      "position": {
-        "x": 7900,
-        "y": 15000
-      },
-      "data": {
-        "key": "@whatsapp/send-text-message",
-        "title": "Requirement save failed",
-        "type": "action",
-        "locale": "kn",
-        "nextHandle": true,
-        "attributes": {
-          "message": {
-            "type": "text",
-            "text": {
-              "body": "ಅವಶ್ಯಕತೆ ಉಳಿಸಲಾಗಿದೆ ಎಂದು ದೃಢೀಕರಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸುವ ಮೊದಲು ಈ ರೈತರ ಅವಶ್ಯಕತೆಗಳನ್ನು ಪರಿಶೀಲಿಸಿ.",
-              "preview_url": false
-            }
-          }
-        }
-      }
-    },
-    {
-      "id": "4afc29c9-6d57-5abc-9a00-a97cf7934e99",
-      "type": "action",
-      "position": {
-        "x": 8400,
-        "y": 15000
-      },
-      "data": {
-        "key": "@http/http-request",
-        "title": "Save registration form requirement",
-        "type": "action",
-        "locale": "kn",
-        "nextHandle": true,
-        "attributes": {
-          "method": "POST",
-          "url": "https://l07yapr0ub.execute-api.ap-south-1.amazonaws.com/prod/farmer-function/api/vle/farmers/{{http_response.data.farmer_id}}/requirements",
-          "headers": [
-            {
-              "key": "Content-Type",
-              "value": "application/json"
-            }
-          ],
-          "params": [],
-          "body": "{\n  \"requirements\": [\n    {\n      \"category\": \"{{requirement_category}}\",\n      \"product_name\": \"{{requirement_product_name}}\",\n      \"quantity\": \"{{requirement_quantity}}\",\n      \"unit\": \"{{requirement_unit}}\",\n      \"description\": \"{{requirement_description}}\"\n    }\n  ]\n}",
-          "continueOnHttpError": true,
-          "continueOnRequestError": true
-        }
-      }
-    },
-    {
       "id": "1b6a1f95-69e4-52ed-82c1-066956627321",
       "type": "action",
       "position": {
-        "x": 6400,
-        "y": 15300
+        "x": 6900,
+        "y": 11700
       },
       "data": {
         "key": "@http/http-request",
@@ -8289,8 +6374,8 @@
       "id": "d377ef01-63a4-5b9f-8e51-16910312703b",
       "type": "action",
       "position": {
-        "x": 6900,
-        "y": 15300
+        "x": 7400,
+        "y": 11700
       },
       "data": {
         "key": "@whatsapp/send-button-message",
@@ -8341,8 +6426,8 @@
       "id": "4d910c95-b49f-5237-9b4b-1e3fef473cfd",
       "type": "action",
       "position": {
-        "x": 7400,
-        "y": 15300
+        "x": 7900,
+        "y": 11700
       },
       "data": {
         "key": "@http/http-request",
@@ -8369,8 +6454,8 @@
       "id": "4aabdfb5-c532-5a6c-8560-ca85cca475ac",
       "type": "action",
       "position": {
-        "x": 7900,
-        "y": 15300
+        "x": 8400,
+        "y": 11700
       },
       "data": {
         "key": "@condition/condition-action",
@@ -8394,8 +6479,8 @@
       "id": "42399d7e-2812-589b-b45d-7177efdb75c7",
       "type": "action",
       "position": {
-        "x": 8400,
-        "y": 15300
+        "x": 6400,
+        "y": 12000
       },
       "data": {
         "key": "@whatsapp/send-text-message",
@@ -8418,8 +6503,8 @@
       "id": "7d93e5ce-11ca-53fc-ae93-54d45e753934",
       "type": "action",
       "position": {
-        "x": 6400,
-        "y": 15600
+        "x": 6900,
+        "y": 12000
       },
       "data": {
         "key": "@whatsapp/send-text-message",
@@ -8442,8 +6527,8 @@
       "id": "d473f6c8-3f74-584b-8d71-f27ac1a706df",
       "type": "action",
       "position": {
-        "x": 6900,
-        "y": 15600
+        "x": 7400,
+        "y": 12000
       },
       "data": {
         "key": "@http/http-request",
@@ -8470,8 +6555,8 @@
       "id": "f44949aa-6fdc-5807-867e-b4be7476f936",
       "type": "action",
       "position": {
-        "x": 7400,
-        "y": 15600
+        "x": 7900,
+        "y": 12000
       },
       "data": {
         "key": "@condition/condition-action",
@@ -8499,8 +6584,8 @@
       "id": "22ce1ac1-9932-51ed-9aa7-57f650f6c771",
       "type": "action",
       "position": {
-        "x": 7900,
-        "y": 15600
+        "x": 8400,
+        "y": 12000
       },
       "data": {
         "key": "@whatsapp/send-text-message",
@@ -8523,8 +6608,8 @@
       "id": "6b30e84b-b2a0-5c0a-9364-b7e018032e0f",
       "type": "action",
       "position": {
-        "x": 8400,
-        "y": 15600
+        "x": 6400,
+        "y": 12300
       },
       "data": {
         "key": "@whatsapp/send-text-message",
@@ -8544,35 +6629,11 @@
       }
     },
     {
-      "id": "87e0bfef-c2b1-505a-925f-f4cde0e3a6fe",
-      "type": "action",
-      "position": {
-        "x": 6400,
-        "y": 15900
-      },
-      "data": {
-        "key": "@whatsapp/send-text-message",
-        "title": "Krishivan Tasks",
-        "type": "action",
-        "locale": "kn",
-        "nextHandle": true,
-        "attributes": {
-          "message": {
-            "type": "text",
-            "text": {
-              "body": "Krishivan Tasks feature coming soon. Please check back later.",
-              "preview_url": false
-            }
-          }
-        }
-      }
-    },
-    {
       "id": "07a9405a-0f49-5adc-b3fc-e8dc1b067a03",
       "type": "action",
       "position": {
         "x": 7900,
-        "y": 15900
+        "y": 12300
       },
       "data": {
         "key": "@whatsapp/ask-question",
@@ -8599,7 +6660,7 @@
       "type": "action",
       "position": {
         "x": 8400,
-        "y": 15900
+        "y": 12300
       },
       "data": {
         "key": "@whatsapp/ask-question",
@@ -8626,7 +6687,7 @@
       "type": "action",
       "position": {
         "x": 6400,
-        "y": 16200
+        "y": 12600
       },
       "data": {
         "key": "@whatsapp/ask-question",
@@ -10673,18 +8734,6 @@
       }
     },
     {
-      "id": "518aae40-29d9-5b10-94a7-499b80a4324f",
-      "source": "7aee3ddd-4998-5c78-81a7-368eda6065db",
-      "target": "4d97be9a-959f-5a3d-b1ad-fd05ca658645",
-      "sourceHandle": "vle-services/en/register-requirement",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "vle-services/en/register-requirement",
-        "targetHandle": "in",
-        "button_id": "vle-services/en/register-requirement"
-      }
-    },
-    {
       "id": "305386c7-f198-578e-8f91-bb74d8f02a24",
       "source": "7aee3ddd-4998-5c78-81a7-368eda6065db",
       "target": "0ff9c384-e167-51d9-8a88-a21893f377a9",
@@ -10699,17 +8748,6 @@
     {
       "id": "85618d8b-db39-5a69-99ca-1714870aeadf",
       "source": "f4ad9280-a2d0-5d84-ba95-2798d0fdfe4b",
-      "target": "eb5eb8bc-fac4-509b-814c-0e4644587b06",
-      "sourceHandle": "default",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "default",
-        "targetHandle": "in"
-      }
-    },
-    {
-      "id": "b2053074-340f-5efb-8575-d5e0ed72cebf",
-      "source": "4d97be9a-959f-5a3d-b1ad-fd05ca658645",
       "target": "eb5eb8bc-fac4-509b-814c-0e4644587b06",
       "sourceHandle": "default",
       "targetHandle": "in",
@@ -10793,390 +8831,31 @@
       }
     },
     {
-      "id": "553dca43-0a33-5f99-9137-f62ef8acdcd7",
+      "id": "e1f4fc73-8097-5fe1-8311-98d331d49eb6",
       "source": "f9686f3a-4689-537f-a8f5-c9ff4a5e97d0",
-      "target": "c3e19095-efdd-546e-898b-b11d84a4dd55",
-      "sourceHandle": "default",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "default",
-        "targetHandle": "in"
-      }
-    },
-    {
-      "id": "0ffdf08b-863f-57cb-9dcb-0425bb3fb91e",
-      "source": "813e311d-f08e-54dc-bd62-bd7f698a1266",
-      "target": "c3e19095-efdd-546e-898b-b11d84a4dd55",
-      "sourceHandle": "default",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "default",
-        "targetHandle": "in"
-      }
-    },
-    {
-      "id": "01b28670-d137-5598-96d4-295116d297eb",
-      "source": "c3e19095-efdd-546e-898b-b11d84a4dd55",
       "target": "7aee3ddd-4998-5c78-81a7-368eda6065db",
-      "sourceHandle": "condition-false-c3e19095-efdd-546e-898b-b11d84a4dd55",
+      "sourceHandle": "default",
       "targetHandle": "in",
       "data": {
-        "sourceHandle": "condition-false-c3e19095-efdd-546e-898b-b11d84a4dd55",
-        "targetHandle": "in",
-        "condition": false,
-        "branch": false
+        "sourceHandle": "default",
+        "targetHandle": "in"
+      }
+    },
+    {
+      "id": "ad8325c1-6b3e-57e3-b044-717b104fdeca",
+      "source": "813e311d-f08e-54dc-bd62-bd7f698a1266",
+      "target": "7aee3ddd-4998-5c78-81a7-368eda6065db",
+      "sourceHandle": "default",
+      "targetHandle": "in",
+      "data": {
+        "sourceHandle": "default",
+        "targetHandle": "in"
       }
     },
     {
       "id": "4dc3aa11-a433-543b-9cbb-057206aa3372",
       "source": "0ce8f6aa-d56f-519d-9db9-c70d1e293d5f",
       "target": "7aee3ddd-4998-5c78-81a7-368eda6065db",
-      "sourceHandle": "default",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "default",
-        "targetHandle": "in"
-      }
-    },
-    {
-      "id": "30b02567-34f0-59d1-8fde-8a0397965f40",
-      "source": "7aee3ddd-4998-5c78-81a7-368eda6065db",
-      "target": "d4adb8c9-e20c-5797-84af-21c54ec32f00",
-      "sourceHandle": "vle-services/en/requirement",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "vle-services/en/requirement",
-        "targetHandle": "in",
-        "button_id": "vle-services/en/requirement"
-      }
-    },
-    {
-      "id": "a1eae142-16a0-5115-b866-da52c97baa10",
-      "source": "d4adb8c9-e20c-5797-84af-21c54ec32f00",
-      "target": "3e4ff916-9115-524d-9c1f-0407fb72cbc7",
-      "sourceHandle": "default",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "default",
-        "targetHandle": "in"
-      }
-    },
-    {
-      "id": "0ed5bd1c-5ad3-5161-ad96-fca95bac8f30",
-      "source": "3e4ff916-9115-524d-9c1f-0407fb72cbc7",
-      "target": "3d1d04f8-a244-5ff5-8712-6fc2b633b9a4",
-      "sourceHandle": "vle/en/requirement/category/seeds",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "vle/en/requirement/category/seeds",
-        "targetHandle": "in",
-        "button_id": "vle/en/requirement/category/seeds"
-      }
-    },
-    {
-      "id": "d2b415d4-7f3a-5c7f-b1d4-1c2cb840dabc",
-      "source": "3e4ff916-9115-524d-9c1f-0407fb72cbc7",
-      "target": "3d1d04f8-a244-5ff5-8712-6fc2b633b9a4",
-      "sourceHandle": "vle/en/requirement/category/fertilisers",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "vle/en/requirement/category/fertilisers",
-        "targetHandle": "in",
-        "button_id": "vle/en/requirement/category/fertilisers"
-      }
-    },
-    {
-      "id": "ffb399f5-2736-5020-a4b0-e60b6defb4f3",
-      "source": "3e4ff916-9115-524d-9c1f-0407fb72cbc7",
-      "target": "3d1d04f8-a244-5ff5-8712-6fc2b633b9a4",
-      "sourceHandle": "vle/en/requirement/category/pesticides",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "vle/en/requirement/category/pesticides",
-        "targetHandle": "in",
-        "button_id": "vle/en/requirement/category/pesticides"
-      }
-    },
-    {
-      "id": "9145cfdb-0161-5c71-a06d-7fb38cce9e94",
-      "source": "3e4ff916-9115-524d-9c1f-0407fb72cbc7",
-      "target": "3d1d04f8-a244-5ff5-8712-6fc2b633b9a4",
-      "sourceHandle": "vle/en/requirement/category/farm_equipment",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "vle/en/requirement/category/farm_equipment",
-        "targetHandle": "in",
-        "button_id": "vle/en/requirement/category/farm_equipment"
-      }
-    },
-    {
-      "id": "5b83c65d-643d-58b1-adf5-31a23e395666",
-      "source": "3e4ff916-9115-524d-9c1f-0407fb72cbc7",
-      "target": "3d1d04f8-a244-5ff5-8712-6fc2b633b9a4",
-      "sourceHandle": "vle/en/requirement/category/sell_produce",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "vle/en/requirement/category/sell_produce",
-        "targetHandle": "in",
-        "button_id": "vle/en/requirement/category/sell_produce"
-      }
-    },
-    {
-      "id": "21f49b89-694f-55e9-a0a8-b15b3edda441",
-      "source": "3e4ff916-9115-524d-9c1f-0407fb72cbc7",
-      "target": "3d1d04f8-a244-5ff5-8712-6fc2b633b9a4",
-      "sourceHandle": "vle/en/requirement/category/crop_advisory",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "vle/en/requirement/category/crop_advisory",
-        "targetHandle": "in",
-        "button_id": "vle/en/requirement/category/crop_advisory"
-      }
-    },
-    {
-      "id": "cb514230-2f11-5c9d-a1b6-8ac33cef1e61",
-      "source": "3e4ff916-9115-524d-9c1f-0407fb72cbc7",
-      "target": "3d1d04f8-a244-5ff5-8712-6fc2b633b9a4",
-      "sourceHandle": "vle/en/requirement/category/financial_assistance",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "vle/en/requirement/category/financial_assistance",
-        "targetHandle": "in",
-        "button_id": "vle/en/requirement/category/financial_assistance"
-      }
-    },
-    {
-      "id": "74dd122e-34ee-5fe8-9a65-3d7daa196b65",
-      "source": "3e4ff916-9115-524d-9c1f-0407fb72cbc7",
-      "target": "3d1d04f8-a244-5ff5-8712-6fc2b633b9a4",
-      "sourceHandle": "vle/en/requirement/category/government_schemes",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "vle/en/requirement/category/government_schemes",
-        "targetHandle": "in",
-        "button_id": "vle/en/requirement/category/government_schemes"
-      }
-    },
-    {
-      "id": "3aae67e0-5e6c-5250-9141-3093cb18dd74",
-      "source": "3e4ff916-9115-524d-9c1f-0407fb72cbc7",
-      "target": "3d1d04f8-a244-5ff5-8712-6fc2b633b9a4",
-      "sourceHandle": "vle/en/requirement/category/irrigation",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "vle/en/requirement/category/irrigation",
-        "targetHandle": "in",
-        "button_id": "vle/en/requirement/category/irrigation"
-      }
-    },
-    {
-      "id": "43f0d8a8-b498-55e0-9748-46effbc3cd67",
-      "source": "3e4ff916-9115-524d-9c1f-0407fb72cbc7",
-      "target": "14f6dad5-4892-5d52-a980-7f6dff232451",
-      "sourceHandle": "vle/en/requirement/category/more",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "vle/en/requirement/category/more",
-        "targetHandle": "in",
-        "button_id": "vle/en/requirement/category/more"
-      }
-    },
-    {
-      "id": "092b0d27-f353-5591-8ce8-65fc3eac3cd0",
-      "source": "14f6dad5-4892-5d52-a980-7f6dff232451",
-      "target": "3d1d04f8-a244-5ff5-8712-6fc2b633b9a4",
-      "sourceHandle": "vle/en/requirement/category-more/soil_testing",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "vle/en/requirement/category-more/soil_testing",
-        "targetHandle": "in",
-        "button_id": "vle/en/requirement/category-more/soil_testing"
-      }
-    },
-    {
-      "id": "72590288-15e3-59aa-ab30-9344c7eb6af1",
-      "source": "14f6dad5-4892-5d52-a980-7f6dff232451",
-      "target": "3d1d04f8-a244-5ff5-8712-6fc2b633b9a4",
-      "sourceHandle": "vle/en/requirement/category-more/other",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "vle/en/requirement/category-more/other",
-        "targetHandle": "in",
-        "button_id": "vle/en/requirement/category-more/other"
-      }
-    },
-    {
-      "id": "27f86e04-0ab3-520e-a26f-4a124a833463",
-      "source": "3d1d04f8-a244-5ff5-8712-6fc2b633b9a4",
-      "target": "1db8ff81-e5e6-584b-9329-e55f166cd927",
-      "sourceHandle": "default",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "default",
-        "targetHandle": "in"
-      }
-    },
-    {
-      "id": "39218021-f49f-57e2-82e0-43a6587db56a",
-      "source": "3d1d04f8-a244-5ff5-8712-6fc2b633b9a4",
-      "target": "1db8ff81-e5e6-584b-9329-e55f166cd927",
-      "sourceHandle": "vle/en/requirement/product/skip",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "vle/en/requirement/product/skip",
-        "targetHandle": "in",
-        "action": "skip-question",
-        "button_id": "vle/en/requirement/product/skip"
-      }
-    },
-    {
-      "id": "cc223d23-4c6c-5eef-a23d-c322ebd71840",
-      "source": "1db8ff81-e5e6-584b-9329-e55f166cd927",
-      "target": "050675c6-1604-52e8-911a-8e8a7b9f43cc",
-      "sourceHandle": "default",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "default",
-        "targetHandle": "in"
-      }
-    },
-    {
-      "id": "5efa90a4-a58c-56d9-b33a-7690cbc131c9",
-      "source": "1db8ff81-e5e6-584b-9329-e55f166cd927",
-      "target": "050675c6-1604-52e8-911a-8e8a7b9f43cc",
-      "sourceHandle": "vle/en/requirement/quantity/skip",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "vle/en/requirement/quantity/skip",
-        "targetHandle": "in",
-        "action": "skip-question",
-        "button_id": "vle/en/requirement/quantity/skip"
-      }
-    },
-    {
-      "id": "b073a575-93f6-5c48-a8db-74e268609487",
-      "source": "050675c6-1604-52e8-911a-8e8a7b9f43cc",
-      "target": "1dde3d90-ee77-5e57-876b-726366b33b0f",
-      "sourceHandle": "default",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "default",
-        "targetHandle": "in"
-      }
-    },
-    {
-      "id": "d9d80bd2-a08f-5cda-b791-5910538b40db",
-      "source": "050675c6-1604-52e8-911a-8e8a7b9f43cc",
-      "target": "1dde3d90-ee77-5e57-876b-726366b33b0f",
-      "sourceHandle": "vle/en/requirement/unit/skip",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "vle/en/requirement/unit/skip",
-        "targetHandle": "in",
-        "action": "skip-question",
-        "button_id": "vle/en/requirement/unit/skip"
-      }
-    },
-    {
-      "id": "162b8acc-f290-54f7-af9d-a935348682d6",
-      "source": "1dde3d90-ee77-5e57-876b-726366b33b0f",
-      "target": "4c864ad0-1dea-5ccc-a8d9-0ebfefa4b8a7",
-      "sourceHandle": "default",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "default",
-        "targetHandle": "in"
-      }
-    },
-    {
-      "id": "4d2cd8a0-04dd-5824-8d4a-b874ba408cbd",
-      "source": "1dde3d90-ee77-5e57-876b-726366b33b0f",
-      "target": "4c864ad0-1dea-5ccc-a8d9-0ebfefa4b8a7",
-      "sourceHandle": "vle/en/requirement/description/skip",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "vle/en/requirement/description/skip",
-        "targetHandle": "in",
-        "action": "skip-question",
-        "button_id": "vle/en/requirement/description/skip"
-      }
-    },
-    {
-      "id": "30be132e-d88b-524e-9a5c-de50061c2300",
-      "source": "4c864ad0-1dea-5ccc-a8d9-0ebfefa4b8a7",
-      "target": "7696d5e9-23b1-5935-8947-8437d259ea34",
-      "sourceHandle": "default",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "default",
-        "targetHandle": "in"
-      }
-    },
-    {
-      "id": "35eb2a29-d5fd-5e72-b6b5-2a43c1028a1b",
-      "source": "7696d5e9-23b1-5935-8947-8437d259ea34",
-      "target": "816ef4ab-a5d2-5e0a-abbb-fab3072ce100",
-      "sourceHandle": "condition-true-7696d5e9-23b1-5935-8947-8437d259ea34",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "condition-true-7696d5e9-23b1-5935-8947-8437d259ea34",
-        "targetHandle": "in",
-        "condition": true,
-        "branch": true
-      }
-    },
-    {
-      "id": "c88c3f5a-5f70-5b61-b1d9-93fecbf398e6",
-      "source": "7696d5e9-23b1-5935-8947-8437d259ea34",
-      "target": "719f7c0e-11b1-5b02-8885-45a8598df5c0",
-      "sourceHandle": "condition-false-7696d5e9-23b1-5935-8947-8437d259ea34",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "condition-false-7696d5e9-23b1-5935-8947-8437d259ea34",
-        "targetHandle": "in",
-        "condition": false,
-        "branch": false
-      }
-    },
-    {
-      "id": "d6996fe8-6cde-5c4f-8b40-384e6731fb04",
-      "source": "816ef4ab-a5d2-5e0a-abbb-fab3072ce100",
-      "target": "7aee3ddd-4998-5c78-81a7-368eda6065db",
-      "sourceHandle": "default",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "default",
-        "targetHandle": "in"
-      }
-    },
-    {
-      "id": "83fcc74e-6e07-5a43-a5aa-278fad91b283",
-      "source": "719f7c0e-11b1-5b02-8885-45a8598df5c0",
-      "target": "7aee3ddd-4998-5c78-81a7-368eda6065db",
-      "sourceHandle": "default",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "default",
-        "targetHandle": "in"
-      }
-    },
-    {
-      "id": "a456aab2-f9ff-5c0d-a85b-04b6ae46c5b3",
-      "source": "c3e19095-efdd-546e-898b-b11d84a4dd55",
-      "target": "afe3bdae-604e-5013-87ab-724692a6f42a",
-      "sourceHandle": "condition-true-c3e19095-efdd-546e-898b-b11d84a4dd55",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "condition-true-c3e19095-efdd-546e-898b-b11d84a4dd55",
-        "targetHandle": "in",
-        "condition": true,
-        "branch": true
-      }
-    },
-    {
-      "id": "a808ccb2-4fae-5661-aefd-e640bf24cc9f",
-      "source": "afe3bdae-604e-5013-87ab-724692a6f42a",
-      "target": "7696d5e9-23b1-5935-8947-8437d259ea34",
       "sourceHandle": "default",
       "targetHandle": "in",
       "data": {
@@ -11373,29 +9052,6 @@
       }
     },
     {
-      "id": "e53cea01-ca46-5554-abc9-858940dc3e47",
-      "source": "7aee3ddd-4998-5c78-81a7-368eda6065db",
-      "target": "227b58a4-04a1-55ca-afad-d921b27d0eba",
-      "sourceHandle": "vle-services/en/tasks",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "vle-services/en/tasks",
-        "targetHandle": "in",
-        "button_id": "vle-services/en/tasks"
-      }
-    },
-    {
-      "id": "7eff759a-7731-5a6f-97ee-2e2de806d808",
-      "source": "227b58a4-04a1-55ca-afad-d921b27d0eba",
-      "target": "7aee3ddd-4998-5c78-81a7-368eda6065db",
-      "sourceHandle": "default",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "default",
-        "targetHandle": "in"
-      }
-    },
-    {
       "id": "a05e1264-228e-539c-b609-b426bf5f73f6",
       "source": "a27547d4-cfdd-55c2-b93d-623fb98315c2",
       "target": "d3b003f1-f47a-5e62-933a-f5c8e91be7aa",
@@ -11506,18 +9162,6 @@
       }
     },
     {
-      "id": "164239a7-3fa1-58bf-858d-130267532fe0",
-      "source": "7ef03a74-c8a6-52a4-a91f-3741cc17b0b5",
-      "target": "c652f22a-b479-5c41-9ae0-a530cf671cae",
-      "sourceHandle": "vle-services/hi/register-requirement",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "vle-services/hi/register-requirement",
-        "targetHandle": "in",
-        "button_id": "vle-services/hi/register-requirement"
-      }
-    },
-    {
       "id": "1c94a15e-69f3-52ef-bc58-08d993cf378e",
       "source": "7ef03a74-c8a6-52a4-a91f-3741cc17b0b5",
       "target": "2a2c8a8f-b3da-57fd-b06a-98cd11282944",
@@ -11532,17 +9176,6 @@
     {
       "id": "5c785029-bc8d-57aa-8aef-220fcaf45dce",
       "source": "f17192ac-cd07-548f-b29a-bd7c5423ea64",
-      "target": "5565f22a-e7b6-563d-a171-265a185d1e20",
-      "sourceHandle": "default",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "default",
-        "targetHandle": "in"
-      }
-    },
-    {
-      "id": "5d8eb7fa-bf28-584f-97d7-3871006fd6d8",
-      "source": "c652f22a-b479-5c41-9ae0-a530cf671cae",
       "target": "5565f22a-e7b6-563d-a171-265a185d1e20",
       "sourceHandle": "default",
       "targetHandle": "in",
@@ -11626,390 +9259,31 @@
       }
     },
     {
-      "id": "22fb134a-f756-5f20-8688-5c7c87f3e220",
+      "id": "45f14bcf-3367-5ab7-b649-6389e66b855a",
       "source": "18e6c74e-4071-5aa5-8d45-ecc0671b2db5",
-      "target": "2c51671b-93f6-5da2-a904-d7938b21d24d",
-      "sourceHandle": "default",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "default",
-        "targetHandle": "in"
-      }
-    },
-    {
-      "id": "30b5f579-6477-5c3a-b7bd-bfb3e359e211",
-      "source": "108a029f-fd66-5ea6-ae3a-84aed60ceb69",
-      "target": "2c51671b-93f6-5da2-a904-d7938b21d24d",
-      "sourceHandle": "default",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "default",
-        "targetHandle": "in"
-      }
-    },
-    {
-      "id": "88f6ea21-c6c1-558a-8421-3b9c30e84ce8",
-      "source": "2c51671b-93f6-5da2-a904-d7938b21d24d",
       "target": "7ef03a74-c8a6-52a4-a91f-3741cc17b0b5",
-      "sourceHandle": "condition-false-2c51671b-93f6-5da2-a904-d7938b21d24d",
+      "sourceHandle": "default",
       "targetHandle": "in",
       "data": {
-        "sourceHandle": "condition-false-2c51671b-93f6-5da2-a904-d7938b21d24d",
-        "targetHandle": "in",
-        "condition": false,
-        "branch": false
+        "sourceHandle": "default",
+        "targetHandle": "in"
+      }
+    },
+    {
+      "id": "9d4b8bcc-0ed8-5b7d-9037-a7e1544bbc0e",
+      "source": "108a029f-fd66-5ea6-ae3a-84aed60ceb69",
+      "target": "7ef03a74-c8a6-52a4-a91f-3741cc17b0b5",
+      "sourceHandle": "default",
+      "targetHandle": "in",
+      "data": {
+        "sourceHandle": "default",
+        "targetHandle": "in"
       }
     },
     {
       "id": "d47be098-f9b5-5a23-84ed-dab9a15468f5",
       "source": "bd4cba3c-41c2-5ba5-9b32-0a69836af817",
       "target": "7ef03a74-c8a6-52a4-a91f-3741cc17b0b5",
-      "sourceHandle": "default",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "default",
-        "targetHandle": "in"
-      }
-    },
-    {
-      "id": "61055b5a-5878-570c-9054-b49632dd0804",
-      "source": "7ef03a74-c8a6-52a4-a91f-3741cc17b0b5",
-      "target": "1266ae4b-039c-5288-a395-5eda5ed11a4b",
-      "sourceHandle": "vle-services/hi/requirement",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "vle-services/hi/requirement",
-        "targetHandle": "in",
-        "button_id": "vle-services/hi/requirement"
-      }
-    },
-    {
-      "id": "acebb05d-89eb-556a-ab1d-fabcf7ff0cd2",
-      "source": "1266ae4b-039c-5288-a395-5eda5ed11a4b",
-      "target": "b0c9291f-c24a-569f-8c39-68994cb3f608",
-      "sourceHandle": "default",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "default",
-        "targetHandle": "in"
-      }
-    },
-    {
-      "id": "7b7b2469-8518-5441-abcd-b9c74cde8c0d",
-      "source": "b0c9291f-c24a-569f-8c39-68994cb3f608",
-      "target": "47fbb519-511b-5416-8ff5-7a793320c67b",
-      "sourceHandle": "vle/hi/requirement/category/seeds",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "vle/hi/requirement/category/seeds",
-        "targetHandle": "in",
-        "button_id": "vle/hi/requirement/category/seeds"
-      }
-    },
-    {
-      "id": "ce687e7c-bdce-5cdb-971f-ac96f69c4045",
-      "source": "b0c9291f-c24a-569f-8c39-68994cb3f608",
-      "target": "47fbb519-511b-5416-8ff5-7a793320c67b",
-      "sourceHandle": "vle/hi/requirement/category/fertilisers",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "vle/hi/requirement/category/fertilisers",
-        "targetHandle": "in",
-        "button_id": "vle/hi/requirement/category/fertilisers"
-      }
-    },
-    {
-      "id": "b139a7f7-016f-50b0-a7c1-a7fa29de8f9c",
-      "source": "b0c9291f-c24a-569f-8c39-68994cb3f608",
-      "target": "47fbb519-511b-5416-8ff5-7a793320c67b",
-      "sourceHandle": "vle/hi/requirement/category/pesticides",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "vle/hi/requirement/category/pesticides",
-        "targetHandle": "in",
-        "button_id": "vle/hi/requirement/category/pesticides"
-      }
-    },
-    {
-      "id": "ad6f2c33-49bb-5f74-948f-9e19877c1568",
-      "source": "b0c9291f-c24a-569f-8c39-68994cb3f608",
-      "target": "47fbb519-511b-5416-8ff5-7a793320c67b",
-      "sourceHandle": "vle/hi/requirement/category/farm_equipment",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "vle/hi/requirement/category/farm_equipment",
-        "targetHandle": "in",
-        "button_id": "vle/hi/requirement/category/farm_equipment"
-      }
-    },
-    {
-      "id": "66b55c5e-090a-5c34-963f-48aa0f4b2e81",
-      "source": "b0c9291f-c24a-569f-8c39-68994cb3f608",
-      "target": "47fbb519-511b-5416-8ff5-7a793320c67b",
-      "sourceHandle": "vle/hi/requirement/category/sell_produce",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "vle/hi/requirement/category/sell_produce",
-        "targetHandle": "in",
-        "button_id": "vle/hi/requirement/category/sell_produce"
-      }
-    },
-    {
-      "id": "df2a9647-6823-5f75-b2bc-d5c82b008b7b",
-      "source": "b0c9291f-c24a-569f-8c39-68994cb3f608",
-      "target": "47fbb519-511b-5416-8ff5-7a793320c67b",
-      "sourceHandle": "vle/hi/requirement/category/crop_advisory",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "vle/hi/requirement/category/crop_advisory",
-        "targetHandle": "in",
-        "button_id": "vle/hi/requirement/category/crop_advisory"
-      }
-    },
-    {
-      "id": "a7f5ef36-0277-5511-b184-07744131a39c",
-      "source": "b0c9291f-c24a-569f-8c39-68994cb3f608",
-      "target": "47fbb519-511b-5416-8ff5-7a793320c67b",
-      "sourceHandle": "vle/hi/requirement/category/financial_assistance",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "vle/hi/requirement/category/financial_assistance",
-        "targetHandle": "in",
-        "button_id": "vle/hi/requirement/category/financial_assistance"
-      }
-    },
-    {
-      "id": "cf5ce613-53d7-5638-b1fe-97452dee228d",
-      "source": "b0c9291f-c24a-569f-8c39-68994cb3f608",
-      "target": "47fbb519-511b-5416-8ff5-7a793320c67b",
-      "sourceHandle": "vle/hi/requirement/category/government_schemes",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "vle/hi/requirement/category/government_schemes",
-        "targetHandle": "in",
-        "button_id": "vle/hi/requirement/category/government_schemes"
-      }
-    },
-    {
-      "id": "3a39f879-7438-57ce-b394-49892badb095",
-      "source": "b0c9291f-c24a-569f-8c39-68994cb3f608",
-      "target": "47fbb519-511b-5416-8ff5-7a793320c67b",
-      "sourceHandle": "vle/hi/requirement/category/irrigation",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "vle/hi/requirement/category/irrigation",
-        "targetHandle": "in",
-        "button_id": "vle/hi/requirement/category/irrigation"
-      }
-    },
-    {
-      "id": "911b2323-6dd5-58e7-abba-da044abe458e",
-      "source": "b0c9291f-c24a-569f-8c39-68994cb3f608",
-      "target": "5c0dd7b6-cab1-526c-948a-bbaf487f7c09",
-      "sourceHandle": "vle/hi/requirement/category/more",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "vle/hi/requirement/category/more",
-        "targetHandle": "in",
-        "button_id": "vle/hi/requirement/category/more"
-      }
-    },
-    {
-      "id": "72d88d32-eb55-5afc-860c-1d2905afa7d3",
-      "source": "5c0dd7b6-cab1-526c-948a-bbaf487f7c09",
-      "target": "47fbb519-511b-5416-8ff5-7a793320c67b",
-      "sourceHandle": "vle/hi/requirement/category-more/soil_testing",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "vle/hi/requirement/category-more/soil_testing",
-        "targetHandle": "in",
-        "button_id": "vle/hi/requirement/category-more/soil_testing"
-      }
-    },
-    {
-      "id": "d370f7ed-463b-5b6d-a5fa-f283b2fad5a2",
-      "source": "5c0dd7b6-cab1-526c-948a-bbaf487f7c09",
-      "target": "47fbb519-511b-5416-8ff5-7a793320c67b",
-      "sourceHandle": "vle/hi/requirement/category-more/other",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "vle/hi/requirement/category-more/other",
-        "targetHandle": "in",
-        "button_id": "vle/hi/requirement/category-more/other"
-      }
-    },
-    {
-      "id": "efafc242-00c8-5776-862e-84cd3a82dc9a",
-      "source": "47fbb519-511b-5416-8ff5-7a793320c67b",
-      "target": "2f818822-ece4-5a53-a69d-de956324e297",
-      "sourceHandle": "default",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "default",
-        "targetHandle": "in"
-      }
-    },
-    {
-      "id": "36a22984-ff73-5170-8859-0149aa07d3b8",
-      "source": "47fbb519-511b-5416-8ff5-7a793320c67b",
-      "target": "2f818822-ece4-5a53-a69d-de956324e297",
-      "sourceHandle": "vle/hi/requirement/product/skip",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "vle/hi/requirement/product/skip",
-        "targetHandle": "in",
-        "action": "skip-question",
-        "button_id": "vle/hi/requirement/product/skip"
-      }
-    },
-    {
-      "id": "7408ffd8-497a-57b4-9124-329c92d3e4d5",
-      "source": "2f818822-ece4-5a53-a69d-de956324e297",
-      "target": "5a159965-cc4b-55bc-aaef-f700cf90dad9",
-      "sourceHandle": "default",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "default",
-        "targetHandle": "in"
-      }
-    },
-    {
-      "id": "36cdd365-a285-5469-bd1f-60ace9dd27f4",
-      "source": "2f818822-ece4-5a53-a69d-de956324e297",
-      "target": "5a159965-cc4b-55bc-aaef-f700cf90dad9",
-      "sourceHandle": "vle/hi/requirement/quantity/skip",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "vle/hi/requirement/quantity/skip",
-        "targetHandle": "in",
-        "action": "skip-question",
-        "button_id": "vle/hi/requirement/quantity/skip"
-      }
-    },
-    {
-      "id": "bd80ae32-8d24-55c4-bea4-035a9f746e75",
-      "source": "5a159965-cc4b-55bc-aaef-f700cf90dad9",
-      "target": "e6413a54-6592-5a9d-a7ae-fbb7e7e9306f",
-      "sourceHandle": "default",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "default",
-        "targetHandle": "in"
-      }
-    },
-    {
-      "id": "3ccec70c-68c6-5e31-a448-c33e1787ef95",
-      "source": "5a159965-cc4b-55bc-aaef-f700cf90dad9",
-      "target": "e6413a54-6592-5a9d-a7ae-fbb7e7e9306f",
-      "sourceHandle": "vle/hi/requirement/unit/skip",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "vle/hi/requirement/unit/skip",
-        "targetHandle": "in",
-        "action": "skip-question",
-        "button_id": "vle/hi/requirement/unit/skip"
-      }
-    },
-    {
-      "id": "3fa2875c-b47a-5031-b00b-03941a4d90e6",
-      "source": "e6413a54-6592-5a9d-a7ae-fbb7e7e9306f",
-      "target": "0ef2ad0b-b6ad-512d-9c20-b57da208c8c3",
-      "sourceHandle": "default",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "default",
-        "targetHandle": "in"
-      }
-    },
-    {
-      "id": "5f6060c0-a1f2-57c7-be81-5ec813866698",
-      "source": "e6413a54-6592-5a9d-a7ae-fbb7e7e9306f",
-      "target": "0ef2ad0b-b6ad-512d-9c20-b57da208c8c3",
-      "sourceHandle": "vle/hi/requirement/description/skip",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "vle/hi/requirement/description/skip",
-        "targetHandle": "in",
-        "action": "skip-question",
-        "button_id": "vle/hi/requirement/description/skip"
-      }
-    },
-    {
-      "id": "656dbab0-56fd-5be5-bf50-a8bf9b18671b",
-      "source": "0ef2ad0b-b6ad-512d-9c20-b57da208c8c3",
-      "target": "7b222b86-e2c8-5747-b0cd-07a5faa98b6b",
-      "sourceHandle": "default",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "default",
-        "targetHandle": "in"
-      }
-    },
-    {
-      "id": "b0b369a4-2d6b-53fe-b9a2-755ae72b77da",
-      "source": "7b222b86-e2c8-5747-b0cd-07a5faa98b6b",
-      "target": "97f71629-0377-51a4-a2b4-382debc8862c",
-      "sourceHandle": "condition-true-7b222b86-e2c8-5747-b0cd-07a5faa98b6b",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "condition-true-7b222b86-e2c8-5747-b0cd-07a5faa98b6b",
-        "targetHandle": "in",
-        "condition": true,
-        "branch": true
-      }
-    },
-    {
-      "id": "0478f428-850e-586e-bdbf-120a5d1ed5d9",
-      "source": "7b222b86-e2c8-5747-b0cd-07a5faa98b6b",
-      "target": "7b72df0d-4d03-558a-ba99-e86348fe20d4",
-      "sourceHandle": "condition-false-7b222b86-e2c8-5747-b0cd-07a5faa98b6b",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "condition-false-7b222b86-e2c8-5747-b0cd-07a5faa98b6b",
-        "targetHandle": "in",
-        "condition": false,
-        "branch": false
-      }
-    },
-    {
-      "id": "e3e0338b-4221-5873-b616-9e1b51d4b76d",
-      "source": "97f71629-0377-51a4-a2b4-382debc8862c",
-      "target": "7ef03a74-c8a6-52a4-a91f-3741cc17b0b5",
-      "sourceHandle": "default",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "default",
-        "targetHandle": "in"
-      }
-    },
-    {
-      "id": "3ddcf68e-9421-5b09-9c79-280b8b58921d",
-      "source": "7b72df0d-4d03-558a-ba99-e86348fe20d4",
-      "target": "7ef03a74-c8a6-52a4-a91f-3741cc17b0b5",
-      "sourceHandle": "default",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "default",
-        "targetHandle": "in"
-      }
-    },
-    {
-      "id": "7a260e98-5cfb-5c63-a4d3-eaf3f37bb12a",
-      "source": "2c51671b-93f6-5da2-a904-d7938b21d24d",
-      "target": "3f23fcd6-cea0-5bb7-9ec7-94c46f681bb7",
-      "sourceHandle": "condition-true-2c51671b-93f6-5da2-a904-d7938b21d24d",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "condition-true-2c51671b-93f6-5da2-a904-d7938b21d24d",
-        "targetHandle": "in",
-        "condition": true,
-        "branch": true
-      }
-    },
-    {
-      "id": "e36606c1-afcd-5c27-917a-3858c5bcbb2b",
-      "source": "3f23fcd6-cea0-5bb7-9ec7-94c46f681bb7",
-      "target": "7b222b86-e2c8-5747-b0cd-07a5faa98b6b",
       "sourceHandle": "default",
       "targetHandle": "in",
       "data": {
@@ -12206,29 +9480,6 @@
       }
     },
     {
-      "id": "bfc95ee6-e43b-5d45-a458-c694faa63c8a",
-      "source": "7ef03a74-c8a6-52a4-a91f-3741cc17b0b5",
-      "target": "4bc53c48-0008-5147-952e-1193b6b0a09e",
-      "sourceHandle": "vle-services/hi/tasks",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "vle-services/hi/tasks",
-        "targetHandle": "in",
-        "button_id": "vle-services/hi/tasks"
-      }
-    },
-    {
-      "id": "3bba5e56-4fbf-5b16-8f61-fdf60cc9cf84",
-      "source": "4bc53c48-0008-5147-952e-1193b6b0a09e",
-      "target": "7ef03a74-c8a6-52a4-a91f-3741cc17b0b5",
-      "sourceHandle": "default",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "default",
-        "targetHandle": "in"
-      }
-    },
-    {
       "id": "1cc250c9-8341-5441-9085-fc6606e9f30d",
       "source": "a27547d4-cfdd-55c2-b93d-623fb98315c2",
       "target": "c2c124e8-7fb1-5927-9ccc-45fdfa1d1797",
@@ -12339,18 +9590,6 @@
       }
     },
     {
-      "id": "72dc349f-3143-5b8b-acef-4e6fc74a0ae0",
-      "source": "06205368-a6a1-575a-a4c6-e5e77efb8e79",
-      "target": "5c4dc44c-4d83-5dc5-bf22-0f5ae3738899",
-      "sourceHandle": "vle-services/te/register-requirement",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "vle-services/te/register-requirement",
-        "targetHandle": "in",
-        "button_id": "vle-services/te/register-requirement"
-      }
-    },
-    {
       "id": "0204cbae-be03-5c8d-ad9b-540edc8394e0",
       "source": "06205368-a6a1-575a-a4c6-e5e77efb8e79",
       "target": "a0cde522-76e2-5589-8505-a06a1ee1072d",
@@ -12365,17 +9604,6 @@
     {
       "id": "85ebb717-dba6-5fa6-9927-a6e2c251bf58",
       "source": "81da052f-f633-52fc-ac1f-3b51f50a5fb1",
-      "target": "abfb9040-c36a-51e4-ad64-915735b1a40c",
-      "sourceHandle": "default",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "default",
-        "targetHandle": "in"
-      }
-    },
-    {
-      "id": "9fb010bc-a134-51c4-b105-81943b93f9fe",
-      "source": "5c4dc44c-4d83-5dc5-bf22-0f5ae3738899",
       "target": "abfb9040-c36a-51e4-ad64-915735b1a40c",
       "sourceHandle": "default",
       "targetHandle": "in",
@@ -12459,390 +9687,31 @@
       }
     },
     {
-      "id": "54e85892-a533-55a9-a0ee-509c391dc164",
+      "id": "302c4136-eca3-5173-9f5b-88834c5de031",
       "source": "e9df05eb-c4da-57d6-acf3-d49241f1cd6d",
-      "target": "c605416c-2b4d-5094-9fbc-5ce6bde20f2c",
-      "sourceHandle": "default",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "default",
-        "targetHandle": "in"
-      }
-    },
-    {
-      "id": "e6967d5d-2b3a-5301-87a3-8a214bda7ec8",
-      "source": "dd2bfca8-ac4a-57df-940d-703376b6a8a8",
-      "target": "c605416c-2b4d-5094-9fbc-5ce6bde20f2c",
-      "sourceHandle": "default",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "default",
-        "targetHandle": "in"
-      }
-    },
-    {
-      "id": "7f74f453-ec86-5ad2-b067-bca2645bcf45",
-      "source": "c605416c-2b4d-5094-9fbc-5ce6bde20f2c",
       "target": "06205368-a6a1-575a-a4c6-e5e77efb8e79",
-      "sourceHandle": "condition-false-c605416c-2b4d-5094-9fbc-5ce6bde20f2c",
+      "sourceHandle": "default",
       "targetHandle": "in",
       "data": {
-        "sourceHandle": "condition-false-c605416c-2b4d-5094-9fbc-5ce6bde20f2c",
-        "targetHandle": "in",
-        "condition": false,
-        "branch": false
+        "sourceHandle": "default",
+        "targetHandle": "in"
+      }
+    },
+    {
+      "id": "9d299e46-d0af-5253-93e9-067f22ae211f",
+      "source": "dd2bfca8-ac4a-57df-940d-703376b6a8a8",
+      "target": "06205368-a6a1-575a-a4c6-e5e77efb8e79",
+      "sourceHandle": "default",
+      "targetHandle": "in",
+      "data": {
+        "sourceHandle": "default",
+        "targetHandle": "in"
       }
     },
     {
       "id": "cf96523d-66be-581d-a485-03b48663554f",
       "source": "7a8df380-74c7-5fd6-b329-06da002ca899",
       "target": "06205368-a6a1-575a-a4c6-e5e77efb8e79",
-      "sourceHandle": "default",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "default",
-        "targetHandle": "in"
-      }
-    },
-    {
-      "id": "d605fbd1-1f57-52f8-b5ba-064284e84f2f",
-      "source": "06205368-a6a1-575a-a4c6-e5e77efb8e79",
-      "target": "d08dd964-bd84-5c6c-98f4-3c56c90b1e1b",
-      "sourceHandle": "vle-services/te/requirement",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "vle-services/te/requirement",
-        "targetHandle": "in",
-        "button_id": "vle-services/te/requirement"
-      }
-    },
-    {
-      "id": "b1ef04d6-b3cb-51dc-b1b6-af63b2d63607",
-      "source": "d08dd964-bd84-5c6c-98f4-3c56c90b1e1b",
-      "target": "f70a1427-0141-5e45-9030-907d944d9e85",
-      "sourceHandle": "default",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "default",
-        "targetHandle": "in"
-      }
-    },
-    {
-      "id": "cb47f2d6-bf3f-5f6b-92f5-5ca1938734b1",
-      "source": "f70a1427-0141-5e45-9030-907d944d9e85",
-      "target": "c2153479-ab77-520c-b683-52d2f4906946",
-      "sourceHandle": "vle/te/requirement/category/seeds",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "vle/te/requirement/category/seeds",
-        "targetHandle": "in",
-        "button_id": "vle/te/requirement/category/seeds"
-      }
-    },
-    {
-      "id": "dd3daf95-7a3e-56bc-a621-6d3c277ce1cc",
-      "source": "f70a1427-0141-5e45-9030-907d944d9e85",
-      "target": "c2153479-ab77-520c-b683-52d2f4906946",
-      "sourceHandle": "vle/te/requirement/category/fertilisers",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "vle/te/requirement/category/fertilisers",
-        "targetHandle": "in",
-        "button_id": "vle/te/requirement/category/fertilisers"
-      }
-    },
-    {
-      "id": "742582de-bb54-519f-af9a-07a6add8dfb0",
-      "source": "f70a1427-0141-5e45-9030-907d944d9e85",
-      "target": "c2153479-ab77-520c-b683-52d2f4906946",
-      "sourceHandle": "vle/te/requirement/category/pesticides",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "vle/te/requirement/category/pesticides",
-        "targetHandle": "in",
-        "button_id": "vle/te/requirement/category/pesticides"
-      }
-    },
-    {
-      "id": "f265dfd6-867c-5049-9c50-887c877bd577",
-      "source": "f70a1427-0141-5e45-9030-907d944d9e85",
-      "target": "c2153479-ab77-520c-b683-52d2f4906946",
-      "sourceHandle": "vle/te/requirement/category/farm_equipment",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "vle/te/requirement/category/farm_equipment",
-        "targetHandle": "in",
-        "button_id": "vle/te/requirement/category/farm_equipment"
-      }
-    },
-    {
-      "id": "4d8d0928-6170-5d0e-9af6-76da37921cfa",
-      "source": "f70a1427-0141-5e45-9030-907d944d9e85",
-      "target": "c2153479-ab77-520c-b683-52d2f4906946",
-      "sourceHandle": "vle/te/requirement/category/sell_produce",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "vle/te/requirement/category/sell_produce",
-        "targetHandle": "in",
-        "button_id": "vle/te/requirement/category/sell_produce"
-      }
-    },
-    {
-      "id": "cf033b28-6f42-5d0d-8c73-105c2dcbb34e",
-      "source": "f70a1427-0141-5e45-9030-907d944d9e85",
-      "target": "c2153479-ab77-520c-b683-52d2f4906946",
-      "sourceHandle": "vle/te/requirement/category/crop_advisory",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "vle/te/requirement/category/crop_advisory",
-        "targetHandle": "in",
-        "button_id": "vle/te/requirement/category/crop_advisory"
-      }
-    },
-    {
-      "id": "9f9619d7-2505-5f96-aa7d-614ae6e78ac3",
-      "source": "f70a1427-0141-5e45-9030-907d944d9e85",
-      "target": "c2153479-ab77-520c-b683-52d2f4906946",
-      "sourceHandle": "vle/te/requirement/category/financial_assistance",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "vle/te/requirement/category/financial_assistance",
-        "targetHandle": "in",
-        "button_id": "vle/te/requirement/category/financial_assistance"
-      }
-    },
-    {
-      "id": "e0aa15e2-54ed-5fbf-a030-6aeacd60a45f",
-      "source": "f70a1427-0141-5e45-9030-907d944d9e85",
-      "target": "c2153479-ab77-520c-b683-52d2f4906946",
-      "sourceHandle": "vle/te/requirement/category/government_schemes",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "vle/te/requirement/category/government_schemes",
-        "targetHandle": "in",
-        "button_id": "vle/te/requirement/category/government_schemes"
-      }
-    },
-    {
-      "id": "a2401e87-9196-59b7-aea0-158cd07bc2cb",
-      "source": "f70a1427-0141-5e45-9030-907d944d9e85",
-      "target": "c2153479-ab77-520c-b683-52d2f4906946",
-      "sourceHandle": "vle/te/requirement/category/irrigation",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "vle/te/requirement/category/irrigation",
-        "targetHandle": "in",
-        "button_id": "vle/te/requirement/category/irrigation"
-      }
-    },
-    {
-      "id": "a516186d-e50c-5c0b-8761-ac182a92e952",
-      "source": "f70a1427-0141-5e45-9030-907d944d9e85",
-      "target": "c8dcfef5-140d-5366-80c7-1347e8e4c18d",
-      "sourceHandle": "vle/te/requirement/category/more",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "vle/te/requirement/category/more",
-        "targetHandle": "in",
-        "button_id": "vle/te/requirement/category/more"
-      }
-    },
-    {
-      "id": "675c5577-8686-53cd-9739-e34e73bd9885",
-      "source": "c8dcfef5-140d-5366-80c7-1347e8e4c18d",
-      "target": "c2153479-ab77-520c-b683-52d2f4906946",
-      "sourceHandle": "vle/te/requirement/category-more/soil_testing",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "vle/te/requirement/category-more/soil_testing",
-        "targetHandle": "in",
-        "button_id": "vle/te/requirement/category-more/soil_testing"
-      }
-    },
-    {
-      "id": "1b37fde9-946b-5fca-991e-7a1603b7a8a8",
-      "source": "c8dcfef5-140d-5366-80c7-1347e8e4c18d",
-      "target": "c2153479-ab77-520c-b683-52d2f4906946",
-      "sourceHandle": "vle/te/requirement/category-more/other",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "vle/te/requirement/category-more/other",
-        "targetHandle": "in",
-        "button_id": "vle/te/requirement/category-more/other"
-      }
-    },
-    {
-      "id": "7f5b0103-c2d3-5396-a430-720bea1db490",
-      "source": "c2153479-ab77-520c-b683-52d2f4906946",
-      "target": "e3b1a347-4d7a-54e2-af59-eb365399b5d5",
-      "sourceHandle": "default",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "default",
-        "targetHandle": "in"
-      }
-    },
-    {
-      "id": "f09b67ad-077b-5ccd-80db-116b16b3a73d",
-      "source": "c2153479-ab77-520c-b683-52d2f4906946",
-      "target": "e3b1a347-4d7a-54e2-af59-eb365399b5d5",
-      "sourceHandle": "vle/te/requirement/product/skip",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "vle/te/requirement/product/skip",
-        "targetHandle": "in",
-        "action": "skip-question",
-        "button_id": "vle/te/requirement/product/skip"
-      }
-    },
-    {
-      "id": "0c361063-19c1-59cc-bd7d-cac0cff29a7d",
-      "source": "e3b1a347-4d7a-54e2-af59-eb365399b5d5",
-      "target": "d1dd5f79-dbaf-5583-be23-69a38ba83911",
-      "sourceHandle": "default",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "default",
-        "targetHandle": "in"
-      }
-    },
-    {
-      "id": "6d6e4680-e557-5e0c-90d1-9b374f1c54c7",
-      "source": "e3b1a347-4d7a-54e2-af59-eb365399b5d5",
-      "target": "d1dd5f79-dbaf-5583-be23-69a38ba83911",
-      "sourceHandle": "vle/te/requirement/quantity/skip",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "vle/te/requirement/quantity/skip",
-        "targetHandle": "in",
-        "action": "skip-question",
-        "button_id": "vle/te/requirement/quantity/skip"
-      }
-    },
-    {
-      "id": "4ddf59f2-f5a9-5d44-87e1-e5fa2c0fdcd4",
-      "source": "d1dd5f79-dbaf-5583-be23-69a38ba83911",
-      "target": "c56fceea-eb15-50dc-ad17-2d017c136642",
-      "sourceHandle": "default",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "default",
-        "targetHandle": "in"
-      }
-    },
-    {
-      "id": "5b37db11-7447-5334-b8ea-1706bc447e47",
-      "source": "d1dd5f79-dbaf-5583-be23-69a38ba83911",
-      "target": "c56fceea-eb15-50dc-ad17-2d017c136642",
-      "sourceHandle": "vle/te/requirement/unit/skip",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "vle/te/requirement/unit/skip",
-        "targetHandle": "in",
-        "action": "skip-question",
-        "button_id": "vle/te/requirement/unit/skip"
-      }
-    },
-    {
-      "id": "c5c53e13-a472-52dd-bb1e-7b025d9e3b9a",
-      "source": "c56fceea-eb15-50dc-ad17-2d017c136642",
-      "target": "b95f5b66-2e49-58ec-8e86-70547e37c04f",
-      "sourceHandle": "default",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "default",
-        "targetHandle": "in"
-      }
-    },
-    {
-      "id": "29f094dd-cc5a-5dc2-a1ea-e95bfedc54ad",
-      "source": "c56fceea-eb15-50dc-ad17-2d017c136642",
-      "target": "b95f5b66-2e49-58ec-8e86-70547e37c04f",
-      "sourceHandle": "vle/te/requirement/description/skip",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "vle/te/requirement/description/skip",
-        "targetHandle": "in",
-        "action": "skip-question",
-        "button_id": "vle/te/requirement/description/skip"
-      }
-    },
-    {
-      "id": "e2985c68-afc2-587b-884d-bd3f882eab31",
-      "source": "b95f5b66-2e49-58ec-8e86-70547e37c04f",
-      "target": "15447825-4617-5951-85ed-2ffdbc536105",
-      "sourceHandle": "default",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "default",
-        "targetHandle": "in"
-      }
-    },
-    {
-      "id": "2db09411-28ea-59f2-ba80-7cb383e705ad",
-      "source": "15447825-4617-5951-85ed-2ffdbc536105",
-      "target": "1fb93305-e9c0-5b0e-871c-e30dfb8b288b",
-      "sourceHandle": "condition-true-15447825-4617-5951-85ed-2ffdbc536105",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "condition-true-15447825-4617-5951-85ed-2ffdbc536105",
-        "targetHandle": "in",
-        "condition": true,
-        "branch": true
-      }
-    },
-    {
-      "id": "4712705d-6511-5d10-9008-f4110f91155a",
-      "source": "15447825-4617-5951-85ed-2ffdbc536105",
-      "target": "b268bf8c-12cf-5869-9434-674dbc67b295",
-      "sourceHandle": "condition-false-15447825-4617-5951-85ed-2ffdbc536105",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "condition-false-15447825-4617-5951-85ed-2ffdbc536105",
-        "targetHandle": "in",
-        "condition": false,
-        "branch": false
-      }
-    },
-    {
-      "id": "0cb6cd52-155e-57a9-9faa-38ba8dc48d1d",
-      "source": "1fb93305-e9c0-5b0e-871c-e30dfb8b288b",
-      "target": "06205368-a6a1-575a-a4c6-e5e77efb8e79",
-      "sourceHandle": "default",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "default",
-        "targetHandle": "in"
-      }
-    },
-    {
-      "id": "46c381cb-99a7-5633-bccb-e140e42db2a7",
-      "source": "b268bf8c-12cf-5869-9434-674dbc67b295",
-      "target": "06205368-a6a1-575a-a4c6-e5e77efb8e79",
-      "sourceHandle": "default",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "default",
-        "targetHandle": "in"
-      }
-    },
-    {
-      "id": "80893979-771f-5923-a928-abc4741fe5cb",
-      "source": "c605416c-2b4d-5094-9fbc-5ce6bde20f2c",
-      "target": "b1add93e-6d9b-531b-8411-0641a3053ff3",
-      "sourceHandle": "condition-true-c605416c-2b4d-5094-9fbc-5ce6bde20f2c",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "condition-true-c605416c-2b4d-5094-9fbc-5ce6bde20f2c",
-        "targetHandle": "in",
-        "condition": true,
-        "branch": true
-      }
-    },
-    {
-      "id": "4405ea2c-3053-5020-ba6c-e774a274cd45",
-      "source": "b1add93e-6d9b-531b-8411-0641a3053ff3",
-      "target": "15447825-4617-5951-85ed-2ffdbc536105",
       "sourceHandle": "default",
       "targetHandle": "in",
       "data": {
@@ -13039,29 +9908,6 @@
       }
     },
     {
-      "id": "4416f3a0-0290-5675-b558-e2daaf9f650e",
-      "source": "06205368-a6a1-575a-a4c6-e5e77efb8e79",
-      "target": "cbb796a2-81aa-543f-81dd-b46efc749630",
-      "sourceHandle": "vle-services/te/tasks",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "vle-services/te/tasks",
-        "targetHandle": "in",
-        "button_id": "vle-services/te/tasks"
-      }
-    },
-    {
-      "id": "708c9f54-6696-5340-9ec0-6e144ee1e411",
-      "source": "cbb796a2-81aa-543f-81dd-b46efc749630",
-      "target": "06205368-a6a1-575a-a4c6-e5e77efb8e79",
-      "sourceHandle": "default",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "default",
-        "targetHandle": "in"
-      }
-    },
-    {
       "id": "8d21465e-d40a-5520-b7c3-ae0a56714552",
       "source": "a27547d4-cfdd-55c2-b93d-623fb98315c2",
       "target": "054605ec-d76b-5446-8fca-2edd6a3e668a",
@@ -13172,18 +10018,6 @@
       }
     },
     {
-      "id": "41b9ef6b-6caa-567e-b73a-476ef69703b3",
-      "source": "b27bbada-453f-5a38-aab1-e5a410a1ddcb",
-      "target": "bf0a4dde-7bdd-591f-a27d-4896a81342d5",
-      "sourceHandle": "vle-services/kn/register-requirement",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "vle-services/kn/register-requirement",
-        "targetHandle": "in",
-        "button_id": "vle-services/kn/register-requirement"
-      }
-    },
-    {
       "id": "437c8732-cb38-569d-8f3f-13f0a060e166",
       "source": "b27bbada-453f-5a38-aab1-e5a410a1ddcb",
       "target": "3e89b173-8f20-5037-9511-88ee6c4eaecf",
@@ -13198,17 +10032,6 @@
     {
       "id": "dd0b59d3-76b0-55e5-969d-2206deef9bad",
       "source": "e6de393a-20a3-535b-8882-563c5211f911",
-      "target": "8c6e00c7-7d98-52fa-a9b8-f51d48c6d437",
-      "sourceHandle": "default",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "default",
-        "targetHandle": "in"
-      }
-    },
-    {
-      "id": "bb8d0a62-3e43-513a-9698-7af093ba2793",
-      "source": "bf0a4dde-7bdd-591f-a27d-4896a81342d5",
       "target": "8c6e00c7-7d98-52fa-a9b8-f51d48c6d437",
       "sourceHandle": "default",
       "targetHandle": "in",
@@ -13292,390 +10115,31 @@
       }
     },
     {
-      "id": "fc4799cb-9f9e-5d9e-a4a9-e7adc0600c9e",
+      "id": "0f723872-1567-5c64-854c-f178464215a0",
       "source": "3e8f963a-6007-55a3-b102-6b8d890fde38",
-      "target": "4cda7c84-bcc0-5a1c-a76e-30695b2c0850",
-      "sourceHandle": "default",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "default",
-        "targetHandle": "in"
-      }
-    },
-    {
-      "id": "48d6149c-1753-52e6-a837-ec9eb0269a09",
-      "source": "36b79243-317e-5338-b7d8-818c599d6187",
-      "target": "4cda7c84-bcc0-5a1c-a76e-30695b2c0850",
-      "sourceHandle": "default",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "default",
-        "targetHandle": "in"
-      }
-    },
-    {
-      "id": "54a9991b-b8e1-5f80-a81a-9af04e3c5a4b",
-      "source": "4cda7c84-bcc0-5a1c-a76e-30695b2c0850",
       "target": "b27bbada-453f-5a38-aab1-e5a410a1ddcb",
-      "sourceHandle": "condition-false-4cda7c84-bcc0-5a1c-a76e-30695b2c0850",
+      "sourceHandle": "default",
       "targetHandle": "in",
       "data": {
-        "sourceHandle": "condition-false-4cda7c84-bcc0-5a1c-a76e-30695b2c0850",
-        "targetHandle": "in",
-        "condition": false,
-        "branch": false
+        "sourceHandle": "default",
+        "targetHandle": "in"
+      }
+    },
+    {
+      "id": "8a5ab097-d4de-56dd-be87-8bcedaef64ae",
+      "source": "36b79243-317e-5338-b7d8-818c599d6187",
+      "target": "b27bbada-453f-5a38-aab1-e5a410a1ddcb",
+      "sourceHandle": "default",
+      "targetHandle": "in",
+      "data": {
+        "sourceHandle": "default",
+        "targetHandle": "in"
       }
     },
     {
       "id": "12b15d2a-ea97-5142-b4c9-5bf9a3b0d3ec",
       "source": "8d39e571-ec9c-5bc6-a240-131ec2446185",
       "target": "b27bbada-453f-5a38-aab1-e5a410a1ddcb",
-      "sourceHandle": "default",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "default",
-        "targetHandle": "in"
-      }
-    },
-    {
-      "id": "d1392aab-daa2-545f-b0dc-a468177dc025",
-      "source": "b27bbada-453f-5a38-aab1-e5a410a1ddcb",
-      "target": "67eba43e-c7ca-570f-a0bf-d22ddb617308",
-      "sourceHandle": "vle-services/kn/requirement",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "vle-services/kn/requirement",
-        "targetHandle": "in",
-        "button_id": "vle-services/kn/requirement"
-      }
-    },
-    {
-      "id": "32bc50d5-10c6-5c71-8fa5-128a02489b5a",
-      "source": "67eba43e-c7ca-570f-a0bf-d22ddb617308",
-      "target": "3c5d1583-07e9-5242-920f-b8a40406d1b6",
-      "sourceHandle": "default",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "default",
-        "targetHandle": "in"
-      }
-    },
-    {
-      "id": "b9f627b1-5f07-5919-938d-f08b28355aa7",
-      "source": "3c5d1583-07e9-5242-920f-b8a40406d1b6",
-      "target": "4e94992c-df2c-5f55-82ad-90742163cb09",
-      "sourceHandle": "vle/kn/requirement/category/seeds",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "vle/kn/requirement/category/seeds",
-        "targetHandle": "in",
-        "button_id": "vle/kn/requirement/category/seeds"
-      }
-    },
-    {
-      "id": "e2e31bae-d298-571c-be72-4e65b224aaa5",
-      "source": "3c5d1583-07e9-5242-920f-b8a40406d1b6",
-      "target": "4e94992c-df2c-5f55-82ad-90742163cb09",
-      "sourceHandle": "vle/kn/requirement/category/fertilisers",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "vle/kn/requirement/category/fertilisers",
-        "targetHandle": "in",
-        "button_id": "vle/kn/requirement/category/fertilisers"
-      }
-    },
-    {
-      "id": "7ec90bc9-4e0c-56e4-8056-842b6df97358",
-      "source": "3c5d1583-07e9-5242-920f-b8a40406d1b6",
-      "target": "4e94992c-df2c-5f55-82ad-90742163cb09",
-      "sourceHandle": "vle/kn/requirement/category/pesticides",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "vle/kn/requirement/category/pesticides",
-        "targetHandle": "in",
-        "button_id": "vle/kn/requirement/category/pesticides"
-      }
-    },
-    {
-      "id": "b0de026d-7a7a-5ea3-ad40-201985a9f1bc",
-      "source": "3c5d1583-07e9-5242-920f-b8a40406d1b6",
-      "target": "4e94992c-df2c-5f55-82ad-90742163cb09",
-      "sourceHandle": "vle/kn/requirement/category/farm_equipment",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "vle/kn/requirement/category/farm_equipment",
-        "targetHandle": "in",
-        "button_id": "vle/kn/requirement/category/farm_equipment"
-      }
-    },
-    {
-      "id": "d0c17993-659a-5708-9b1f-6cac7c490c89",
-      "source": "3c5d1583-07e9-5242-920f-b8a40406d1b6",
-      "target": "4e94992c-df2c-5f55-82ad-90742163cb09",
-      "sourceHandle": "vle/kn/requirement/category/sell_produce",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "vle/kn/requirement/category/sell_produce",
-        "targetHandle": "in",
-        "button_id": "vle/kn/requirement/category/sell_produce"
-      }
-    },
-    {
-      "id": "26b87f15-6534-5a16-9833-a954a66138b4",
-      "source": "3c5d1583-07e9-5242-920f-b8a40406d1b6",
-      "target": "4e94992c-df2c-5f55-82ad-90742163cb09",
-      "sourceHandle": "vle/kn/requirement/category/crop_advisory",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "vle/kn/requirement/category/crop_advisory",
-        "targetHandle": "in",
-        "button_id": "vle/kn/requirement/category/crop_advisory"
-      }
-    },
-    {
-      "id": "f6596450-fbc5-554d-a536-2626f3c205db",
-      "source": "3c5d1583-07e9-5242-920f-b8a40406d1b6",
-      "target": "4e94992c-df2c-5f55-82ad-90742163cb09",
-      "sourceHandle": "vle/kn/requirement/category/financial_assistance",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "vle/kn/requirement/category/financial_assistance",
-        "targetHandle": "in",
-        "button_id": "vle/kn/requirement/category/financial_assistance"
-      }
-    },
-    {
-      "id": "05a1b410-7c94-518c-917e-1c7bddf45fa6",
-      "source": "3c5d1583-07e9-5242-920f-b8a40406d1b6",
-      "target": "4e94992c-df2c-5f55-82ad-90742163cb09",
-      "sourceHandle": "vle/kn/requirement/category/government_schemes",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "vle/kn/requirement/category/government_schemes",
-        "targetHandle": "in",
-        "button_id": "vle/kn/requirement/category/government_schemes"
-      }
-    },
-    {
-      "id": "79421009-9e5a-5c11-929c-f4fc5bdc74c2",
-      "source": "3c5d1583-07e9-5242-920f-b8a40406d1b6",
-      "target": "4e94992c-df2c-5f55-82ad-90742163cb09",
-      "sourceHandle": "vle/kn/requirement/category/irrigation",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "vle/kn/requirement/category/irrigation",
-        "targetHandle": "in",
-        "button_id": "vle/kn/requirement/category/irrigation"
-      }
-    },
-    {
-      "id": "d3119675-db13-5249-878d-032897d9ac7b",
-      "source": "3c5d1583-07e9-5242-920f-b8a40406d1b6",
-      "target": "2ffc88d9-7680-5c01-a0a0-c9dac5167769",
-      "sourceHandle": "vle/kn/requirement/category/more",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "vle/kn/requirement/category/more",
-        "targetHandle": "in",
-        "button_id": "vle/kn/requirement/category/more"
-      }
-    },
-    {
-      "id": "e6e1c652-4d4d-5f83-82c5-782373c6384e",
-      "source": "2ffc88d9-7680-5c01-a0a0-c9dac5167769",
-      "target": "4e94992c-df2c-5f55-82ad-90742163cb09",
-      "sourceHandle": "vle/kn/requirement/category-more/soil_testing",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "vle/kn/requirement/category-more/soil_testing",
-        "targetHandle": "in",
-        "button_id": "vle/kn/requirement/category-more/soil_testing"
-      }
-    },
-    {
-      "id": "3fdc8b6a-3064-5df6-81e2-91b8745fa72a",
-      "source": "2ffc88d9-7680-5c01-a0a0-c9dac5167769",
-      "target": "4e94992c-df2c-5f55-82ad-90742163cb09",
-      "sourceHandle": "vle/kn/requirement/category-more/other",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "vle/kn/requirement/category-more/other",
-        "targetHandle": "in",
-        "button_id": "vle/kn/requirement/category-more/other"
-      }
-    },
-    {
-      "id": "a56e3ce6-dee4-5907-85ce-9fa2c2400be6",
-      "source": "4e94992c-df2c-5f55-82ad-90742163cb09",
-      "target": "cb125e7d-117e-5c90-9e7b-00ce3b1f315f",
-      "sourceHandle": "default",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "default",
-        "targetHandle": "in"
-      }
-    },
-    {
-      "id": "6cedc9ea-39d5-5bf1-a361-a3e359ba610c",
-      "source": "4e94992c-df2c-5f55-82ad-90742163cb09",
-      "target": "cb125e7d-117e-5c90-9e7b-00ce3b1f315f",
-      "sourceHandle": "vle/kn/requirement/product/skip",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "vle/kn/requirement/product/skip",
-        "targetHandle": "in",
-        "action": "skip-question",
-        "button_id": "vle/kn/requirement/product/skip"
-      }
-    },
-    {
-      "id": "f56ee886-5c2a-5fd4-96a7-90bffcf838b4",
-      "source": "cb125e7d-117e-5c90-9e7b-00ce3b1f315f",
-      "target": "50eeb405-dfb4-5c57-9616-5c8737926a15",
-      "sourceHandle": "default",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "default",
-        "targetHandle": "in"
-      }
-    },
-    {
-      "id": "2d1a99bb-d9bc-5e26-a52e-0139e9f23be6",
-      "source": "cb125e7d-117e-5c90-9e7b-00ce3b1f315f",
-      "target": "50eeb405-dfb4-5c57-9616-5c8737926a15",
-      "sourceHandle": "vle/kn/requirement/quantity/skip",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "vle/kn/requirement/quantity/skip",
-        "targetHandle": "in",
-        "action": "skip-question",
-        "button_id": "vle/kn/requirement/quantity/skip"
-      }
-    },
-    {
-      "id": "4d912833-04e6-5de3-8f0c-570a1fa4e9b6",
-      "source": "50eeb405-dfb4-5c57-9616-5c8737926a15",
-      "target": "42cf4cac-74e7-5fb8-8259-995badf93f18",
-      "sourceHandle": "default",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "default",
-        "targetHandle": "in"
-      }
-    },
-    {
-      "id": "86c4f587-2fdc-51b8-9912-e3ba0b7efd40",
-      "source": "50eeb405-dfb4-5c57-9616-5c8737926a15",
-      "target": "42cf4cac-74e7-5fb8-8259-995badf93f18",
-      "sourceHandle": "vle/kn/requirement/unit/skip",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "vle/kn/requirement/unit/skip",
-        "targetHandle": "in",
-        "action": "skip-question",
-        "button_id": "vle/kn/requirement/unit/skip"
-      }
-    },
-    {
-      "id": "a72deb96-db3a-5db8-b85c-6ea5ed09ad62",
-      "source": "42cf4cac-74e7-5fb8-8259-995badf93f18",
-      "target": "b8f01c79-d11e-58ad-b0ec-8a418e33fa79",
-      "sourceHandle": "default",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "default",
-        "targetHandle": "in"
-      }
-    },
-    {
-      "id": "9e16a6a4-c934-51ba-89a0-b9234bc70aff",
-      "source": "42cf4cac-74e7-5fb8-8259-995badf93f18",
-      "target": "b8f01c79-d11e-58ad-b0ec-8a418e33fa79",
-      "sourceHandle": "vle/kn/requirement/description/skip",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "vle/kn/requirement/description/skip",
-        "targetHandle": "in",
-        "action": "skip-question",
-        "button_id": "vle/kn/requirement/description/skip"
-      }
-    },
-    {
-      "id": "71c38926-d385-5892-aac7-055db81ccc20",
-      "source": "b8f01c79-d11e-58ad-b0ec-8a418e33fa79",
-      "target": "725cb5c0-57b4-5bbd-80d0-b9d3cdb6d98a",
-      "sourceHandle": "default",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "default",
-        "targetHandle": "in"
-      }
-    },
-    {
-      "id": "752bd9f2-bf69-5709-b2f3-e1fc73b162a2",
-      "source": "725cb5c0-57b4-5bbd-80d0-b9d3cdb6d98a",
-      "target": "41617e3b-b4b6-5f85-a455-6eb432666a7a",
-      "sourceHandle": "condition-true-725cb5c0-57b4-5bbd-80d0-b9d3cdb6d98a",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "condition-true-725cb5c0-57b4-5bbd-80d0-b9d3cdb6d98a",
-        "targetHandle": "in",
-        "condition": true,
-        "branch": true
-      }
-    },
-    {
-      "id": "316e699a-920c-5a23-a6e8-500b859fc824",
-      "source": "725cb5c0-57b4-5bbd-80d0-b9d3cdb6d98a",
-      "target": "665cb729-06a7-582b-ae30-f69f3026d18b",
-      "sourceHandle": "condition-false-725cb5c0-57b4-5bbd-80d0-b9d3cdb6d98a",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "condition-false-725cb5c0-57b4-5bbd-80d0-b9d3cdb6d98a",
-        "targetHandle": "in",
-        "condition": false,
-        "branch": false
-      }
-    },
-    {
-      "id": "33ab4ddb-bfd3-53ef-ac07-c9a9f1e0c7ef",
-      "source": "41617e3b-b4b6-5f85-a455-6eb432666a7a",
-      "target": "b27bbada-453f-5a38-aab1-e5a410a1ddcb",
-      "sourceHandle": "default",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "default",
-        "targetHandle": "in"
-      }
-    },
-    {
-      "id": "144b69e3-ebe6-5bb3-ad18-370df8e9ec86",
-      "source": "665cb729-06a7-582b-ae30-f69f3026d18b",
-      "target": "b27bbada-453f-5a38-aab1-e5a410a1ddcb",
-      "sourceHandle": "default",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "default",
-        "targetHandle": "in"
-      }
-    },
-    {
-      "id": "620a5750-39af-5020-97b1-81e0fcfffcca",
-      "source": "4cda7c84-bcc0-5a1c-a76e-30695b2c0850",
-      "target": "4afc29c9-6d57-5abc-9a00-a97cf7934e99",
-      "sourceHandle": "condition-true-4cda7c84-bcc0-5a1c-a76e-30695b2c0850",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "condition-true-4cda7c84-bcc0-5a1c-a76e-30695b2c0850",
-        "targetHandle": "in",
-        "condition": true,
-        "branch": true
-      }
-    },
-    {
-      "id": "2b02e7e3-d94a-5afd-bf7f-cf209b89a9d4",
-      "source": "4afc29c9-6d57-5abc-9a00-a97cf7934e99",
-      "target": "725cb5c0-57b4-5bbd-80d0-b9d3cdb6d98a",
       "sourceHandle": "default",
       "targetHandle": "in",
       "data": {
@@ -13863,29 +10327,6 @@
     {
       "id": "46314cf2-f25f-52ba-8c20-60b2473676c9",
       "source": "6b30e84b-b2a0-5c0a-9364-b7e018032e0f",
-      "target": "b27bbada-453f-5a38-aab1-e5a410a1ddcb",
-      "sourceHandle": "default",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "default",
-        "targetHandle": "in"
-      }
-    },
-    {
-      "id": "aaa22516-732d-511d-83bc-1a67f79c1a44",
-      "source": "b27bbada-453f-5a38-aab1-e5a410a1ddcb",
-      "target": "87e0bfef-c2b1-505a-925f-f4cde0e3a6fe",
-      "sourceHandle": "vle-services/kn/tasks",
-      "targetHandle": "in",
-      "data": {
-        "sourceHandle": "vle-services/kn/tasks",
-        "targetHandle": "in",
-        "button_id": "vle-services/kn/tasks"
-      }
-    },
-    {
-      "id": "96dab0ca-6f2e-53fb-8f08-3efed33ebbbb",
-      "source": "87e0bfef-c2b1-505a-925f-f4cde0e3a6fe",
       "target": "b27bbada-453f-5a38-aab1-e5a410a1ddcb",
       "sourceHandle": "default",
       "targetHandle": "in",

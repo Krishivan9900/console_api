@@ -589,12 +589,6 @@ function buildUnifiedFlow({
       `Farmer Registration Form (${language})`,
       { language },
     );
-    const combinedRegistrationForm = add(
-      `vle/${language}/register-requirement/form`,
-      '@whatsapp/send-business-flow',
-      `Farmer and Requirement Form (${language})`,
-      { language, registrationWithRequirement: true },
-    );
     const farmerOrderForm = add(
       `vle/${language}/order/form`,
       '@whatsapp/send-business-flow',
@@ -637,135 +631,15 @@ function buildUnifiedFlow({
     vleMenu.connect('register', farmerRegistrationForm);
     vleMenu.connect('order', farmerOrderForm);
     edge(farmerRegistrationForm, pincodeLookup);
-    edge(combinedRegistrationForm, pincodeLookup);
     edge(pincodeLookup, registerFarmer);
     edge(registerFarmer, alreadyRegistered);
     edge(alreadyRegistered, farmerAlreadyRegistered, undefined, true);
     edge(alreadyRegistered, registrationSaved, undefined, false);
     edge(registrationSaved, farmerSaved, undefined, true);
     edge(registrationSaved, farmerFailed, undefined, false);
-    const hasFormRequirement = condition(
-      `vle/${language}/register-requirement/provided`,
-      'Form includes a requirement?',
-      [equals('farmer_registration_with_requirement', true), notEmpty('requirement_category')],
-    );
-    edge(farmerSaved, hasFormRequirement);
-    edge(farmerAlreadyRegistered, hasFormRequirement);
-    edge(hasFormRequirement, vleMenu.nodeId, undefined, false);
+    edge(farmerSaved, vleMenu.nodeId);
+    edge(farmerAlreadyRegistered, vleMenu.nodeId);
     edge(farmerFailed, vleMenu.nodeId);
-
-    const requirementFarmer = question(
-      `vle/${language}/requirement/farmer`,
-      `Requirement farmer (${language})`,
-      t.requirementFarmer,
-      'farmer_id',
-    );
-    const categories = requirementKeys.map((value, index) => [value, requirementLabels[language][index]]);
-    const requirementCategory = list(
-      `vle/${language}/requirement/category`,
-      `Requirement category (${language})`,
-      t.requirementCategory,
-      t.chooseAction,
-      t.categorySection,
-      [...categories.slice(0, 9), ['more', t.moreCategories]],
-      'requirement_category',
-    );
-    const moreRequirementCategories = list(
-      `vle/${language}/requirement/category-more`,
-      `More requirement categories (${language})`,
-      t.requirementCategory,
-      t.chooseAction,
-      t.categorySection,
-      categories.slice(9),
-      'requirement_category',
-    );
-    const requirementProduct = optionalQuestion(
-      `vle/${language}/requirement/product`,
-      `Requirement product (${language})`,
-      t.requirementProduct,
-      'requirement_product_name',
-      t.skip,
-    );
-    const requirementQuantity = optionalQuestion(
-      `vle/${language}/requirement/quantity`,
-      `Requirement quantity (${language})`,
-      t.requirementQuantity,
-      'requirement_quantity',
-      t.skip,
-    );
-    const requirementUnit = optionalQuestion(
-      `vle/${language}/requirement/unit`,
-      `Requirement unit (${language})`,
-      t.requirementUnit,
-      'requirement_unit',
-      t.skip,
-    );
-    const requirementDescription = optionalQuestion(
-      `vle/${language}/requirement/description`,
-      `Requirement description (${language})`,
-      t.requirementDescription,
-      'requirement_description',
-      t.skip,
-    );
-    const saveRequirement = http(
-      `vle/${language}/requirement/save`,
-      'Save farmer requirement',
-      '/api/vle/farmers/{{farmer_id}}/requirements',
-      {
-        requirements: [
-          {
-            category: '{{requirement_category}}',
-            product_name: '{{requirement_product_name}}',
-            quantity: '{{requirement_quantity}}',
-            unit: '{{requirement_unit}}',
-            description: '{{requirement_description}}',
-          },
-        ],
-      },
-    );
-    const requirementSaved = condition(`vle/${language}/requirement/saved`, 'Requirement saved?', [
-      equals('http_response.success', true),
-      notEmpty('http_response.data.requirement_ids'),
-    ]);
-    const requirementAdded = text(`vle/${language}/requirement/success`, 'Requirement saved', t.requirementSaved);
-    const requirementFailed = text(
-      `vle/${language}/requirement/failure`,
-      'Requirement save failed',
-      t.requirementSaveFailed,
-    );
-    edge(requirementFarmer, requirementCategory.nodeId);
-    for (const [value] of categories.slice(0, 9)) requirementCategory.connect(value, requirementProduct.nodeId);
-    requirementCategory.connect('more', moreRequirementCategories.nodeId);
-    for (const [value] of categories.slice(9)) moreRequirementCategories.connect(value, requirementProduct.nodeId);
-    requirementProduct.connect(requirementQuantity.nodeId);
-    requirementQuantity.connect(requirementUnit.nodeId);
-    requirementUnit.connect(requirementDescription.nodeId);
-    requirementDescription.connect(saveRequirement);
-    edge(saveRequirement, requirementSaved);
-    edge(requirementSaved, requirementAdded, undefined, true);
-    edge(requirementSaved, requirementFailed, undefined, false);
-    edge(requirementAdded, vleMenu.nodeId);
-    edge(requirementFailed, vleMenu.nodeId);
-
-    const saveFormRequirement = http(
-      `vle/${language}/register-requirement/save`,
-      'Save registration form requirement',
-      '/api/vle/farmers/{{http_response.data.farmer_id}}/requirements',
-      {
-        requirements: [
-          {
-            category: '{{requirement_category}}',
-            product_name: '{{requirement_product_name}}',
-            quantity: '{{requirement_quantity}}',
-            unit: '{{requirement_unit}}',
-            description: '{{requirement_description}}',
-          },
-        ],
-      },
-    );
-    node(saveFormRequirement).data.attributes.continueOnRequestError = true;
-    edge(hasFormRequirement, saveFormRequirement, undefined, true);
-    edge(saveFormRequirement, requirementSaved);
 
     const listFarmers = http(`vle/${language}/farmers/list`, 'View VLE farmers', '/api/vle/farmers', {}, 'GET', [
       { key: 'page', value: '1' },
@@ -835,14 +709,6 @@ function buildUnifiedFlow({
     edge(orderSuccess, vleMenu.nodeId);
     edge(orderFailed, vleMenu.nodeId);
 
-    // Krishivan Tasks placeholder
-    const tasksMenu = text(
-      `vle/${language}/tasks/menu`,
-      'Krishivan Tasks',
-      'Krishivan Tasks feature coming soon. Please check back later.',
-    );
-    vleMenu.connect('tasks', tasksMenu);
-    edge(tasksMenu, vleMenu.nodeId);
   }
 
   // Language routing after language selection

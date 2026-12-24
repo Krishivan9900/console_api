@@ -38,12 +38,9 @@ const executeNode = async ({ bot, session, currentNode }) => {
             : /^(hi|hindi|हिंदी)$/.test(selectedLanguage) ? 'hi'
                 : /^(kn|kannada|ಕನ್ನಡ)$/.test(selectedLanguage) ? 'kn' : 'en';
         const isOrderForm = data.attributes?.isOrderForm === true;
-        const withRequirement = data.attributes?.registrationWithRequirement === true;
         const configKey = isOrderForm
             ? 'WHATSAPP_VLE_FARMER_ORDER_FLOW_ID'
-            : withRequirement
-                ? 'WHATSAPP_VLE_FARMER_REGISTRATION_REQUIREMENT_FLOW_ID'
-                : 'WHATSAPP_VLE_FARMER_REGISTRATION_FLOW_ID';
+            : 'WHATSAPP_VLE_FARMER_REGISTRATION_FLOW_ID';
         const flowId = process.env[`${configKey}_${language.toUpperCase()}`]?.trim() ||
             process.env[configKey]?.trim() ||
             (isOrderForm ? DEFAULT_FARMER_ORDER_FLOW_ID : undefined);

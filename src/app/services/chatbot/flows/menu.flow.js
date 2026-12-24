@@ -10,7 +10,6 @@ const executeNode_1 = require("../engine/executeNode.js");
 const utils_1 = require("../../../../utils.js");
 const trigger_logic_1 = require("../trigger.logic");
 const farmerRegistration_1 = require("./farmerRegistration");
-const { parseFarmerRegistrationRequirementSubmission } = require("./farmerRegistrationRequirement");
 const axios = require('axios');
 const DEFAULT_FARMER_API_BASE_URL = 'https://l07yapr0ub.execute-api.ap-south-1.amazonaws.com/prod/farmer-function';
 const standaloneOrderFailure = 'We could not save the farmer order. Please try again later.';
@@ -203,13 +202,10 @@ const menuFlow = async ({ bot, session, incomingId, incomingText, message }) => 
     console.log("📍 Current Node:", currentNode.data?.title);
     const nodeKey = currentNode.data?.key;
     if (nodeKey === "@whatsapp/send-business-flow" && message?.interactive?.nfm_reply) {
-        const withRequirement = currentNode.data.attributes?.registrationWithRequirement === true;
         const isOrderForm = currentNode.data.attributes?.isOrderForm === true;
         const parseSubmission = isOrderForm
             ? farmerRegistration_1.parseFarmerOrderSubmission
-            : withRequirement
-                ? parseFarmerRegistrationRequirementSubmission
-                : farmerRegistration_1.parseFarmerRegistrationSubmission;
+            : farmerRegistration_1.parseFarmerRegistrationSubmission;
         const submission = parseSubmission(
             message,
             session.variables?.farmer_registration_flow_token,
