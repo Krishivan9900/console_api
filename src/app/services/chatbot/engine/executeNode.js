@@ -70,12 +70,7 @@ const executeNode = async ({ bot, session, currentNode }) => {
                 hi: 'ऑर्डर सहेजने के लिए किसान का मोबाइल नंबर और उत्पाद दर्ज करें।',
                 te: 'ఆర్డర్‌ను సేవ్ చేయడానికి రైతు మొబైల్ నంబర్ మరియు ఉత్పత్తిని నమోదు చేయండి.',
                 kn: 'ಆರ್ಡರ್ ಉಳಿಸಲು ರೈತರ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ ಮತ್ತು ಉತ್ಪನ್ನವನ್ನು ನಮೂದಿಸಿ.' }[language])
-            : withRequirement ? {
-            en: 'Enter the farmer details and optionally add a requirement before submitting.',
-            hi: 'किसान का विवरण दर्ज करें और चाहें तो आवश्यकता जोड़कर फॉर्म जमा करें।',
-            te: 'రైతు వివరాలను నమోదు చేసి, అవసరమైతే అవసరాన్ని జోడించి సమర్పించండి.',
-            kn: 'ರೈತರ ವಿವರಗಳನ್ನು ನಮೂದಿಸಿ, ಬೇಕಿದ್ದರೆ ಅವಶ್ಯಕತೆಯನ್ನು ಸೇರಿಸಿ ಸಲ್ಲಿಸಿ.',
-        }[language] : language === 'kn' ? 'ರೈತರ ವಿವರಗಳನ್ನು ನಮೂದಿಸಿ ಮತ್ತು ಫಾರ್ಮ್ ಸಲ್ಲಿಸಿ.' :
+            : language === 'kn' ? 'ರೈತರ ವಿವರಗಳನ್ನು ನಮೂದಿಸಿ ಮತ್ತು ಫಾರ್ಮ್ ಸಲ್ಲಿಸಿ.' :
                         language === 'te' ? 'రైతు వివరాలను నమోదు చేసి ఫారమ్‌ను సమర్పించండి.' :
                         language === 'hi' ? 'किसान का विवरण दर्ज करें और फॉर्म जमा करें।' :
                         'Enter the farmer details and submit the form.';
@@ -99,9 +94,7 @@ const executeNode = async ({ bot, session, currentNode }) => {
                         flow_action: "navigate",
                         flow_action_payload: isOrderForm
                             ? { screen: "FARMER_ORDER" }
-                            : withRequirement
-                                ? { screen: "FARMER_REGISTRATION_REQUIREMENT" }
-                                : { screen: "FARMER_REGISTRATION" },
+                            : { screen: "FARMER_REGISTRATION" },
                     },
                 },
             },

@@ -250,9 +250,6 @@ const menuFlow = async ({ bot, session, incomingId, incomingText, message }) => 
         }
         const updatedVariables = {
             ...(session.variables || {}),
-            farmer_registration_with_requirement: withRequirement,
-            requirement_category: '', requirement_product_name: '', requirement_quantity: '',
-            requirement_unit: '', requirement_description: '',
             ...submission.data,
             farmer_registration_flow_token: null,
             whatsapp_message_id: message.id,
