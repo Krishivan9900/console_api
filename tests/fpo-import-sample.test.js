@@ -103,11 +103,11 @@ test('FPO registration sends its Excel sample while VLE registration continues t
       assert.equal(uploadRoleCheck.data.key, '@condition/condition-action');
       const farmerActionsEdge = flow.edges.find(edge => edge.source === uploadRoleCheck.id && edge.data.condition === true);
       const farmerActions = flow.nodes.find(node => node.id === farmerActionsEdge.target);
-      assert.equal(farmerActions.data.key, '@whatsapp/send-list-message');
+      assert.equal(farmerActions.data.key, '@whatsapp/send-button-message');
       assert.equal(farmerActions.data.attributes.variable, 'vle_action');
       const language = welcomeId === 'fee66286-c634-40af-8625-b88d3a7dc5b3' ? 'en'
         : welcomeId === 'c49d7141-f97c-4926-bdb6-5c6c0ecc294f' ? 'hi' : 'te';
-      assert.deepEqual(farmerActions.data.attributes.message.interactive.action.sections.flatMap(section => section.rows.map(item => item.title)),
+      assert.deepEqual(farmerActions.data.attributes.message.interactive.action.buttons.map(button => button.reply.title),
         {
           en: ['Add Farmer', 'Farmer Order', 'View VLE Farmers'],
           hi: ['किसान पंजीकरण', 'किसान ऑर्डर जोड़ें', 'मेरे किसान देखें'],
