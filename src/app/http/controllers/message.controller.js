@@ -10,6 +10,7 @@ const HTTP400Error_1 = __importDefault(require("../../../../library/surefy/src/e
 const uuid_1 = require("uuid");
 const chatbot_service_1 = require("../../services/chatbot/chatbot.service.js");
 const meta_service_1 = __importDefault(require("../../services/meta.service.js"));
+const audioTranscription_service_1 = require("../../services/audioTranscription.service.js");
 const whatsappImport = require("../../services/whatsappLeadImport.service");
 const metaWebhookQueue_service_1 = require("../../services/metaWebhookQueue.service");
 const ChatSessionModel = require('../../models/chatSession.model');
@@ -212,6 +213,16 @@ class MessageController {
                         console.log('STEP 6: MESSAGE ID', message.id ? 'present' : 'missing');
                         console.log('STEP 7: MESSAGE FROM', message.from ? 'present' : 'missing');
                         console.log('STEP 8: MESSAGE TYPE', message.type);
+                        const audioTranscriptionEnabled =
+                            process.env.WHATSAPP_AUDIO_TRANSCRIPTION_ENABLED?.trim().toLowerCase() === 'true';
+                        if (message.type === 'audio') {
+                            console.info(
+                                audioTranscriptionEnabled
+                                    ? '[WhatsApp audio] Received; transcription is enabled'
+                                    : '[WhatsApp audio] Received; transcription is disabled, using existing handling',
+                                { mimeType: message.audio?.mime_type || 'unknown' },
+                            );
+                        }
                         const isFirstDelivery = await processClaimedEvent(message.id, 'incoming message processing', async () => {
                             const senderQueueKey = `${phoneNumberId}:${message.from}`;
                             await runStage('sender queue processing', () => message_service_1.default.runInSenderQueue(senderQueueKey, async () => {
@@ -224,6 +235,54 @@ class MessageController {
                                         phone_number_id: phoneNumberId,
                                     }));
                                 }
+                                const transcribeIncomingAudio =
+                                    message.type === 'audio' && audioTranscriptionEnabled;
+                                let chatbotMessage = message;
+                                let persistedContent = message;
+                                if (transcribeIncomingAudio) {
+                                    if (!message.audio?.id) {
+                                        console.error('[WhatsApp audio] Cannot download media: Meta media ID is missing');
+                                        throw new Error('Incoming WhatsApp audio is missing its Meta media ID.');
+                                    }
+                                    console.info('[WhatsApp audio] Downloading media from Meta');
+                                    const media = await runStage('WhatsApp audio download', () =>
+                                        meta_service_1.default.downloadMediaBuffer(message.audio.id));
+                                    const mimeType = media?.mimeType || message.audio.mime_type || 'audio/ogg';
+                                    const audioBuffer = media?.buffer;
+                                    console.info('[WhatsApp audio] Media downloaded', {
+                                        mimeType,
+                                        bytes: Buffer.isBuffer(audioBuffer) ? audioBuffer.length : null,
+                                    });
+                                    console.info('[WhatsApp audio] Sending media to OpenAI', {
+                                        model: process.env.OPENAI_AUDIO_TRANSCRIPTION_MODEL?.trim() || 'gpt-4o-mini-transcribe',
+                                    });
+                                    const transcription = await runStage('OpenAI audio transcription', () =>
+                                        audioTranscription_service_1.transcribeAudio({
+                                            buffer: audioBuffer,
+                                            mimeType,
+                                        }));
+                                    const transcript = transcription.text.trim();
+                                    console.info('[WhatsApp audio] Transcription completed', {
+                                        model: transcription.model,
+                                        characters: transcript.length,
+                                        empty: transcript.length === 0,
+                                    });
+                                    persistedContent = {
+                                        ...message,
+                                        transcription: {
+                                            text: transcript,
+                                            provider: 'openai',
+                                            model: transcription.model,
+                                        },
+                                    };
+                                    if (transcript) {
+                                        chatbotMessage = {
+                                            ...message,
+                                            type: 'text',
+                                            text: { body: transcript },
+                                        };
+                                    }
+                                }
                                 const buttonId = message.interactive?.button_reply?.id;
                                 const confirmation = message.type === 'interactive' && typeof buttonId === 'string' && buttonId.startsWith('lead-upload:');
                                 await runStage('incoming message persistence', () => message_service_1.default.saveIncomingMessage({
@@ -234,13 +293,27 @@ class MessageController {
                                     type: message.type,
                                     content: confirmation ? {
                                         ...message, interactive: { type: 'button_reply', button_reply: { id: 'lead-upload', title: 'Confirm upload' } },
-                                    } : message,
+                                    } : persistedContent,
                                     context: message?.context?.id,
                                 }));
                                 // The order handler has already sent the confirmation or rejection.
                                 if (message.type === 'order') return;
                                 if (confirmation) {
                                     await runStage('upload confirmation', () => whatsappImport.confirmUpload(phoneNumberId, message.from, buttonId));
+                                    return;
+                                }
+                                if (transcribeIncomingAudio && !chatbotMessage.text?.body) {
+                                    console.warn('[WhatsApp audio] Transcript is empty; sending retry prompt');
+                                    const variables = (await ChatSessionModel.findActiveByPhoneNumberId(message.from, phoneNumberId))?.variables;
+                                    await runStage('empty audio transcription notice', () =>
+                                        message_service_1.default.sendChatBotMessage(phoneNumberId, message.from, {
+                                            type: 'text',
+                                            text: chatbotText(
+                                                variables,
+                                                'audioTranscriptEmpty',
+                                                'I could not hear clear speech in that audio. Please send it again or type your answer.',
+                                            ),
+                                        }));
                                     return;
                                 }
                                 const document = message.document;
@@ -281,7 +354,12 @@ class MessageController {
                                     }
                                     return;
                                 }
-                                await runStage('chatbot message processing', () => (0, chatbot_service_1.handleIncomingMessageChatBot)(phoneNumberId, message, value.contacts?.[0]?.profile?.name));
+                                if (transcribeIncomingAudio) {
+                                    console.info('[WhatsApp audio] Routing transcript to chatbot', {
+                                        characters: chatbotMessage.text.body.length,
+                                    });
+                                }
+                                await runStage('chatbot message processing', () => (0, chatbot_service_1.handleIncomingMessageChatBot)(phoneNumberId, chatbotMessage, value.contacts?.[0]?.profile?.name));
                             }));
                         });
                         console.log('STEP 9: FIRST DELIVERY', isFirstDelivery);

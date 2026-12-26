@@ -76,6 +76,12 @@ Configure `WHATSAPP_VLE_FARMER_REGISTRATION_FLOW_ID` for Add Farmer and `WHATSAP
 
 The `FARMER_REGISTRATION` form contains only Farmer Name, Mobile Number, and Pincode. Farmer Order is a separate `FARMER_ORDER` form containing the farmer's phone number and product name.
 
+### WhatsApp voice message transcription
+
+Incoming WhatsApp voice messages can be transcribed by OpenAI and routed as text through the current chatbot step. The original audio stays stored in the `messages` collection, with the transcript and model recorded under `content.transcription`. This is opt-in and does not change audio handling when disabled.
+
+Set `OPENAI_API_KEY` and `WHATSAPP_AUDIO_TRANSCRIPTION_ENABLED=true` in the server or Lambda environment. `OPENAI_AUDIO_TRANSCRIPTION_MODEL` defaults to `gpt-4o-mini-transcribe`. Only audio media types supported by the transcription service and files up to 25 MB are accepted. To test, send `hii` to the WhatsApp number, choose a language, then send a voice note answering the current prompt; confirm the reply follows the transcript and inspect the saved inbound message for `content.transcription.text`. Server/worker logs show whether transcription is enabled, media download success and size, the model sent to OpenAI, transcription result length, and chatbot routing; transcript contents and credentials are not logged. Set the feature flag to `false` to disable transcription.
+
 All eight roles other than FPO can skip email and profile photo. Their
 email and photo questions include a localized **Skip** reply button (`Skip`,
 `छोड़ें`, or `దాటవేయి`). Users can still type an email or upload an image normally.
