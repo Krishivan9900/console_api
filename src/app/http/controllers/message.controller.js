@@ -213,11 +213,12 @@ class MessageController {
                         console.log('STEP 6: MESSAGE ID', message.id ? 'present' : 'missing');
                         console.log('STEP 7: MESSAGE FROM', message.from ? 'present' : 'missing');
                         console.log('STEP 8: MESSAGE TYPE', message.type);
-                        const audioTranscriptionEnabled =
+                        const transcribeIncomingAudio =
+                            message.type === 'audio' &&
                             process.env.WHATSAPP_AUDIO_TRANSCRIPTION_ENABLED?.trim().toLowerCase() === 'true';
                         if (message.type === 'audio') {
                             console.info(
-                                audioTranscriptionEnabled
+                                transcribeIncomingAudio
                                     ? '[WhatsApp audio] Received; transcription is enabled'
                                     : '[WhatsApp audio] Received; transcription is disabled, using existing handling',
                                 { mimeType: message.audio?.mime_type || 'unknown' },
@@ -235,8 +236,6 @@ class MessageController {
                                         phone_number_id: phoneNumberId,
                                     }));
                                 }
-                                const transcribeIncomingAudio =
-                                    message.type === 'audio' && audioTranscriptionEnabled;
                                 let chatbotMessage = message;
                                 let persistedContent = message;
                                 if (transcribeIncomingAudio) {
