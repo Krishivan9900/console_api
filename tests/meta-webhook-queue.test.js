@@ -5,7 +5,12 @@ const path = require('node:path');
 const vm = require('node:vm');
 const ts = require('typescript');
 const { createRequire } = require('./helpers/module-loader');
-const { transcribeAudio, AUDIO_MAX_BYTES } = require('../src/app/services/audioTranscription.service');
+const {
+  transcribeAudio,
+  extractFarmerAudioDetails,
+  formatFarmerAudioPreview,
+  AUDIO_MAX_BYTES,
+} = require('../src/app/services/audioTranscription.service');
 
 function moduleFrom(file, mocks, env = {}) {
   const exports = {};
@@ -163,6 +168,62 @@ test('OpenAI transcription rejects missing credentials, unsupported media, overs
   );
 });
 
+test('OpenAI extracts explicit farmer details and formats a preview without inventing missing fields', async t => {
+  const previousKey = process.env.OPENAI_API_KEY;
+  const previousModel = process.env.OPENAI_AUDIO_EXTRACTION_MODEL;
+  t.after(() => {
+    if (previousKey === undefined) delete process.env.OPENAI_API_KEY;
+    else process.env.OPENAI_API_KEY = previousKey;
+    if (previousModel === undefined) delete process.env.OPENAI_AUDIO_EXTRACTION_MODEL;
+    else process.env.OPENAI_AUDIO_EXTRACTION_MODEL = previousModel;
+  });
+  process.env.OPENAI_API_KEY = 'test-openai-key';
+  process.env.OPENAI_AUDIO_EXTRACTION_MODEL = 'test-extraction-model';
+
+  const details = {
+    farmer_name: 'Ramesh Kumar',
+    village: 'Shankarpally',
+    total_land: '5 acres',
+    crops: [
+      { name: 'Paddy', area: '3 acres' },
+      { name: 'Cotton', area: '2 acres' },
+    ],
+    requirements: [
+      { item: 'Paddy seeds', quantity: '50', unit: 'kg' },
+      { item: 'DAP', quantity: '4', unit: 'bags' },
+    ],
+    required_by: 'Next week',
+  };
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    assert.equal(url, 'https://api.openai.com/v1/chat/completions');
+    assert.equal(options.headers.Authorization, 'Bearer test-openai-key');
+    const body = JSON.parse(options.body);
+    assert.equal(body.model, 'test-extraction-model');
+    assert.deepEqual(body.response_format, { type: 'json_object' });
+    assert.match(body.messages[1].content, /Shankarpally/);
+    return {
+      ok: true,
+      json: async () => ({ choices: [{ message: { content: JSON.stringify(details) } }] }),
+    };
+  });
+
+  const result = await extractFarmerAudioDetails(
+    'Farmer Ramesh Kumar from Shankarpally has 5 acres, with 3 acres paddy and 2 acres cotton.',
+  );
+  assert.deepEqual(JSON.parse(JSON.stringify(result)), { data: details, model: 'test-extraction-model' });
+  assert.equal(
+    formatFarmerAudioPreview(result.data),
+    [
+      'I have captured the following information.',
+      'Farmer details\nName: Ramesh Kumar\nVillage: Shankarpally\nLand: 5 acres',
+      'Crop details\nPaddy: 3 acres\nCotton: 2 acres',
+      'Requirements\nPaddy seeds: 50 kg\nDAP: 4 bags',
+      'Required by: Next week',
+    ].join('\n\n'),
+  );
+  assert.equal(formatFarmerAudioPreview(null), null);
+});
+
 function webhookController(enqueueMetaWebhook, options = {}) {
   const source = ts.createSourceFile(
     'controller.js',
@@ -194,6 +255,10 @@ function webhookController(enqueueMetaWebhook, options = {}) {
       },
       audioTranscription_service_1: {
         transcribeAudio: options.transcribeAudio || (async () => ({ text: '', model: 'test-model' })),
+        extractFarmerAudioDetails:
+          options.extractFarmerAudioDetails || (async () => ({ data: null, model: 'test-extraction-model' })),
+        formatFarmerAudioPreview:
+          options.formatFarmerAudioPreview || (() => null),
       },
       ChatSessionModel: { findActiveByPhoneNumberId: async () => null },
       fpoLeadImport_service_1: {},
@@ -292,6 +357,72 @@ test('enabled WhatsApp audio is transcribed, stored with the original audio, the
   assert.ok(audioLogs.some(([message, details]) =>
     message === '[WhatsApp audio] Routing transcript to chatbot' && details.characters === 'English'.length));
   assert.equal(JSON.stringify(audioLogs).includes('English'), false);
+});
+
+test('audio containing farmer details gets a structured preview and does not create farmer records', async () => {
+  const savedMessages = [];
+  const previews = [];
+  const chatbotCalls = [];
+  const details = {
+    farmer_name: 'Ramesh Kumar',
+    village: 'Shankarpally',
+    total_land: '5 acres',
+    crops: [{ name: 'Paddy', area: '3 acres' }],
+    requirements: [{ item: 'Paddy seeds', quantity: '50', unit: 'kg' }],
+    required_by: 'Next week',
+  };
+  const messageService = {
+    claimInboundMessage: async () => true,
+    completeInboundMessage: async () => {},
+    failInboundMessage: async () => {},
+    runInSenderQueue: (_sender, task) => task(),
+    saveIncomingMessage: async message => savedMessages.push(message),
+    sendChatBotMessage: async (...args) => previews.push(args),
+  };
+  const controller = webhookController(async () => 1, {
+    env: { WHATSAPP_AUDIO_TRANSCRIPTION_ENABLED: 'true' },
+    messageService,
+    downloadMediaBuffer: async () => ({ buffer: Buffer.from('audio bytes'), mimeType: 'audio/ogg' }),
+    transcribeAudio: async () => ({
+      text: 'Farmer Ramesh Kumar from Shankarpally has 5 acres and needs 50 kg of paddy seeds next week.',
+      model: 'test-transcribe-model',
+    }),
+    extractFarmerAudioDetails: async transcript => {
+      assert.match(transcript, /Shankarpally/);
+      return { data: details, model: 'test-extraction-model' };
+    },
+    formatFarmerAudioPreview,
+    handleIncomingMessageChatBot: async (...args) => chatbotCalls.push(args),
+  });
+
+  await controller.processWebhookPayload({
+    entry: [{
+      id: 'waba',
+      changes: [{
+        field: 'messages',
+        value: {
+          metadata: { phone_number_id: 'phone-id' },
+          messages: [{
+            id: 'wamid.audio-preview',
+            from: 'sender',
+            type: 'audio',
+            audio: { id: 'audio-media-id', mime_type: 'audio/ogg' },
+          }],
+        },
+      }],
+    }],
+  });
+
+  assert.deepEqual(
+    JSON.parse(JSON.stringify(savedMessages[0].content.transcription.extracted_data)),
+    details,
+  );
+  assert.equal(previews.length, 1);
+  assert.equal(previews[0][2].type, 'text');
+  assert.match(previews[0][2].text, /Name: Ramesh Kumar/);
+  assert.match(previews[0][2].text, /Paddy seeds: 50 kg/);
+  assert.doesNotMatch(previews[0][2].text, /mobile number/i);
+  assert.equal(chatbotCalls.length, 0);
 });
 
 test('WhatsApp audio transcription stays opt-in and does not change disabled audio handling', async () => {

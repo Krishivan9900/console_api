@@ -238,6 +238,7 @@ class MessageController {
                                 }
                                 let chatbotMessage = message;
                                 let persistedContent = message;
+                                let farmerDataPreview;
                                 if (transcribeIncomingAudio) {
                                     if (!message.audio?.id) {
                                         console.error('[WhatsApp audio] Cannot download media: Meta media ID is missing');
@@ -266,15 +267,35 @@ class MessageController {
                                         characters: transcript.length,
                                         empty: transcript.length === 0,
                                     });
+                                    let extractedData;
+                                    if (transcript) {
+                                        const extraction = await runStage('OpenAI farmer detail extraction', () =>
+                                            audioTranscription_service_1.extractFarmerAudioDetails(transcript));
+                                        extractedData = extraction.data;
+                                        if (extractedData) {
+                                            farmerDataPreview =
+                                                audioTranscription_service_1.formatFarmerAudioPreview(extractedData);
+                                            console.info('[WhatsApp audio] Farmer details extracted for preview', {
+                                                model: extraction.model,
+                                                crops: extractedData.crops.length,
+                                                requirements: extractedData.requirements.length,
+                                            });
+                                        } else {
+                                            console.info(
+                                                '[WhatsApp audio] No farmer details found; routing transcript through the current chat flow',
+                                            );
+                                        }
+                                    }
                                     persistedContent = {
                                         ...message,
                                         transcription: {
                                             text: transcript,
                                             provider: 'openai',
                                             model: transcription.model,
+                                            ...(extractedData ? { extracted_data: extractedData } : {}),
                                         },
                                     };
-                                    if (transcript) {
+                                    if (transcript && !farmerDataPreview) {
                                         chatbotMessage = {
                                             ...message,
                                             type: 'text',
@@ -295,6 +316,14 @@ class MessageController {
                                     } : persistedContent,
                                     context: message?.context?.id,
                                 }));
+                                if (farmerDataPreview) {
+                                    await runStage('farmer audio preview delivery', () =>
+                                        message_service_1.default.sendChatBotMessage(phoneNumberId, message.from, {
+                                            type: 'text',
+                                            text: farmerDataPreview,
+                                        }));
+                                    return;
+                                }
                                 // The order handler has already sent the confirmation or rejection.
                                 if (message.type === 'order') return;
                                 if (confirmation) {
