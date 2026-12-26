@@ -15,17 +15,25 @@ const productSearchLogic = require('../src/app/services/productSearch.logic');
 
 function loadModule(file, mocks, environment = {}) {
   const exports = {};
-  vm.runInNewContext(ts.transpileModule(fs.readFileSync(path.join(__dirname, '..', file), 'utf8'), {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020, esModuleInterop: true },
-  }).outputText, {
-    exports, URL, process: { env: {
-      KRISHIVAN_INTERNAL_API_KEY: 'test-internal-key',
-      WHATSAPP_VLE_FARMER_REGISTRATION_FLOW_ID: 'test-farmer-registration-flow',
-      WHATSAPP_VLE_FARMER_ORDER_FLOW_ID: 'test-farmer-order-flow',
-      ...environment,
-    } }, console: { log() {}, info() {}, error() {} },
-    require: createRequire(file, mocks),
-  });
+  vm.runInNewContext(
+    ts.transpileModule(fs.readFileSync(path.join(__dirname, '..', file), 'utf8'), {
+      compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020, esModuleInterop: true },
+    }).outputText,
+    {
+      exports,
+      URL,
+      process: {
+        env: {
+          KRISHIVAN_INTERNAL_API_KEY: 'test-internal-key',
+          WHATSAPP_VLE_FARMER_REGISTRATION_FLOW_ID: 'test-farmer-registration-flow',
+          WHATSAPP_VLE_FARMER_ORDER_FLOW_ID: 'test-farmer-order-flow',
+          ...environment,
+        },
+      },
+      console: { log() {}, info() {}, error() {} },
+      require: createRequire(file, mocks),
+    },
+  );
   return exports;
 }
 
@@ -45,21 +53,33 @@ function runtime({
   let restarts = 0;
   let incomingCount = 0;
   let flowTokenCount = 0;
-  const withMessageId = message => ({ id: message.id || `wamid.test.${++incomingCount}`, ...message });
+  const withMessageId = (message) => ({ id: message.id || `wamid.test.${++incomingCount}`, ...message });
   const session = {
-    id: 'session', chatbot_id: bot.id, active: true, phoneNumberId: '760184003848443',
+    id: 'session',
+    chatbot_id: bot.id,
+    active: true,
+    phoneNumberId: '760184003848443',
     variables: { phone_number: '919372597458' },
   };
   const model = {
     update: async (_id, data) => Object.assign(session, data),
-    findActiveByPhoneNumberId: async (phone, number) => session.active &&
-      session.variables.phone_number === phone && session.phoneNumberId === number ? session : null,
-    findActiveSession: async ({ phoneNumber, phoneNumberId, chatbotId }) => session.active &&
-      session.variables.phone_number === phoneNumber && session.phoneNumberId === phoneNumberId &&
-      session.chatbot_id === chatbotId ? session : null,
-    deactivateActiveSession: async () => { session.active = false; },
+    findActiveByPhoneNumberId: async (phone, number) =>
+      session.active && session.variables.phone_number === phone && session.phoneNumberId === number ? session : null,
+    findActiveSession: async ({ phoneNumber, phoneNumberId, chatbotId }) =>
+      session.active &&
+      session.variables.phone_number === phoneNumber &&
+      session.phoneNumberId === phoneNumberId &&
+      session.chatbot_id === chatbotId
+        ? session
+        : null,
+    deactivateActiveSession: async () => {
+      session.active = false;
+    },
     deactivateOtherBots: async () => {},
-    create: async data => { restarts++; return Object.assign(session, data); },
+    create: async (data) => {
+      restarts++;
+      return Object.assign(session, data);
+    },
   };
   const user = { id: 'registered-customer', role: registeredRole, deleted_at: null };
   const catalogProducts = [
@@ -73,198 +93,350 @@ function runtime({
     '../../../models/productVariant.model': {
       getDidYouMeanSuggestions: async () => [],
     },
-    '@surefy/console/services/meta.service': { PRODUCT_LIST_MAX_ITEMS: 28,
-      getAllCatalogProducts: async () => { throw new Error('Booking should reuse the ranked API response'); } },
+    '@surefy/console/services/meta.service': {
+      PRODUCT_LIST_MAX_ITEMS: 28,
+      getAllCatalogProducts: async () => {
+        throw new Error('Booking should reuse the ranked API response');
+      },
+    },
     '../../productSearch.logic': productSearchLogic,
     '../i18n': require('../src/app/services/chatbot/i18n'),
   });
-  const source = ts.createSourceFile('utils.js', fs.readFileSync(path.join(__dirname, '../src/utils.js'), 'utf8'), ts.ScriptTarget.Latest, true);
-  const names = ['safeJSON', 'normalizeRole', 'normalizeLanguage', 'getRegistrationLocation', 'getRegistrationEmail', 'normalizeRegistrationData', 'replaceVariables', 'getNestedValue', 'replaceBodyVariables', 'buildWelcomeMessage', 'buildResponse'];
-  const functions = source.statements.filter(n => ts.isFunctionDeclaration(n) && names.includes(n.name?.text))
-    .map(n => n.getText(source).replace(/^export /, '')).join('\n');
-  const utils = vm.runInNewContext(ts.transpileModule(`${functions}\n({replaceVariables,buildResponse});`, {
-    compilerOptions: { target: ts.ScriptTarget.ES2020 },
-  }).outputText, {
-    console: { log() {} },
-    catalogService: { getProductVariants: async (...args) => { catalogLookups.push(args); return { success: true, data: ['retailer-1'] }; } },
-  });
+  const source = ts.createSourceFile(
+    'utils.js',
+    fs.readFileSync(path.join(__dirname, '../src/utils.js'), 'utf8'),
+    ts.ScriptTarget.Latest,
+    true,
+  );
+  const names = [
+    'safeJSON',
+    'normalizeRole',
+    'normalizeLanguage',
+    'getRegistrationLocation',
+    'getRegistrationEmail',
+    'normalizeRegistrationData',
+    'replaceVariables',
+    'getNestedValue',
+    'replaceBodyVariables',
+    'buildWelcomeMessage',
+    'buildResponse',
+  ];
+  const functions = source.statements
+    .filter((n) => ts.isFunctionDeclaration(n) && names.includes(n.name?.text))
+    .map((n) => n.getText(source).replace(/^export /, ''))
+    .join('\n');
+  const utils = vm.runInNewContext(
+    ts.transpileModule(`${functions}\n({replaceVariables,buildResponse});`, {
+      compilerOptions: { target: ts.ScriptTarget.ES2020 },
+    }).outputText,
+    {
+      console: { log() {} },
+      catalogService: {
+        getProductVariants: async (...args) => {
+          catalogLookups.push(args);
+          return { success: true, data: ['retailer-1'] };
+        },
+      },
+    },
+  );
   const uploadMenu = loadModule('src/app/services/chatbot/uploadMenu.js', {
     './i18n': require('../src/app/services/chatbot/i18n'),
-    '../dashboardUploader': { findDashboardUploader: async phone => {
-      assert.equal(phone, '919372597458');
-      const role = typeof dashboardRole === 'function' ? dashboardRole() : dashboardRole;
-      return role ? { user_id: 'owner', role } : null;
-    } },
+    '../dashboardUploader': {
+      findDashboardUploader: async (phone) => {
+        assert.equal(phone, '919372597458');
+        const role = typeof dashboardRole === 'function' ? dashboardRole() : dashboardRole;
+        return role ? { user_id: 'owner', role } : null;
+      },
+    },
   });
   let axiosRequest;
-  const { executeNode } = loadModule('src/app/services/chatbot/engine/executeNode.js', {
-    '../uploadMenu': uploadMenu,
-    axios: axiosRequest = async request => {
-      requests.push(request);
-      const custom = override?.(request);
-      if (custom instanceof Error) throw custom;
-      if (custom) return { headers: {}, ...custom };
-      let data;
-      if (request.url.endsWith('/check-user')) data = registered
-        ? { success: true, data: user }
-        : { success: false, message: 'User not found', data: null };
-      else if (request.url.endsWith('/verify-gstin')) data = { success: true, data: {
-        valid: true, gstin: '36AAICK0914G1ZQ', company_details: { legal_name: 'Example FPO', pan: 'AAICK0914G' },
-      } };
-      else if (request.url.endsWith('/stored-chat-session')) {
-        registered = true;
-        data = { success: true, data: { data: request.data.session_data } };
-      } else if (request.url.endsWith('/check-category')) {
-        const { category, catalog_id } = request.data.session_data;
-        const matches = productSearchLogic.rankProductMatches(catalogProducts, category);
-        data = { success: true, data: matches.map(m => m.product.retailer_id), search_term: category, catalog_id,
-          product_matches: matches.map(m => ({ ...m.product, match_type: m.matchType })) };
-      }
-      else if (request.url.endsWith('/api/vle/farmers') && request.method === 'POST') {
-        data = { success: true, data: { farmer_id: 'FR12345678', registration_status: 'registered' } };
-      }
-      else if (request.url.includes('/api/vle/farmers/') && request.url.endsWith('/requirements') &&
-        request.method === 'POST') {
-        data = { success: true, data: { requirement_ids: ['requirement-1'], total_requirements_added: 1 } };
-      }
-      else if (request.url.includes('/api/vle/farmers') && request.method === 'GET') {
-        data = { success: true, data: { farmers: [{ farmer_id: 'FR12345678', name: 'Ramesh Kumar Ramesh Kumar',
-          mobile: '9876543210', village: 'Shankarpally', requirement_count: 2 }],
-        pagination: { page: 1, limit: 10, total: 1, total_pages: 1 } } };
-      }
-      else if (request.url.includes('/api/ai/')) data = { success: true, data: { answer: 'Example AI answer' } };
-      else throw new Error(`Unexpected endpoint: ${request.url}`);
-      return { status: 200, headers: {}, data };
+  const { executeNode } = loadModule(
+    'src/app/services/chatbot/engine/executeNode.js',
+    {
+      '../uploadMenu': uploadMenu,
+      axios: (axiosRequest = async (request) => {
+        requests.push(request);
+        const custom = override?.(request);
+        if (custom instanceof Error) throw custom;
+        if (custom) return { headers: {}, ...custom };
+        let data;
+        if (request.url.endsWith('/check-user'))
+          data = registered ? { success: true, data: user } : { success: false, message: 'User not found', data: null };
+        else if (request.url.endsWith('/verify-gstin'))
+          data = {
+            success: true,
+            data: {
+              valid: true,
+              gstin: '36AAICK0914G1ZQ',
+              company_details: { legal_name: 'Example FPO', pan: 'AAICK0914G' },
+            },
+          };
+        else if (request.url.endsWith('/stored-chat-session')) {
+          registered = true;
+          data = { success: true, data: { data: request.data.session_data } };
+        } else if (request.url.endsWith('/check-category')) {
+          const { category, catalog_id } = request.data.session_data;
+          const matches = productSearchLogic.rankProductMatches(catalogProducts, category);
+          data = {
+            success: true,
+            data: matches.map((m) => m.product.retailer_id),
+            search_term: category,
+            catalog_id,
+            product_matches: matches.map((m) => ({ ...m.product, match_type: m.matchType })),
+          };
+        } else if (request.url.endsWith('/api/vle/farmers') && request.method === 'POST') {
+          data = { success: true, data: { farmer_id: 'FR12345678', registration_status: 'registered' } };
+        } else if (
+          request.url.includes('/api/vle/farmers/') &&
+          request.url.endsWith('/requirements') &&
+          request.method === 'POST'
+        ) {
+          data = { success: true, data: { requirement_ids: ['requirement-1'], total_requirements_added: 1 } };
+        } else if (/\/api\/(?:vle|fpo)\/farmers/.test(request.url) && request.method === 'GET') {
+          data = {
+            success: true,
+            data: {
+              farmers: [
+                {
+                  farmer_id: 'FR12345678',
+                  name: 'Ramesh Kumar Ramesh Kumar',
+                  mobile: '9876543210',
+                  village: 'Shankarpally',
+                  requirement_count: 2,
+                },
+              ],
+              pagination: { page: 1, limit: 10, total: 1, total_pages: 1 },
+            },
+          };
+        } else if (request.url.includes('/api/ai/')) data = { success: true, data: { answer: 'Example AI answer' } };
+        else throw new Error(`Unexpected endpoint: ${request.url}`);
+        return { status: 200, headers: {}, data };
+      }),
+      '@surefy/console/app/models/chatSession.model': model,
+      '@surefy/console/utils': { ...utils, normalizeRegistrationPhoneNumber },
+      '@surefy/console/app/models/contactTag.model': {},
+      '@surefy/console/app/models/contact.model': {},
+      '@surefy/console/app/models/contactTagRelation.model': {},
+      '@surefy/console/app/models/column.model': {},
+      './condition.logic': logic,
+      '../i18n': require('../src/app/services/chatbot/i18n'),
+      './productSearch': { executeProductMessageNode },
+      'node:crypto': { randomUUID: () => `test-flow-token-${++flowTokenCount}` },
     },
-    '@surefy/console/app/models/chatSession.model': model,
-    '@surefy/console/utils': { ...utils, normalizeRegistrationPhoneNumber },
-    '@surefy/console/app/models/contactTag.model': {}, '@surefy/console/app/models/contact.model': {},
-    '@surefy/console/app/models/contactTagRelation.model': {}, '@surefy/console/app/models/column.model': {},
-    './condition.logic': logic,
-    '../i18n': require('../src/app/services/chatbot/i18n'),
-    './productSearch': { executeProductMessageNode },
-    'node:crypto': { randomUUID: () => `test-flow-token-${++flowTokenCount}` },
-  }, { FARMER_SERVICE_BASE_URL: farmerServiceBaseUrl, ...environment });
-  const { menuFlow } = loadModule('src/app/services/chatbot/flows/menu.flow.js', {
-    '@surefy/console/app/models/chatSession.model': model,
-    '@surefy/console/services/chatbot/engine/executeNode': { executeNode },
-    '../uploadMenu': uploadMenu,
-    axios: axiosRequest,
-    '@surefy/console/utils': { downloadImage: async id => { downloads.push(id); return { firebaseUrl: 'https://example.test/upload.jpg' }; } },
-    '../trigger.logic': require('../src/app/services/chatbot/trigger.logic'),
-    '../i18n': require('../src/app/services/chatbot/i18n'),
-    './farmerRegistration': require('../src/app/services/chatbot/flows/farmerRegistration'),
-  }, { FARMER_SERVICE_BASE_URL: farmerServiceBaseUrl, ...environment });
+    { FARMER_SERVICE_BASE_URL: farmerServiceBaseUrl, ...environment },
+  );
+  const { menuFlow } = loadModule(
+    'src/app/services/chatbot/flows/menu.flow.js',
+    {
+      '@surefy/console/app/models/chatSession.model': model,
+      '@surefy/console/services/chatbot/engine/executeNode': { executeNode },
+      '../uploadMenu': uploadMenu,
+      axios: axiosRequest,
+      '@surefy/console/utils': {
+        downloadImage: async (id) => {
+          downloads.push(id);
+          return { firebaseUrl: 'https://example.test/upload.jpg' };
+        },
+      },
+      '../trigger.logic': require('../src/app/services/chatbot/trigger.logic'),
+      '../i18n': require('../src/app/services/chatbot/i18n'),
+      './farmerRegistration': require('../src/app/services/chatbot/flows/farmerRegistration'),
+    },
+    { FARMER_SERVICE_BASE_URL: farmerServiceBaseUrl, ...environment },
+  );
   const { resumeAfterFpoLeadImport } = loadModule('src/app/services/chatbot/fpoImport.flow.js', {
     '../../models/chatSession.model': model,
     './runtimeBot': { getRuntimeBot: async () => bot },
     './engine/executeNode': { executeNode },
   });
-  const triggeredBot = text => require('../src/app/services/chatbot/trigger.logic').selectTriggeredBot(
-    bot.nodes.find(n => n.type === 'trigger').data.attributes.keywords.map(trigger_word => ({ ...bot, trigger_word })), text);
+  const triggeredBot = (text) =>
+    require('../src/app/services/chatbot/trigger.logic').selectTriggeredBot(
+      bot.nodes
+        .find((n) => n.type === 'trigger')
+        .data.attributes.keywords.map((trigger_word) => ({ ...bot, trigger_word })),
+      text,
+    );
   const { triggerFlow } = loadModule('src/app/services/chatbot/flows/trigger.flow.js', {
     '@surefy/console/app/models/chatSession.model': model,
     '@surefy/console/app/models/user.model': { findByPhone: async () => null },
     '@surefy/console/app/models/chatbot.model': {
       getPublishedBotByTrigger: async (_number, text) => triggeredBot(text),
-      getPublishedBotByPhoneNumber: async (number, id) => number === session.phoneNumberId && (!id || id === bot.id) ? bot : null,
+      getPublishedBotByPhoneNumber: async (number, id) =>
+        number === session.phoneNumberId && (!id || id === bot.id) ? bot : null,
     },
     '../engine/executeNode': { executeNode },
   });
   const { flowRouter } = loadModule('src/app/services/chatbot/flow.router.js', {
     '../../models/chatSession.model': model,
-    './flows/trigger.flow': { triggerFlow }, './flows/menu.flow': { menuFlow },
+    './flows/trigger.flow': { triggerFlow },
+    './flows/menu.flow': { menuFlow },
   });
   const { handleIncomingMessageChatBot } = loadModule('src/app/services/chatbot/chatbot.service.js', {
     '@surefy/console/app/models/chatSession.model': model,
-    './runtimeBot': { getRuntimeBot: async (_number, botId, text) => botId || !text ? bot : triggeredBot(text) },
+    './runtimeBot': { getRuntimeBot: async (_number, botId, text) => (botId || !text ? bot : triggeredBot(text)) },
     '@surefy/console/services/message.service': { sendChatBotMessage: async () => {} },
-    nodemailer: { createTransport: () => ({}) }, './flow.router': { flowRouter },
+    nodemailer: { createTransport: () => ({}) },
+    './flow.router': { flowRouter },
     '@surefy/console/models/contact.model': { findByPhone: async () => ({ id: 'contact' }) },
     '../../models/user.model': { findByPhone: async () => null },
-    '../../models/phoneNumber.model': { findByPhoneNumberId: async () => ({ user_id: 'owner', company_id: 'company' }) },
+    '../../models/phoneNumber.model': {
+      findByPhoneNumberId: async () => ({ user_id: 'owner', company_id: 'company' }),
+    },
     './trigger.logic': require('../src/app/services/chatbot/trigger.logic'),
   });
-  const current = () => bot.nodes.find(n => n.id === session.current_node_id);
-  const reply = (value, button, media) => menuFlow({
-    bot, session, incomingId: button?.id, incomingText: String(value || '').trim().toLowerCase(),
-    message: withMessageId(media || (button
-      ? { from: session.variables.phone_number, type: 'interactive', interactive: { [current()?.data.key === '@whatsapp/send-list-message' ? 'list_reply' : 'button_reply']: button } }
-      : { from: session.variables.phone_number, type: 'text', text: { body: value } })),
-  });
+  const current = () => bot.nodes.find((n) => n.id === session.current_node_id);
+  const reply = (value, button, media) =>
+    menuFlow({
+      bot,
+      session,
+      incomingId: button?.id,
+      incomingText: String(value || '')
+        .trim()
+        .toLowerCase(),
+      message: withMessageId(
+        media ||
+          (button
+            ? {
+                from: session.variables.phone_number,
+                type: 'interactive',
+                interactive: {
+                  [current()?.data.key === '@whatsapp/send-list-message' ? 'list_reply' : 'button_reply']: button,
+                },
+              }
+            : { from: session.variables.phone_number, type: 'text', text: { body: value } }),
+      ),
+    });
   return {
-    requests, session, catalogLookups, downloads, current,
+    requests,
+    session,
+    catalogLookups,
+    downloads,
+    current,
     restarts: () => restarts,
-    receive: message => handleIncomingMessageChatBot(session.phoneNumberId, withMessageId({ from: session.variables.phone_number, ...message }), 'Customer'),
-    run: n => executeNode({ bot, session, currentNode: n }),
+    receive: (message) =>
+      handleIncomingMessageChatBot(
+        session.phoneNumberId,
+        withMessageId({ from: session.variables.phone_number, ...message }),
+        'Customer',
+      ),
+    run: (n) => executeNode({ bot, session, currentNode: n }),
     start: () => {
-      const trigger = bot.nodes.find(n => n.type === 'trigger');
-      return executeNode({ bot, session, currentNode: bot.nodes.find(n => n.id === bot.edges.find(e => e.source === trigger.id).target) });
+      const trigger = bot.nodes.find((n) => n.type === 'trigger');
+      return executeNode({
+        bot,
+        session,
+        currentNode: bot.nodes.find((n) => n.id === bot.edges.find((e) => e.source === trigger.id).target),
+      });
     },
-    answer: value => reply(value),
-    submitFlow: values => handleIncomingMessageChatBot(session.phoneNumberId, withMessageId({
-      from: session.variables.phone_number,
-      type: 'interactive',
-      interactive: { nfm_reply: { name: 'flow', response_json: JSON.stringify({
-        flow_token: session.variables.farmer_registration_flow_token,
-        data: values,
-      }) } },
-    }), 'Customer'),
+    answer: (value) => reply(value),
+    submitFlow: (values) =>
+      handleIncomingMessageChatBot(
+        session.phoneNumberId,
+        withMessageId({
+          from: session.variables.phone_number,
+          type: 'interactive',
+          interactive: {
+            nfm_reply: {
+              name: 'flow',
+              response_json: JSON.stringify({
+                flow_token: session.variables.farmer_registration_flow_token,
+                data: values,
+              }),
+            },
+          },
+        }),
+        'Customer',
+      ),
     skip: () => {
       const skip = current().data.attributes.skipButton;
       assert(skip, `Missing Skip button on ${current().data.attributes.variable}`);
-      return handleIncomingMessageChatBot(session.phoneNumberId, withMessageId({
-        from: session.variables.phone_number,
-        type: 'interactive', interactive: { button_reply: skip },
-      }), 'Customer');
+      return handleIncomingMessageChatBot(
+        session.phoneNumberId,
+        withMessageId({
+          from: session.variables.phone_number,
+          type: 'interactive',
+          interactive: { button_reply: skip },
+        }),
+        'Customer',
+      );
     },
-    image: () => reply('', null, { from: session.variables.phone_number, type: 'image', image: { id: 'uploaded-image' } }),
-    location: () => reply('', null, { from: session.variables.phone_number, type: 'location', location: { latitude: 17.48, longitude: 78.53 } }),
+    image: () =>
+      reply('', null, { from: session.variables.phone_number, type: 'image', image: { id: 'uploaded-image' } }),
+    location: () =>
+      reply('', null, {
+        from: session.variables.phone_number,
+        type: 'location',
+        location: { latitude: 17.48, longitude: 78.53 },
+      }),
     completeImport: (result = { success: true, imported_count: 3, failed_count: 0, role_counts: { farmer: 3 } }) =>
       resumeAfterFpoLeadImport({
-        phoneNumberId: session.phoneNumberId, phone: session.variables.phone_number,
-        document: { id: 'lead-upload', filename: 'leads.xlsx' }, result,
+        phoneNumberId: session.phoneNumberId,
+        phone: session.variables.phone_number,
+        document: { id: 'lead-upload', filename: 'leads.xlsx' },
+        result,
       }),
-    click: value => {
+    click: (value) => {
       const action = current().data.attributes.message.interactive.action;
-      const options = action.buttons?.map(b => b.reply) || action.sections.flatMap(s => s.rows);
-      const option = typeof value === 'number' ? options[value] : options.find(o => o.id.endsWith(`/${value}`));
+      const options = action.buttons?.map((b) => b.reply) || action.sections.flatMap((s) => s.rows);
+      const option = typeof value === 'number' ? options[value] : options.find((o) => o.id.endsWith(`/${value}`));
       assert(option, `Missing option ${value} on ${current().data.title}`);
       return reply(option.title, option);
     },
-    staleClick: id => reply('Order / Booking', { id, title: 'Order / Booking' }),
+    staleClick: (id) => reply('Order / Booking', { id, title: 'Order / Booking' }),
   };
 }
 
-const importPrompt = (language, role) => language === 'kn' ? `${role} ಸಂಪರ್ಕಗಳನ್ನು ಸೇರಿಸಲು ದಯವಿಟ್ಟು ಪೂರ್ಣಗೊಳಿಸಿದ Excel ಕಡತವನ್ನು ಅಪ್‌ಲೋಡ್ ಮಾಡಿ.` : `Please Import excel file for onboarding ${role} leads`;
-const messages = response => response?.messages ? response.messages.flatMap(messages) : [response];
+const importPrompt = (language, role) =>
+  language === 'kn'
+    ? `${role} ಸಂಪರ್ಕಗಳನ್ನು ಸೇರಿಸಲು ದಯವಿಟ್ಟು ಪೂರ್ಣಗೊಳಿಸಿದ Excel ಕಡತವನ್ನು ಅಪ್‌ಲೋಡ್ ಮಾಡಿ.`
+    : `Please Import excel file for onboarding ${role} leads`;
+const messages = (response) => (response?.messages ? response.messages.flatMap(messages) : [response]);
 const farmerActions = {
   en: ['Add Farmer', 'Farmer Order', 'View VLE Farmers'],
   hi: ['किसान पंजीकरण', 'किसान ऑर्डर जोड़ें', 'मेरे किसान देखें'],
   te: ['రైతు నమోదు', 'రైతు ఆర్డర్', 'నా రైతులను చూడండి'],
   kn: ['ರೈತರ ನೋಂದಣಿ', 'ರೈತರ ಆರ್ಡರ್ ಸೇರಿಸಿ', 'ನನ್ನ ರೈತರನ್ನು ನೋಡಿ'],
 };
+const fpoFarmerActions = {
+  en: ['Add Farmer', 'Farmer Order', 'View FPO Farmers'],
+  hi: ['किसान पंजीकरण', 'किसान ऑर्डर जोड़ें', 'FPO किसान देखें'],
+  te: ['రైతు నమోదు', 'రైతు ఆర్డర్', 'FPO రైతులను చూడండి'],
+  kn: ['ರೈತರ ನೋಂದಣಿ', 'ರೈತರ ಆರ್ಡರ್ ಸೇರಿಸಿ', 'FPO ರೈತರನ್ನು ನೋಡಿ'],
+};
+const farmerActionsForRole = (role, language) => (role === 'fpo' ? fpoFarmerActions : farmerActions)[language];
 
 test('actual incoming Farmer upload button messages advance without greeting or language restart', async () => {
   for (const language of ['en', 'hi', 'te', 'kn']) {
     const rt = runtime({ dashboardRole: 'vle' });
-    await rt.start(); await rt.click(language);
-    const selected = rt.current().data.attributes.message.interactive.action.buttons
-      .find(b => b.reply.id.endsWith('/import')).reply;
+    await rt.start();
+    await rt.click(language);
+    const selected = rt
+      .current()
+      .data.attributes.message.interactive.action.buttons.find((b) => b.reply.id.endsWith('/import')).reply;
     const response = await rt.receive({ type: 'interactive', interactive: { button_reply: selected } });
     assert.equal(rt.restarts(), 0);
     assert.equal(rt.session.active, true);
-    assert(!messages(response).some(m => m?.text?.includes('Welcome back') ||
-      m?.interactive?.body?.text?.includes('preferred language')));
+    assert(
+      !messages(response).some(
+        (m) => m?.text?.includes('Welcome back') || m?.interactive?.body?.text?.includes('preferred language'),
+      ),
+    );
   }
 });
 
 test('previously saved service edges with only sourceHandle also follow the clicked import connection', async () => {
   const saved = JSON.parse(JSON.stringify(flow));
-  for (const edge of saved.edges) { delete edge.data.button_id; delete edge.sourceHandle; }
+  for (const edge of saved.edges) {
+    delete edge.data.button_id;
+    delete edge.sourceHandle;
+  }
   const rt = runtime({ bot: saved, dashboardRole: 'vle' });
-  await rt.start(); await rt.click('en');
-  await rt.receive({ type: 'interactive', interactive: { button_reply: { id: 'services/en/import', title: 'Farmer upload' } } });
+  await rt.start();
+  await rt.click('en');
+  await rt.receive({
+    type: 'interactive',
+    interactive: { button_reply: { id: 'services/en/import', title: 'Farmer upload' } },
+  });
   assert.equal(rt.restarts(), 0);
   assert.equal(rt.current().data.attributes.variable, 'vle_action');
 });
@@ -290,27 +462,38 @@ test('registered users skip registration and reach every language service menu',
   }
 });
 
-test('FPO and VLE language selection shows the same three farmer actions', async () => {
+test('FPO and VLE see role-specific farmer list buttons in every supported language', async () => {
   const expected = {
-    en: ['Add Farmer', 'Farmer Order', 'View VLE Farmers'],
-    hi: ['किसान पंजीकरण', 'किसान ऑर्डर जोड़ें', 'मेरे किसान देखें'],
-    te: ['రైతు నమోదు', 'రైతు ఆర్డర్', 'నా రైతులను చూడండి'],
-    kn: ['ರೈತರ ನೋಂದಣಿ', 'ರೈತರ ಆರ್ಡರ್ ಸೇರಿಸಿ', 'ನನ್ನ ರೈತರನ್ನು ನೋಡಿ'],
+    vle: {
+      en: ['Add Farmer', 'Farmer Order', 'View VLE Farmers'],
+      hi: ['किसान पंजीकरण', 'किसान ऑर्डर जोड़ें', 'मेरे किसान देखें'],
+      te: ['రైతు నమోదు', 'రైతు ఆర్డర్', 'నా రైతులను చూడండి'],
+      kn: ['ರೈತರ ನೋಂದಣಿ', 'ರೈತರ ಆರ್ಡರ್ ಸೇರಿಸಿ', 'ನನ್ನ ರೈತರನ್ನು ನೋಡಿ'],
+    },
+    fpo: {
+      en: ['Add Farmer', 'Farmer Order', 'View FPO Farmers'],
+      hi: ['किसान पंजीकरण', 'किसान ऑर्डर जोड़ें', 'FPO किसान देखें'],
+      te: ['రైతు నమోదు', 'రైతు ఆర్డర్', 'FPO రైతులను చూడండి'],
+      kn: ['ರೈತರ ನೋಂದಣಿ', 'ರೈತರ ಆರ್ಡರ್ ಸೇರಿಸಿ', 'FPO ರೈತರನ್ನು ನೋಡಿ'],
+    },
   };
   for (const role of ['vle', 'fpo']) {
     for (const language of ['en', 'hi', 'te', 'kn']) {
-      const vleMenu = flow.nodes.find(node => node.data?.title === `VLE farmer services (${language})`);
+      const vleMenu = flow.nodes.find((node) => node.data?.title === `VLE farmer services (${language})`);
       assert.equal(vleMenu.data.key, '@whatsapp/send-button-message');
       assert.equal(vleMenu.data.attributes.message.interactive.type, 'button');
       assert.deepEqual(
-        Array.from(vleMenu.data.attributes.message.interactive.action.buttons, button => button.reply.id),
+        Array.from(vleMenu.data.attributes.message.interactive.action.buttons, (button) => button.reply.id),
         [`vle-services/${language}/register`, `vle-services/${language}/order`, `vle-services/${language}/farmers`],
       );
       const rt = runtime({ dashboardRole: role });
       await rt.start();
       const menu = await rt.click(language);
-      assert.deepEqual(Array.from(menu.interactive.action.buttons, button => button.reply.title), expected[language]);
-      assert(menu.interactive.action.buttons.every(button => button.reply.title.length <= 20));
+      assert.deepEqual(
+        Array.from(menu.interactive.action.buttons, (button) => button.reply.title),
+        farmerActionsForRole(role, language),
+      );
+      assert(menu.interactive.action.buttons.every((button) => button.reply.title.length <= 20));
       assert.equal(rt.current().data.attributes.variable, 'service');
       for (const [action, expectedKey] of [
         ['register', '@whatsapp/send-business-flow'],
@@ -327,54 +510,58 @@ test('FPO and VLE language selection shows the same three farmer actions', async
           interactive: {
             button_reply: {
               id: replyId,
-              title: expected[language][actionIndex],
+              title: farmerActionsForRole(role, language)[actionIndex],
             },
           },
         });
-        assert.equal(actionRuntime.session.variables.vle_action, expected[language][actionIndex]);
+        assert.equal(actionRuntime.session.variables.vle_action, expected[role][language][actionIndex]);
         assert.equal(actionRuntime.current().data.key, expectedKey);
       }
     }
   }
 });
 
-test('legacy VLE action lists are replaced before being sent to WhatsApp', async () => {
+test('legacy VLE action lists are replaced with role-specific farmer labels', async () => {
   const saved = JSON.parse(JSON.stringify(flow));
-  const vleMenu = saved.nodes.find(node => node.data?.title === 'VLE farmer services (en)');
+  const vleMenu = saved.nodes.find((node) => node.data?.title === 'VLE farmer services (en)');
   vleMenu.data.key = '@whatsapp/send-list-message';
   vleMenu.data.attributes.message.interactive = {
     type: 'list',
     body: { text: 'Namaste! How can I assist you today?' },
     action: {
       button: 'Choose an action',
-      sections: [{
-        title: 'Farmer menu',
-        rows: [
-          { id: 'vle-services/en/register', title: 'Register Farmer' },
-          { id: 'vle-services/en/register-requirement', title: 'Register + requirement' },
-          { id: 'vle-services/en/requirement', title: 'Add Farmer Req.' },
-          { id: 'vle-services/en/farmers', title: 'View VLE Farmers' },
-        ],
-      }],
+      sections: [
+        {
+          title: 'Farmer menu',
+          rows: [
+            { id: 'vle-services/en/register', title: 'Register Farmer' },
+            { id: 'vle-services/en/register-requirement', title: 'Register + requirement' },
+            { id: 'vle-services/en/requirement', title: 'Add Farmer Req.' },
+            { id: 'vle-services/en/farmers', title: 'View VLE Farmers' },
+          ],
+        },
+      ],
     },
   };
-  const rt = runtime({ bot: saved, dashboardRole: 'vle' });
-  await rt.start();
-  const menu = await rt.click('en');
-  assert.equal(menu.interactive.type, 'button');
-  assert.deepEqual(
-    Array.from(menu.interactive.action.buttons, button => button.reply.title),
-    farmerActions.en,
-  );
-  assert.deepEqual(
-    Array.from(menu.interactive.action.buttons, button => button.reply.id),
-    ['vle-services/en/register', 'vle-services/en/order', 'vle-services/en/farmers'],
-  );
-  await rt.receive({
-    type: 'interactive',
-    interactive: { button_reply: menu.interactive.action.buttons[0].reply },
-  });
-  assert.equal(rt.current().data.key, '@whatsapp/send-business-flow');
+  for (const role of ['vle', 'fpo']) {
+    const rt = runtime({ bot: structuredClone(saved), dashboardRole: role });
+    await rt.start();
+    const menu = await rt.click('en');
+    assert.equal(menu.interactive.type, 'button');
+    assert.deepEqual(
+      Array.from(menu.interactive.action.buttons, (button) => button.reply.title),
+      role === 'fpo' ? ['Add Farmer', 'Farmer Order', 'View FPO Farmers'] : farmerActions.en,
+    );
+    assert.deepEqual(
+      Array.from(menu.interactive.action.buttons, (button) => button.reply.id),
+      ['vle-services/en/register', 'vle-services/en/order', 'vle-services/en/farmers'],
+    );
+    await rt.receive({
+      type: 'interactive',
+      interactive: { button_reply: menu.interactive.action.buttons[0].reply },
+    });
+    assert.equal(rt.current().data.key, '@whatsapp/send-business-flow');
+  }
 });
 
 test('retired requirement reply IDs return the VLE menu instead of opening a form', async () => {
@@ -391,21 +578,21 @@ test('retired requirement reply IDs return the VLE menu instead of opening a for
     });
     assert.equal(response.interactive.type, 'button');
     assert.deepEqual(
-      Array.from(response.interactive.action.buttons, button => button.reply.title),
+      Array.from(response.interactive.action.buttons, (button) => button.reply.title),
       farmerActions.en,
     );
     assert.notEqual(rt.current().data.key, '@whatsapp/send-business-flow');
   }
 });
 
-test('verified FPO and VLE accounts get farmer actions when dashboard lookup has no match', async () => {
+test('verified FPO and VLE accounts get role-specific farmer actions when dashboard lookup has no match', async () => {
   for (const role of ['vle', 'fpo']) {
     const rt = runtime({ registeredRole: role });
     await rt.start();
     const menu = await rt.click('en');
     assert.deepEqual(
-      Array.from(menu.interactive.action.buttons, button => button.reply.title),
-      ['Add Farmer', 'Farmer Order', 'View VLE Farmers'],
+      Array.from(menu.interactive.action.buttons, (button) => button.reply.title),
+      ['Add Farmer', 'Farmer Order', role === 'fpo' ? 'View FPO Farmers' : 'View VLE Farmers'],
     );
     assert.equal(menu.interactive.action.buttons[1].reply.id, 'vle-services/en/order');
   }
@@ -413,28 +600,45 @@ test('verified FPO and VLE accounts get farmer actions when dashboard lookup has
 
 test('VLE Farmer Order opens and saves without saved order nodes or menu edges', async () => {
   const saved = JSON.parse(JSON.stringify(flow));
-  saved.edges = saved.edges.filter(edge => {
+  saved.edges = saved.edges.filter((edge) => {
     const data = typeof edge.data === 'string' ? JSON.parse(edge.data) : edge.data || {};
     return ![data.button_id, data.sourceHandle, edge.sourceHandle].includes('vle-services/en/order');
   });
-  saved.nodes = saved.nodes.filter(node =>
-    !(node.data?.key === '@whatsapp/send-business-flow' &&
-      node.data.attributes?.isOrderForm === true &&
-      node.data.attributes?.language === 'en'));
+  saved.nodes = saved.nodes.filter(
+    (node) =>
+      !(
+        node.data?.key === '@whatsapp/send-business-flow' &&
+        node.data.attributes?.isOrderForm === true &&
+        node.data.attributes?.language === 'en'
+      ),
+  );
   const rt = runtime({
     bot: saved,
     dashboardRole: 'vle',
-    override: request => request.url.includes('/api/vle/farmers?page=1&limit=10')
-      ? { status: 200, data: { success: true, data: {
-        farmers: [{ farmer_id: 'FR00000001', mobile: '9000000001' }],
-        pagination: { page: 1, limit: 10, total: 11, total_pages: 2 },
-      } } }
-      : request.url.includes('/api/vle/farmers?page=2&limit=10')
-        ? { status: 200, data: { success: true, data: {
-          farmers: [{ farmer_id: 'FR12345678', mobile: '9876543210' }],
-          pagination: { page: 2, limit: 10, total: 11, total_pages: 2 },
-        } } }
-        : undefined,
+    override: (request) =>
+      request.url.includes('/api/vle/farmers?page=1&limit=10')
+        ? {
+            status: 200,
+            data: {
+              success: true,
+              data: {
+                farmers: [{ farmer_id: 'FR00000001', mobile: '9000000001' }],
+                pagination: { page: 1, limit: 10, total: 11, total_pages: 2 },
+              },
+            },
+          }
+        : request.url.includes('/api/vle/farmers?page=2&limit=10')
+          ? {
+              status: 200,
+              data: {
+                success: true,
+                data: {
+                  farmers: [{ farmer_id: 'FR12345678', mobile: '9876543210' }],
+                  pagination: { page: 2, limit: 10, total: 11, total_pages: 2 },
+                },
+              },
+            }
+          : undefined,
   });
   await rt.start();
   await rt.click('en');
@@ -442,23 +646,26 @@ test('VLE Farmer Order opens and saves without saved order nodes or menu edges',
     type: 'interactive',
     interactive: { button_reply: { id: 'vle-services/en/order', title: 'Farmer Order' } },
   });
-  const formMessage = messages(response).find(message => message?.interactive?.type === 'flow');
+  const formMessage = messages(response).find((message) => message?.interactive?.type === 'flow');
   assert.equal(formMessage.interactive.action.parameters.flow_id, 'test-farmer-order-flow');
   assert.equal(rt.session.variables.standalone_farmer_order_active, true);
   const savedResponse = await rt.submitFlow({ mobile: '9876543210', product: 'Paddy Seeds' });
-  const requirementRequest = rt.requests.find(request =>
-    request.url.endsWith('/api/vle/farmers/FR12345678/requirements') && request.method === 'POST');
-  assert(rt.requests.some(request => request.url.includes('/api/vle/farmers?page=1&limit=10')));
-  assert(rt.requests.some(request => request.url.includes('/api/vle/farmers?page=2&limit=10')));
+  const requirementRequest = rt.requests.find(
+    (request) => request.url.endsWith('/api/vle/farmers/FR12345678/requirements') && request.method === 'POST',
+  );
+  assert(rt.requests.some((request) => request.url.includes('/api/vle/farmers?page=1&limit=10')));
+  assert(rt.requests.some((request) => request.url.includes('/api/vle/farmers?page=2&limit=10')));
   assert.deepEqual(JSON.parse(JSON.stringify(requirementRequest.data)), {
-    requirements: [{
-      category: 'other',
-      product_name: 'Paddy Seeds',
-    }],
+    requirements: [
+      {
+        category: 'other',
+        product_name: 'Paddy Seeds',
+      },
+    ],
   });
   assert.equal(requirementRequest.headers['X-WhatsApp-Sender'], '919372597458');
   assert.match(requirementRequest.headers['Idempotency-Key'], /^wamid\.test\.\d+:requirement$/);
-  assert(messages(savedResponse).some(message => message?.text?.includes('Product saved successfully')));
+  assert(messages(savedResponse).some((message) => message?.text?.includes('Product saved successfully')));
   assert.equal(rt.session.variables.standalone_farmer_order_active, false);
   assert.equal(rt.restarts(), 0);
   assert.equal(rt.session.active, true);
@@ -466,7 +673,12 @@ test('VLE Farmer Order opens and saves without saved order nodes or menu edges',
 });
 
 test('all nine roles register once in each language; FPO and VLE continue to farmer services', async () => {
-  for (const [languageIndex, language] of [[0, 'hi'], [1, 'en'], [2, 'te'], [3, 'kn']]) {
+  for (const [languageIndex, language] of [
+    [0, 'hi'],
+    [1, 'en'],
+    [2, 'te'],
+    [3, 'kn'],
+  ]) {
     for (let roleIndex = 0; roleIndex < 9; roleIndex++) {
       const gstRole = roleIndex === 4;
       const farmerServicesRole = roleIndex === 4 || roleIndex === 5;
@@ -482,63 +694,107 @@ test('all nine roles register once in each language; FPO and VLE continue to far
       }
       let response;
       let steps = 0;
-      while (rt.current().data.attributes.variable !== 'excel_file' &&
-        ['@whatsapp/ask-question', '@whatsapp/ask-location'].includes(rt.current().data.key)) {
+      while (
+        rt.current().data.attributes.variable !== 'excel_file' &&
+        ['@whatsapp/ask-question', '@whatsapp/ask-location'].includes(rt.current().data.key)
+      ) {
         assert(++steps <= 8, 'Registration did not finish');
         const variable = rt.current().data.attributes.variable;
         if (variable === 'photo') response = await rt.image();
         else if (variable === 'location') response = await rt.location();
-        else response = await rt.answer({ name: 'Test Customer', email: 'customer@example.test', gstin: '36AAICK0914G1ZQ' }[variable] || 'test');
+        else
+          response = await rt.answer(
+            { name: 'Test Customer', email: 'customer@example.test', gstin: '36AAICK0914G1ZQ' }[variable] || 'test',
+          );
       }
       assert.equal(rt.current().data.title, `Services (${language})`);
       if (farmerServicesRole) {
         assert.equal(rt.current().data.attributes.variable, 'service');
         assert.deepEqual(
-          Array.from(messages(response).flatMap(message => message?.interactive?.action?.buttons || []),
-            button => button.reply.title),
-          {
-            en: ['Add Farmer', 'Farmer Order', 'View VLE Farmers'],
-            hi: ['किसान पंजीकरण', 'किसान ऑर्डर जोड़ें', 'मेरे किसान देखें'],
-            te: ['రైతు నమోదు', 'రైతు ఆర్డర్', 'నా రైతులను చూడండి'],
-            kn: ['ರೈತರ ನೋಂದಣಿ', 'ರೈತರ ಆರ್ಡರ್ ಸೇರಿಸಿ', 'ನನ್ನ ರೈತರನ್ನು ನೋಡಿ'],
-          }[language],
+          Array.from(
+            messages(response).flatMap((message) => message?.interactive?.action?.buttons || []),
+            (button) => button.reply.title,
+          ),
+          (roleIndex === 4
+            ? {
+                en: ['Add Farmer', 'Farmer Order', 'View FPO Farmers'],
+                hi: ['किसान पंजीकरण', 'किसान ऑर्डर जोड़ें', 'FPO किसान देखें'],
+                te: ['రైతు నమోదు', 'రైతు ఆర్డర్', 'FPO రైతులను చూడండి'],
+                kn: ['ರೈತರ ನೋಂದಣಿ', 'ರೈತರ ಆರ್ಡರ್ ಸೇರಿಸಿ', 'FPO ರೈತರನ್ನು ನೋಡಿ'],
+              }
+            : {
+                en: ['Add Farmer', 'Farmer Order', 'View VLE Farmers'],
+                hi: ['किसान पंजीकरण', 'किसान ऑर्डर जोड़ें', 'मेरे किसान देखें'],
+                te: ['రైతు నమోదు', 'రైతు ఆర్డర్', 'నా రైతులను చూడండి'],
+                kn: ['ರೈತರ ನೋಂದಣಿ', 'ರೈತರ ಆರ್ಡರ್ ಸೇರಿಸಿ', 'ನನ್ನ ರೈತರನ್ನು ನೋಡಿ'],
+              })[language],
         );
       }
-      const saves = rt.requests.filter(r => r.url.endsWith('/stored-chat-session'));
+      const saves = rt.requests.filter((r) => r.url.endsWith('/stored-chat-session'));
       assert.equal(saves.length, 1);
       assert.equal(saves[0].data.session_data.email, gstRole ? undefined : 'customer@example.test');
-      assert.equal(saves[0].data.session_data.native_language, { hi: 'hindi', en: 'english', te: 'telugu', kn: 'kannada' }[language]);
-      assert.equal(saves[0].data.session_data.role, ['farmer', 'trader', 'agricultural_transport_service', 'micro_entrepreneur',
-        'fpo', 'vle', 'agricultural_machinery_service_provider', 'agricultural_input_supplier', 'livestock_farmer'][roleIndex]);
+      assert.equal(
+        saves[0].data.session_data.native_language,
+        { hi: 'hindi', en: 'english', te: 'telugu', kn: 'kannada' }[language],
+      );
+      assert.equal(
+        saves[0].data.session_data.role,
+        [
+          'farmer',
+          'trader',
+          'agricultural_transport_service',
+          'micro_entrepreneur',
+          'fpo',
+          'vle',
+          'agricultural_machinery_service_provider',
+          'agricultural_input_supplier',
+          'livestock_farmer',
+        ][roleIndex],
+      );
       if (roleIndex === 5) {
-        assert(messages(response).some(m => m?.text?.includes('VLE')));
-        assert.equal(rt.requests.filter(request => request.url.endsWith('/verify-gstin')).length, 0);
+        assert(messages(response).some((m) => m?.text?.includes('VLE')));
+        assert.equal(rt.requests.filter((request) => request.url.endsWith('/verify-gstin')).length, 0);
         assert.equal(saves[0].data.session_data.gstin, undefined);
       }
-      const confirmation = { en: 'created successfully', hi: 'आपका खाता सफलतापूर्वक बन गया है', te: 'మీ ఖాతా విజయవంతంగా సృష్టించబడింది', kn: 'ನಿಮ್ಮ ಖಾತೆಯನ್ನು ಯಶಸ್ವಿಯಾಗಿ ರಚಿಸಲಾಗಿದೆ' }[language];
-      assert(messages(response).some(m => m?.text?.includes(confirmation)));
+      const confirmation = {
+        en: 'created successfully',
+        hi: 'आपका खाता सफलतापूर्वक बन गया है',
+        te: 'మీ ఖాతా విజయవంతంగా సృష్టించబడింది',
+        kn: 'ನಿಮ್ಮ ಖಾತೆಯನ್ನು ಯಶಸ್ವಿಯಾಗಿ ರಚಿಸಲಾಗಿದೆ',
+      }[language];
+      assert(messages(response).some((m) => m?.text?.includes(confirmation)));
       assert.equal(rt.session.active, true);
     }
   }
 });
 
 test('all other roles can skip email and photo in every language and register before receiving the welcome', async () => {
-  for (const [languageIndex, language] of [[0, 'hi'], [1, 'en'], [2, 'te'], [3, 'kn']]) {
+  for (const [languageIndex, language] of [
+    [0, 'hi'],
+    [1, 'en'],
+    [2, 'te'],
+    [3, 'kn'],
+  ]) {
     for (const roleIndex of [0, 1, 2, 3, 6, 7, 8]) {
       const rt = runtime({ registered: false });
-      await rt.start(); await rt.click(languageIndex); await rt.click(roleIndex);
+      await rt.start();
+      await rt.click(languageIndex);
+      await rt.click(roleIndex);
       const emailQuestion = await rt.answer('Test Customer');
       assert.equal(rt.current().data.attributes.variable, 'email');
       assert.equal(emailQuestion.interactive.type, 'button');
-      assert.equal(emailQuestion.interactive.action.buttons[0].reply.title, { en: 'Skip', hi: 'छोड़ें', te: 'దాటవేయి', kn: 'ಬಿಟ್ಟುಬಿಡಿ' }[language]);
+      assert.equal(
+        emailQuestion.interactive.action.buttons[0].reply.title,
+        { en: 'Skip', hi: 'छोड़ें', te: 'దాటవేయి', kn: 'ಬಿಟ್ಟುಬಿಡಿ' }[language],
+      );
       await rt.skip();
       assert.equal(rt.current().data.attributes.variable, 'location');
       const photoQuestion = await rt.location();
       assert.equal(rt.current().data.attributes.variable, 'photo');
       assert.equal(photoQuestion.interactive.type, 'button');
-      assert(!rt.requests.some(request => request.url.endsWith('/stored-chat-session')));
+      assert(!rt.requests.some((request) => request.url.endsWith('/stored-chat-session')));
       const response = await rt.skip();
-      const saves = rt.requests.filter(request => request.url.endsWith('/stored-chat-session'));
+      const saves = rt.requests.filter((request) => request.url.endsWith('/stored-chat-session'));
       assert.equal(saves.length, 1);
       assert.equal(saves[0].data.session_data.name, 'test customer');
       assert.equal(saves[0].data.session_data.phone_number, '919372597458');
@@ -558,16 +814,24 @@ test('all other roles can skip email and photo in every language and register be
 });
 
 test('email and photo can each be supplied or skipped independently', async () => {
-  for (const [languageIndex, language] of [[0, 'hi'], [1, 'en'], [2, 'te'], [3, 'kn']]) {
+  for (const [languageIndex, language] of [
+    [0, 'hi'],
+    [1, 'en'],
+    [2, 'te'],
+    [3, 'kn'],
+  ]) {
     for (const skipEmail of [true, false]) {
       const rt = runtime({ registered: false });
-      await rt.start(); await rt.click(languageIndex); await rt.click(0); await rt.answer('Test Customer');
+      await rt.start();
+      await rt.click(languageIndex);
+      await rt.click(0);
+      await rt.answer('Test Customer');
       if (skipEmail) await rt.skip();
       else await rt.answer('customer@example.test');
       await rt.location();
       if (skipEmail) await rt.image();
       else await rt.skip();
-      const save = rt.requests.find(request => request.url.endsWith('/stored-chat-session'));
+      const save = rt.requests.find((request) => request.url.endsWith('/stored-chat-session'));
       assert.equal(save.data.session_data.email, skipEmail ? null : 'customer@example.test');
       assert.equal(save.data.session_data.photo, skipEmail ? 'https://example.test/upload.jpg' : null);
       assert.equal(rt.downloads.length, skipEmail ? 1 : 0);
@@ -578,18 +842,26 @@ test('email and photo can each be supplied or skipped independently', async () =
 
 test('Skip clears old optional values and old Skip buttons cannot advance later questions or register again', async () => {
   const rt = runtime({ registered: false });
-  await rt.start(); await rt.click(1); await rt.click(0); await rt.answer('Test Customer');
+  await rt.start();
+  await rt.click(1);
+  await rt.click(0);
+  await rt.answer('Test Customer');
   const emailSkip = rt.current().data.attributes.skipButton;
   Object.assign(rt.session.variables, { email: 'old@example.test', photo: 'https://example.test/old.jpg' });
-  rt.session.variables.details = { ...rt.session.variables.details, email: 'old@example.test', photo: 'https://example.test/old.jpg' };
-  await rt.skip(); await rt.location();
+  rt.session.variables.details = {
+    ...rt.session.variables.details,
+    email: 'old@example.test',
+    photo: 'https://example.test/old.jpg',
+  };
+  await rt.skip();
+  await rt.location();
   const photoNode = rt.current().id;
   const ignored = await rt.receive({ type: 'interactive', interactive: { button_reply: emailSkip } });
   assert.equal(ignored, null);
   assert.equal(rt.current().id, photoNode);
   const photoSkip = rt.current().data.attributes.skipButton;
   await rt.skip();
-  const save = rt.requests.find(request => request.url.endsWith('/stored-chat-session'));
+  const save = rt.requests.find((request) => request.url.endsWith('/stored-chat-session'));
   assert.equal(save.data.session_data.email, null);
   assert.equal(save.data.session_data.photo, null);
   assert.equal(rt.session.variables.details.email, null);
@@ -597,42 +869,62 @@ test('Skip clears old optional values and old Skip buttons cannot advance later 
   const repeated = await rt.receive({ type: 'interactive', interactive: { button_reply: photoSkip } });
   assert.equal(repeated, null);
   assert.equal(rt.current().data.title, 'Services (en)');
-  assert.equal(rt.requests.filter(request => request.url.endsWith('/stored-chat-session')).length, 1);
+  assert.equal(rt.requests.filter((request) => request.url.endsWith('/stored-chat-session')).length, 1);
 });
 
 test('skipping the photo never sends a welcome when registration fails', async () => {
-  const rt = runtime({ registered: false, override: request => request.url.endsWith('/stored-chat-session')
-    ? { status: 200, data: { success: false, message: 'Registration unavailable' } } : undefined });
-  await rt.start(); await rt.click(1); await rt.click(0); await rt.answer('Test Customer');
-  await rt.skip(); await rt.location();
+  const rt = runtime({
+    registered: false,
+    override: (request) =>
+      request.url.endsWith('/stored-chat-session')
+        ? { status: 200, data: { success: false, message: 'Registration unavailable' } }
+        : undefined,
+  });
+  await rt.start();
+  await rt.click(1);
+  await rt.click(0);
+  await rt.answer('Test Customer');
+  await rt.skip();
+  await rt.location();
   const response = await rt.skip();
   assert.match(response.text, /Registration could not be completed/);
   assert.equal(rt.session.active, false);
-  assert(!messages(response).some(message => message?.text?.includes('created successfully')));
+  assert(!messages(response).some((message) => message?.text?.includes('created successfully')));
 });
 
 test('VLE account registration leads directly to its translated farmer actions', async () => {
-  for (const [languageIndex, language] of [[0, 'hi'], [1, 'en'], [2, 'te'], [3, 'kn']]) {
+  for (const [languageIndex, language] of [
+    [0, 'hi'],
+    [1, 'en'],
+    [2, 'te'],
+    [3, 'kn'],
+  ]) {
     for (const skipEmail of [true, false]) {
       for (const skipPhoto of [true, false]) {
         const rt = runtime({ registered: false, dashboardRole: 'vle' });
-        await rt.start(); await rt.click(languageIndex);
-        const vle = rt.current().data.attributes.message.interactive.action.sections.flatMap(section => section.rows)
-          .find(row => row.title === 'VLE');
+        await rt.start();
+        await rt.click(languageIndex);
+        const vle = rt
+          .current()
+          .data.attributes.message.interactive.action.sections.flatMap((section) => section.rows)
+          .find((row) => row.title === 'VLE');
         await rt.receive({ type: 'interactive', interactive: { list_reply: vle } });
         assert.equal(rt.current().data.attributes.variable, 'name');
         const email = await rt.answer('VLE Member');
         assert.equal(rt.current().data.attributes.variable, 'email');
-        assert.equal(email.interactive.action.buttons[0].reply.title, { en: 'Skip', hi: 'छोड़ें', te: 'దాటవేయి', kn: 'ಬಿಟ್ಟುಬಿಡಿ' }[language]);
+        assert.equal(
+          email.interactive.action.buttons[0].reply.title,
+          { en: 'Skip', hi: 'छोड़ें', te: 'దాటవేయి', kn: 'ಬಿಟ್ಟುಬಿಡಿ' }[language],
+        );
         if (skipEmail) await rt.skip();
         else await rt.answer('vle@example.test');
         assert.equal(rt.current().data.attributes.variable, 'location');
         await rt.location();
         assert.equal(rt.current().data.attributes.variable, 'photo');
         assert(rt.current().data.attributes.skipButton);
-        assert.equal(rt.requests.filter(request => request.url.endsWith('/stored-chat-session')).length, 0);
+        assert.equal(rt.requests.filter((request) => request.url.endsWith('/stored-chat-session')).length, 0);
         const result = skipPhoto ? await rt.skip() : await rt.image();
-        const saves = rt.requests.filter(request => request.url.endsWith('/stored-chat-session'));
+        const saves = rt.requests.filter((request) => request.url.endsWith('/stored-chat-session'));
         assert.equal(saves.length, 1);
         assert.equal(saves[0].data.session_data.role, 'vle');
         assert.equal(saves[0].data.session_data.name, 'vle member');
@@ -642,13 +934,22 @@ test('VLE account registration leads directly to its translated farmer actions',
         assert.equal(saves[0].data.session_data.email, skipEmail ? null : 'vle@example.test');
         assert.equal(saves[0].data.session_data.photo, skipPhoto ? null : 'https://example.test/upload.jpg');
         assert.equal(saves[0].data.session_data.gstin, undefined);
-        assert.equal(rt.requests.filter(request => request.url.endsWith('/verify-gstin')).length, 0);
+        assert.equal(rt.requests.filter((request) => request.url.endsWith('/verify-gstin')).length, 0);
         assert.equal(rt.current().data.title, `Services (${language})`);
-        assert(messages(result).some(message => message?.interactive?.action?.buttons?.some(
-          button => button.reply.title === {
-            en: 'Add Farmer', hi: 'किसान पंजीकरण',
-            te: 'రైతు నమోదు', kn: 'ರೈತರ ನೋಂದಣಿ',
-          }[language])));
+        assert(
+          messages(result).some((message) =>
+            message?.interactive?.action?.buttons?.some(
+              (button) =>
+                button.reply.title ===
+                {
+                  en: 'Add Farmer',
+                  hi: 'किसान पंजीकरण',
+                  te: 'రైతు నమోదు',
+                  kn: 'ರೈತರ ನೋಂದಣಿ',
+                }[language],
+            ),
+          ),
+        );
         assert(messages(result)[0].text.includes('VLE'));
         assert(messages(result)[0].text.includes(', VLE!*'));
         assert(messages(result)[0].text.includes('vle member'));
@@ -660,40 +961,60 @@ test('VLE account registration leads directly to its translated farmer actions',
 });
 
 test('VLE photo Skip shows a registration error without a welcome or sample prompt when saving fails', async () => {
-  const rt = runtime({ registered: false, override: request => request.url.endsWith('/stored-chat-session')
-    ? { status: 200, data: { success: false, message: 'Registration unavailable' } } : undefined });
-  await rt.start(); await rt.click(1); await rt.click(5); await rt.answer('VLE Member');
-  await rt.skip(); await rt.location();
+  const rt = runtime({
+    registered: false,
+    override: (request) =>
+      request.url.endsWith('/stored-chat-session')
+        ? { status: 200, data: { success: false, message: 'Registration unavailable' } }
+        : undefined,
+  });
+  await rt.start();
+  await rt.click(1);
+  await rt.click(5);
+  await rt.answer('VLE Member');
+  await rt.skip();
+  await rt.location();
   const result = await rt.skip();
   assert.match(result.text, /Registration could not be completed/);
   assert.equal(rt.session.active, false);
-  assert(!messages(result).some(message => message?.text?.includes('Please Import excel')));
-  assert(!messages(result).some(message => message?.text?.includes('created successfully')));
+  assert(!messages(result).some((message) => message?.text?.includes('Please Import excel')));
+  assert(!messages(result).some((message) => message?.text?.includes('created successfully')));
 });
 
 test('FPO retries invalid GST in every language and registers once with corrected GST', async () => {
-  for (const [languageIndex, language] of [[0, 'hi'], [1, 'en'], [2, 'te'], [3, 'kn']]) {
+  for (const [languageIndex, language] of [
+    [0, 'hi'],
+    [1, 'en'],
+    [2, 'te'],
+    [3, 'kn'],
+  ]) {
     for (const roleIndex of [4]) {
       let gstChecks = 0;
-      const rt = runtime({ registered: false, dashboardRole: 'fpo', override: r => {
-        if (r.url.endsWith('/verify-gstin') && ++gstChecks === 1) {
-          return { status: 422, data: { success: false, message: 'GSTIN is invalid', data: { valid: false } } };
-        }
-      } });
-      await rt.start(); await rt.click(languageIndex); await rt.click(roleIndex);
+      const rt = runtime({
+        registered: false,
+        dashboardRole: 'fpo',
+        override: (r) => {
+          if (r.url.endsWith('/verify-gstin') && ++gstChecks === 1) {
+            return { status: 422, data: { success: false, message: 'GSTIN is invalid', data: { valid: false } } };
+          }
+        },
+      });
+      await rt.start();
+      await rt.click(languageIndex);
+      await rt.click(roleIndex);
       const invalid = await rt.answer('INVALID');
       assert.match(invalid.text, language === 'kn' ? /GST ಸಂಖ್ಯೆಯನ್ನು/ : /GSTIN is invalid/);
       assert.equal(rt.current().data.attributes.variable, 'gstin');
-      assert(!rt.requests.some(r => r.url.endsWith('/stored-chat-session')));
+      assert(!rt.requests.some((r) => r.url.endsWith('/stored-chat-session')));
       const welcome = await rt.answer('36AAICK0914G1ZQ');
       assert.equal(rt.current().data.attributes.variable, 'service');
-      const farmerMenu = messages(welcome).find(message => message?.interactive?.type === 'button');
+      const farmerMenu = messages(welcome).find((message) => message?.interactive?.type === 'button');
       assert.deepEqual(
-        Array.from(farmerMenu.interactive.action.buttons, button => button.reply.title),
-        farmerActions[language],
+        Array.from(farmerMenu.interactive.action.buttons, (button) => button.reply.title),
+        farmerActionsForRole('fpo', language),
       );
       assert.equal(rt.current().data.title, `Services (${language})`);
-      const saves = rt.requests.filter(r => r.url.endsWith('/stored-chat-session'));
+      const saves = rt.requests.filter((r) => r.url.endsWith('/stored-chat-session'));
       assert.equal(saves.length, 1);
       assert.equal(saves[0].data.session_data.role, 'fpo');
       assert.equal(saves[0].data.session_data.gstin, '36AAICK0914G1ZQ');
@@ -702,37 +1023,64 @@ test('FPO retries invalid GST in every language and registers once with correcte
 });
 
 test('failed registration in the combined flow never sends a welcome or opens services', async () => {
-  const rt = runtime({ registered: false, override: r => r.url.endsWith('/stored-chat-session')
-    ? { status: 200, data: { success: false, message: 'Registration unavailable' } } : undefined });
-  await rt.start(); await rt.click(1); await rt.click(4);
+  const rt = runtime({
+    registered: false,
+    override: (r) =>
+      r.url.endsWith('/stored-chat-session')
+        ? { status: 200, data: { success: false, message: 'Registration unavailable' } }
+        : undefined,
+  });
+  await rt.start();
+  await rt.click(1);
+  await rt.click(4);
   const result = await rt.answer('36AAICK0914G1ZQ');
   assert.match(result.text, /Registration could not be completed/);
   assert.equal(rt.session.active, false);
-  assert(!messages(result).some(m => m?.text?.includes('created successfully') || m?.type === 'interactive'));
+  assert(!messages(result).some((m) => m?.text?.includes('created successfully') || m?.type === 'interactive'));
 });
 
 test('FPO GST email reaches the Render request and localized welcome in every language', async () => {
   for (const languageIndex of [0, 1, 2, 3]) {
     for (const topLevelEmail of [false, true]) {
-      const rt = runtime({ registered: false, dashboardRole: 'fpo', override: request => request.url.endsWith('/verify-gstin') ? {
-        status: 201, data: { success: true, data: {
-          valid: true, gstin: '36AAICK0914G1ZQ',
-          ...(topLevelEmail ? { email: 'gst-contact@example.test' } : {}),
-          company_details: { legal_name: 'Example FPO', ...(topLevelEmail ? {} : { email: 'gst-contact@example.test' }) },
-        } },
-      } : undefined });
-      await rt.start(); await rt.click(languageIndex); await rt.click(4);
+      const rt = runtime({
+        registered: false,
+        dashboardRole: 'fpo',
+        override: (request) =>
+          request.url.endsWith('/verify-gstin')
+            ? {
+                status: 201,
+                data: {
+                  success: true,
+                  data: {
+                    valid: true,
+                    gstin: '36AAICK0914G1ZQ',
+                    ...(topLevelEmail ? { email: 'gst-contact@example.test' } : {}),
+                    company_details: {
+                      legal_name: 'Example FPO',
+                      ...(topLevelEmail ? {} : { email: 'gst-contact@example.test' }),
+                    },
+                  },
+                },
+              }
+            : undefined,
+      });
+      await rt.start();
+      await rt.click(languageIndex);
+      await rt.click(4);
       assert.equal(rt.current().data.attributes.variable, 'gstin');
       const response = await rt.answer('36AAICK0914G1ZQ');
-      const saved = rt.requests.find(request => request.url.endsWith('/stored-chat-session'));
-      assert.equal(saved.url, 'https://nlnc7g62lm2rvsk7gm3gtjxug40yvclm.lambda-url.ap-south-1.on.aws/v1/auth/stored-chat-session');
+      const saved = rt.requests.find((request) => request.url.endsWith('/stored-chat-session'));
+      assert.equal(
+        saved.url,
+        'https://nlnc7g62lm2rvsk7gm3gtjxug40yvclm.lambda-url.ap-south-1.on.aws/v1/auth/stored-chat-session',
+      );
       assert.equal(saved.data.session_data.email, 'gst-contact@example.test');
-      assert(messages(response).some(message => message?.text?.includes('gst-contact@example.test')));
+      assert(messages(response).some((message) => message?.text?.includes('gst-contact@example.test')));
       assert.equal(rt.current().data.attributes.variable, 'service');
-      const farmerMenu = messages(response).find(message => message?.interactive?.type === 'button');
+      const farmerMenu = messages(response).find((message) => message?.interactive?.type === 'button');
       assert.deepEqual(
-        Array.from(farmerMenu.interactive.action.buttons, button => button.reply.title),
-        farmerActions[['hi', 'en', 'te', 'kn'][languageIndex]],
+        Array.from(farmerMenu.interactive.action.buttons, (button) => button.reply.title),
+        farmerActionsForRole('fpo', ['hi', 'en', 'te', 'kn'][languageIndex]),
       );
     }
   }
@@ -752,12 +1100,11 @@ test('a VLE Farmer Order button opens the dedicated order Flow screen', async ()
   });
   assert.equal(rt.current().data.key, '@whatsapp/send-business-flow');
   assert.equal(rt.session.variables.vle_action, 'Farmer Order');
-  const flowMessage = messages(opened).find(message => message?.interactive?.type === 'flow');
+  const flowMessage = messages(opened).find((message) => message?.interactive?.type === 'flow');
   assert.equal(flowMessage.interactive.action.parameters.flow_id, 'test-farmer-order-flow');
-  assert.deepEqual(
-    JSON.parse(JSON.stringify(flowMessage.interactive.action.parameters.flow_action_payload)),
-    { screen: 'FARMER_ORDER' },
-  );
+  assert.deepEqual(JSON.parse(JSON.stringify(flowMessage.interactive.action.parameters.flow_action_payload)), {
+    screen: 'FARMER_ORDER',
+  });
 });
 
 test('a VLE Farmer Order button uses the published Flow ID when no environment ID is set', async () => {
@@ -771,12 +1118,11 @@ test('a VLE Farmer Order button uses the published Flow ID when no environment I
     type: 'interactive',
     interactive: { button_reply: { id: 'vle-services/en/order', title: 'Farmer Order' } },
   });
-  const flowMessage = messages(opened).find(message => message?.interactive?.type === 'flow');
+  const flowMessage = messages(opened).find((message) => message?.interactive?.type === 'flow');
   assert.equal(flowMessage.interactive.action.parameters.flow_id, '1715690416659313');
-  assert.deepEqual(
-    JSON.parse(JSON.stringify(flowMessage.interactive.action.parameters.flow_action_payload)),
-    { screen: 'FARMER_ORDER' },
-  );
+  assert.deepEqual(JSON.parse(JSON.stringify(flowMessage.interactive.action.parameters.flow_action_payload)), {
+    screen: 'FARMER_ORDER',
+  });
 });
 
 test('Add Farmer opens the simple registration screen', async () => {
@@ -787,12 +1133,11 @@ test('Add Farmer opens the simple registration screen', async () => {
     type: 'interactive',
     interactive: { button_reply: { id: 'vle-services/en/register', title: 'Add Farmer' } },
   });
-  const flowMessage = messages(opened).find(message => message?.interactive?.type === 'flow');
+  const flowMessage = messages(opened).find((message) => message?.interactive?.type === 'flow');
   assert.equal(flowMessage.interactive.action.parameters.flow_id, 'test-farmer-registration-flow');
-  assert.deepEqual(
-    JSON.parse(JSON.stringify(flowMessage.interactive.action.parameters.flow_action_payload)),
-    { screen: 'FARMER_REGISTRATION' },
-  );
+  assert.deepEqual(JSON.parse(JSON.stringify(flowMessage.interactive.action.parameters.flow_action_payload)), {
+    screen: 'FARMER_REGISTRATION',
+  });
 });
 
 test.skip('booking searches the existing catalog and waits for the native WhatsApp cart in each language - booking removed', async () => {
@@ -812,7 +1157,7 @@ test('an arbitrary first message opens the real flow and subsequent product answ
     const rt = runtime();
     rt.session.active = false;
     const response = await rt.receive({ type: 'text', text: { body: text } });
-    assert.equal(messages(response).filter(message => message?.interactive?.type === 'list').length, 1);
+    assert.equal(messages(response).filter((message) => message?.interactive?.type === 'list').length, 1);
     assert.equal(rt.restarts(), 1);
     await rt.click('en');
     // Flow now shows service menu
@@ -832,25 +1177,44 @@ test.skip('missing AI routes show unavailable and return to the menu without cla
   // AI services removed per user requirements
 });
 
-test('FPO and VLE users receive the same three farmer actions', async () => {
+test('the verified dashboard role selects the matching farmer list action', async () => {
   for (const role of ['vle', 'fpo']) {
     for (const language of ['en', 'hi', 'te', 'kn']) {
       const stale = role === 'vle' ? 'fpo' : 'vle';
-      const rt = runtime({ dashboardRole: role, override: request => request.url.endsWith('/check-user') ? {
-        status: 200, data: { success: true, data: { id: 'old-login', role: stale, deleted_at: null } },
-      } : null });
+      const rt = runtime({
+        dashboardRole: role,
+        override: (request) =>
+          request.url.endsWith('/check-user')
+            ? {
+                status: 200,
+                data: { success: true, data: { id: 'old-login', role: stale, deleted_at: null } },
+              }
+            : null,
+      });
       await rt.start();
       rt.session.variables.role = stale;
       const menu = await rt.click(language);
       const buttons = menu.interactive.action.buttons;
-      assert.deepEqual(Array.from(buttons, b => b.reply.title), {
-        en: ['Add Farmer', 'Farmer Order', 'View VLE Farmers'],
-        hi: ['किसान पंजीकरण', 'किसान ऑर्डर जोड़ें', 'मेरे किसान देखें'],
-        te: ['రైతు నమోదు', 'రైతు ఆర్డర్', 'నా రైతులను చూడండి'],
-        kn: ['ರೈತರ ನೋಂದಣಿ', 'ರೈತರ ಆರ್ಡರ್ ಸೇರಿಸಿ', 'ನನ್ನ ರೈತರನ್ನು ನೋಡಿ'],
-      }[language]);
-      assert(buttons.every(button => !button.reply.id.endsWith('/import')));
-      assert(rt.requests.every(request => request.url.endsWith('/check-user')));
+      const expected =
+        role === 'fpo'
+          ? {
+              en: ['Add Farmer', 'Farmer Order', 'View FPO Farmers'],
+              hi: ['किसान पंजीकरण', 'किसान ऑर्डर जोड़ें', 'FPO किसान देखें'],
+              te: ['రైతు నమోదు', 'రైతు ఆర్డర్', 'FPO రైతులను చూడండి'],
+              kn: ['ರೈತರ ನೋಂದಣಿ', 'ರೈತರ ಆರ್ಡర్ ಸೇರಿಸಿ', 'FPO ರೈತರನ್ನು ನೋಡಿ'],
+            }
+          : {
+              en: ['Add Farmer', 'Farmer Order', 'View VLE Farmers'],
+              hi: ['किसान पंजीकरण', 'किसान ऑर्डर जोड़ें', 'मेरे किसान देखें'],
+              te: ['రైతు నమోదు', 'రైతు ఆర్డర్', 'నా రైతులను చూడండి'],
+              kn: ['ರೈತರ ನೋಂದಣಿ', 'ರೈತರ ಆರ್ಡర్ ಸೇರಿಸಿ', 'ನನ್ನ ರೈತರನ್ನು ನೋಡಿ'],
+            };
+      assert.deepEqual(
+        Array.from(buttons, (b) => b.reply.title.normalize('NFC')),
+        farmerActionsForRole(role, language).map((title) => title.normalize('NFC')),
+      );
+      assert(buttons.every((button) => !button.reply.id.endsWith('/import')));
+      assert(rt.requests.every((request) => request.url.endsWith('/check-user')));
     }
   }
 });
@@ -858,32 +1222,49 @@ test('FPO and VLE users receive the same three farmer actions', async () => {
 test('VLE can continue through every farmer page from WhatsApp', async () => {
   const rt = runtime({
     dashboardRole: 'vle',
-    override: request => request.url.includes('/api/vle/farmers') && request.method === 'GET'
-      ? request.url.includes('page=2')
-        ? { status: 200, data: { success: true, data: {
-          farmers: [{ farmer_id: 'FR00000011', name: 'Farmer Eleven', mobile: '9000000011', village: 'Village 11' }],
-          pagination: { page: 2, limit: 10, total: 11, total_pages: 2 },
-        } } }
-        : { status: 200, data: { success: true, data: {
-          farmers: [{ farmer_id: 'FR00000001', name: 'Farmer One', mobile: '9000000001', village: 'Village 1' }],
-          pagination: { page: 1, limit: 10, total: 11, total_pages: 2 },
-        } } }
-      : undefined,
+    override: (request) =>
+      request.url.includes('/api/vle/farmers') && request.method === 'GET'
+        ? request.url.includes('page=2')
+          ? {
+              status: 200,
+              data: {
+                success: true,
+                data: {
+                  farmers: [
+                    { farmer_id: 'FR00000011', name: 'Farmer Eleven', mobile: '9000000011', village: 'Village 11' },
+                  ],
+                  pagination: { page: 2, limit: 10, total: 11, total_pages: 2 },
+                },
+              },
+            }
+          : {
+              status: 200,
+              data: {
+                success: true,
+                data: {
+                  farmers: [
+                    { farmer_id: 'FR00000001', name: 'Farmer One', mobile: '9000000001', village: 'Village 1' },
+                  ],
+                  pagination: { page: 1, limit: 10, total: 11, total_pages: 2 },
+                },
+              },
+            }
+        : undefined,
   });
   await rt.start();
   await rt.click('en');
   await rt.click('import');
   const pageOne = await rt.click('farmers');
-  assert(messages(pageOne).some(message => message?.text?.includes('Farmer One')));
-  assert(messages(pageOne).some(message => message?.text?.includes('Page 1 of 2')));
+  assert(messages(pageOne).some((message) => message?.text?.includes('Farmer One')));
+  assert(messages(pageOne).some((message) => message?.text?.includes('Page 1 of 2')));
 
   const pageTwo = await rt.click('next');
-  assert(messages(pageTwo).some(message => message?.text?.includes('Farmer Eleven')));
-  assert(messages(pageTwo).some(message => message?.text?.includes('Page 2 of 2')));
-  assert(rt.requests.some(request => request.url.includes('/api/vle/farmers?page=2&limit=10')));
+  assert(messages(pageTwo).some((message) => message?.text?.includes('Farmer Eleven')));
+  assert(messages(pageTwo).some((message) => message?.text?.includes('Page 2 of 2')));
+  assert(rt.requests.some((request) => request.url.includes('/api/vle/farmers?page=2&limit=10')));
 
   const noMorePages = await rt.click('next');
-  assert(messages(noMorePages).some(message => message?.text?.includes('There are no more farmer pages.')));
+  assert(messages(noMorePages).some((message) => message?.text?.includes('There are no more farmer pages.')));
 });
 
 test('invalid Flow submissions reopen the form without calling farmer registration', async () => {
@@ -893,12 +1274,16 @@ test('invalid Flow submissions reopen the form without calling farmer registrati
   await rt.click('import');
   await rt.click('register');
   const result = await rt.submitFlow({
-    farmer_name: 'Ramesh Kumar', mobile: '123', pincode: '500001',
+    farmer_name: 'Ramesh Kumar',
+    mobile: '123',
+    pincode: '500001',
   });
-  assert.equal(rt.requests.filter(request =>
-    request.url.endsWith('/api/vle/farmers') && request.method === 'POST').length, 0);
-  assert(messages(result).some(message => message?.text?.includes('valid 10-digit Indian mobile number')));
-  assert(messages(result).some(message => message?.interactive?.type === 'flow'));
+  assert.equal(
+    rt.requests.filter((request) => request.url.endsWith('/api/vle/farmers') && request.method === 'POST').length,
+    0,
+  );
+  assert(messages(result).some((message) => message?.text?.includes('valid 10-digit Indian mobile number')));
+  assert(messages(result).some((message) => message?.interactive?.type === 'flow'));
   assert.equal(rt.current().data.key, '@whatsapp/send-business-flow');
 });
 
@@ -909,14 +1294,20 @@ test('farmer registration Flow asks only for name, mobile and pincode in every l
   assert.equal(screen.id, 'FARMER_REGISTRATION');
   assert.equal(screen.terminal, true);
   assert.equal(screen.data, undefined);
-  const form = screen.layout.children.find(child => child.type === 'Form');
+  const form = screen.layout.children.find((child) => child.type === 'Form');
   assert.deepEqual(
-    form.children.filter(child => child.type === 'TextInput').map(field => field.name),
+    form.children.filter((child) => child.type === 'TextInput').map((field) => field.name),
     ['farmer_name', 'mobile', 'pincode'],
   );
-  assert.equal(form.children.some(child => child.type === 'CheckboxGroup'), false);
-  assert.equal(form.children.some(child => child.type === 'LocationPicker'), false);
-  const footer = form.children.find(child => child.type === 'Footer');
+  assert.equal(
+    form.children.some((child) => child.type === 'CheckboxGroup'),
+    false,
+  );
+  assert.equal(
+    form.children.some((child) => child.type === 'LocationPicker'),
+    false,
+  );
+  const footer = form.children.find((child) => child.type === 'Footer');
   assert.equal(footer.label, 'Submit Registration');
   assert.deepEqual(footer['on-click-action'].payload, {
     farmer_name: '${form.farmer_name}',
@@ -926,32 +1317,39 @@ test('farmer registration Flow asks only for name, mobile and pincode in every l
   for (const language of ['hi', 'te', 'kn']) {
     const localized = require(`../meta-flows/farmer-registration-${language}.flow.json`);
     assert.equal(localized.screens.length, 1);
-    const localizedForm = localized.screens[0].layout.children.find(child => child.type === 'Form');
+    const localizedForm = localized.screens[0].layout.children.find((child) => child.type === 'Form');
     assert.deepEqual(
-      localizedForm.children.filter(child => child.type === 'TextInput').map(field => field.name),
+      localizedForm.children.filter((child) => child.type === 'TextInput').map((field) => field.name),
       ['farmer_name', 'mobile', 'pincode'],
     );
-    assert.equal(localizedForm.children.some(child => child.type === 'CheckboxGroup'), false);
-    assert.deepEqual(
-      localizedForm.children.find(child => child.type === 'Footer')['on-click-action'].payload,
-      {
-        farmer_name: '${form.farmer_name}',
-        mobile: '${form.mobile}',
-        pincode: '${form.pincode}',
-      },
+    assert.equal(
+      localizedForm.children.some((child) => child.type === 'CheckboxGroup'),
+      false,
     );
+    assert.deepEqual(localizedForm.children.find((child) => child.type === 'Footer')['on-click-action'].payload, {
+      farmer_name: '${form.farmer_name}',
+      mobile: '${form.mobile}',
+      pincode: '${form.pincode}',
+    });
   }
 });
 
 test('farmer Flow submissions require the active per-session token', () => {
-  const message = { interactive: { nfm_reply: { name: 'flow', response_json: JSON.stringify({
-    flow_token: 'old-token',
-    data: {
-      farmer_name: 'Ramesh Kumar',
-      mobile: '9876543210',
-      pincode: '500001',
+  const message = {
+    interactive: {
+      nfm_reply: {
+        name: 'flow',
+        response_json: JSON.stringify({
+          flow_token: 'old-token',
+          data: {
+            farmer_name: 'Ramesh Kumar',
+            mobile: '9876543210',
+            pincode: '500001',
+          },
+        }),
+      },
     },
-  }) } } };
+  };
   assert.match(farmerRegistration.parseFarmerRegistrationSubmission(message, undefined).error, /expired/);
   assert.match(farmerRegistration.parseFarmerRegistrationSubmission(message, 'current-token').error, /expired/);
 });
@@ -1001,14 +1399,20 @@ test('farmer registration rejects stale lookup data from an older form', () => {
       },
     },
   };
-  assert.match(farmerRegistration.parseFarmerRegistrationSubmission(message, 'current-token').error, /Find the location again/);
+  assert.match(
+    farmerRegistration.parseFarmerRegistrationSubmission(message, 'current-token').error,
+    /Find the location again/,
+  );
 });
 
 test('Farmer Order submission saves the product as a requirement using the farmer mobile', async () => {
   const asset = require('../meta-flows/farmer-order.flow.json');
-  const form = asset.screens[0].layout.children.find(child => child.type === 'Form');
-  const fields = form.children.filter(child => child.type !== 'Footer');
-  assert.deepEqual(fields.map(field => field.name), ['mobile', 'product']);
+  const form = asset.screens[0].layout.children.find((child) => child.type === 'Form');
+  const fields = form.children.filter((child) => child.type !== 'Footer');
+  assert.deepEqual(
+    fields.map((field) => field.name),
+    ['mobile', 'product'],
+  );
   assert.equal(fields[0].label, 'Farmer Phone Number');
   assert.equal(fields[1].label, 'Product Name');
   const localizedLabels = {
@@ -1016,36 +1420,40 @@ test('Farmer Order submission saves the product as a requirement using the farme
     te: ['రైతు ఫోన్ నంబర్', 'ఉత్పత్తి పేరు'],
     kn: ['ರೈತರ ಫೋನ್ ಸಂಖ್ಯೆ', 'ಉತ್ಪನ್ನದ ಹೆಸರು'],
   };
-  const footer = form.children.find(child => child.type === 'Footer');
+  const footer = form.children.find((child) => child.type === 'Footer');
   assert.deepEqual(footer['on-click-action'].payload, {
     mobile: '${form.mobile}',
     product: '${form.product}',
   });
   for (const language of ['hi', 'te', 'kn']) {
     const localized = require(`../meta-flows/farmer-order-${language}.flow.json`);
-    const localizedForm = localized.screens[0].layout.children.find(child => child.type === 'Form');
+    const localizedForm = localized.screens[0].layout.children.find((child) => child.type === 'Form');
     assert.deepEqual(
-      localizedForm.children.filter(child => child.type !== 'Footer').map(field => field.name),
+      localizedForm.children.filter((child) => child.type !== 'Footer').map((field) => field.name),
       ['mobile', 'product'],
     );
     assert.deepEqual(
-      localizedForm.children.filter(field => field.name === 'mobile' || field.name === 'product').map(field => field.label),
+      localizedForm.children
+        .filter((field) => field.name === 'mobile' || field.name === 'product')
+        .map((field) => field.label),
       localizedLabels[language],
     );
-    assert.deepEqual(
-      localizedForm.children.find(child => child.type === 'Footer')['on-click-action'].payload,
-      { mobile: '${form.mobile}', product: '${form.product}' },
-    );
+    assert.deepEqual(localizedForm.children.find((child) => child.type === 'Footer')['on-click-action'].payload, {
+      mobile: '${form.mobile}',
+      product: '${form.product}',
+    });
   }
   const generatedFlow = buildUnifiedFlow();
-  const saveNodes = generatedFlow.nodes.filter(node => node.data.title === 'Save farmer order');
+  const saveNodes = generatedFlow.nodes.filter((node) => node.data.title === 'Save farmer order');
   assert(saveNodes.length > 0);
   for (const saveNode of saveNodes) {
     assert.deepEqual(JSON.parse(saveNode.data.attributes.body), {
-      requirements: [{
-        category: 'other',
-        product_name: '{{product}}',
-      }],
+      requirements: [
+        {
+          category: 'other',
+          product_name: '{{product}}',
+        },
+      ],
     });
     assert.match(saveNode.data.attributes.url, /\/api\/vle\/farmers\/\{\{farmer_id\}\}\/requirements$/);
   }
@@ -1058,39 +1466,43 @@ test('Farmer Order submission saves the product as a requirement using the farme
     interactive: { button_reply: { id: 'vle-services/en/order', title: 'Farmer Order' } },
   });
   const result = await rt.submitFlow({ mobile: '9876543210', product: 'Paddy Seeds' });
-  const requirementRequest = rt.requests.find(request =>
-    request.url.endsWith('/api/vle/farmers/FR12345678/requirements') && request.method === 'POST');
+  const requirementRequest = rt.requests.find(
+    (request) => request.url.endsWith('/api/vle/farmers/FR12345678/requirements') && request.method === 'POST',
+  );
   assert.equal(requirementRequest.url, 'http://localhost:3001/api/vle/farmers/FR12345678/requirements');
   assert.deepEqual(JSON.parse(JSON.stringify(requirementRequest.data)), {
-    requirements: [{
-      category: 'other',
-      product_name: 'Paddy Seeds',
-    }],
+    requirements: [
+      {
+        category: 'other',
+        product_name: 'Paddy Seeds',
+      },
+    ],
   });
   assert.equal(requirementRequest.headers['X-WhatsApp-Sender'], '919372597458');
   assert.match(requirementRequest.headers['Idempotency-Key'], /^wamid\.test\.\d+:requirement$/);
-  assert(messages(result).some(message => message?.text?.includes('Product saved successfully')));
+  assert(messages(result).some((message) => message?.text?.includes('Product saved successfully')));
 });
 
 test('a failed farmer-list request is not presented as an empty farmer list', async () => {
   const rt = runtime({
     dashboardRole: 'vle',
-    override: request => request.url.endsWith('/api/vle/farmers') && request.method === 'GET'
-      ? { status: 404, data: { success: false } }
-      : undefined,
+    override: (request) =>
+      request.url.endsWith('/api/vle/farmers') && request.method === 'GET'
+        ? { status: 404, data: { success: false } }
+        : undefined,
   });
   await rt.start();
   await rt.click('en');
   await rt.click('import');
   const response = await rt.click('farmers');
-  assert(messages(response).some(message => message?.text?.includes('could not load your farmers')));
-  assert(!messages(response).some(message => message?.text?.includes('No farmers were found')));
+  assert(messages(response).some((message) => message?.text?.includes('could not load your farmers')));
+  assert(!messages(response).some((message) => message?.text?.includes('No farmers were found')));
 });
 
 test('previously published upload IDs route FPO and VLE to farmer actions', async () => {
   let role = 'fpo';
   const bot = structuredClone(flow);
-  const serviceNode = bot.nodes.find(n => n.data.title === 'Services (en)');
+  const serviceNode = bot.nodes.find((n) => n.data.title === 'Services (en)');
   if (serviceNode && serviceNode.data.attributes.message.interactive.action.buttons[2]) {
     const oldButton = serviceNode.data.attributes.message.interactive.action.buttons[2].reply;
     oldButton.title = 'FPO lead import';
@@ -1098,17 +1510,22 @@ test('previously published upload IDs route FPO and VLE to farmer actions', asyn
     await rt.start();
     const menu = await rt.click('en');
     assert.deepEqual(
-      Array.from(menu.interactive.action.buttons, button => button.reply.title),
-      ['Add Farmer', 'Farmer Order', 'View VLE Farmers'],
+      Array.from(menu.interactive.action.buttons, (button) => button.reply.title),
+      ['Add Farmer', 'Farmer Order', 'View FPO Farmers'],
     );
     assert.equal(oldButton.title, 'FPO lead import');
     role = 'vle';
-    const prompt = await rt.receive({ type: 'interactive', interactive: {
-      button_reply: { id: oldButton.id, title: 'FPO / VLE upload' },
-    } });
+    const prompt = await rt.receive({
+      type: 'interactive',
+      interactive: {
+        button_reply: { id: oldButton.id, title: 'FPO / VLE upload' },
+      },
+    });
     assert.equal(rt.current().data.attributes.variable, 'vle_action');
-    assert.deepEqual(prompt.interactive.action.buttons.map(button => button.reply.title),
-      ['Add Farmer', 'Farmer Order', 'View VLE Farmers']);
+    assert.deepEqual(
+      prompt.interactive.action.buttons.map((button) => button.reply.title),
+      ['Add Farmer', 'Farmer Order', 'View VLE Farmers'],
+    );
   }
 });
 
@@ -1121,10 +1538,10 @@ test('FPO users get farmer actions and legacy import replies do not open Excel u
   await rt.start();
   const menu = await rt.click('en');
   assert.deepEqual(
-    Array.from(menu.interactive.action.buttons, button => button.reply.title),
-    ['Add Farmer', 'Farmer Order', 'View VLE Farmers'],
+    Array.from(menu.interactive.action.buttons, (button) => button.reply.title),
+    ['Add Farmer', 'Farmer Order', 'View FPO Farmers'],
   );
-  assert(menu.interactive.action.buttons.every(button => !button.reply.id.endsWith('/import')));
+  assert(menu.interactive.action.buttons.every((button) => !button.reply.id.endsWith('/import')));
 
   const legacyImport = await rt.receive({
     type: 'interactive',
@@ -1132,10 +1549,28 @@ test('FPO users get farmer actions and legacy import replies do not open Excel u
   });
   assert.equal(legacyImport.interactive.type, 'button');
   assert.deepEqual(
-    Array.from(legacyImport.interactive.action.buttons, button => button.reply.title),
-    ['Add Farmer', 'Farmer Order', 'View VLE Farmers'],
+    Array.from(legacyImport.interactive.action.buttons, (button) => button.reply.title),
+    ['Add Farmer', 'Farmer Order', 'View FPO Farmers'],
   );
   assert.equal(rt.session.variables.excel_file, undefined);
+});
+
+test('FPO farmer list uses the FPO endpoint and verifies the WhatsApp sender', async () => {
+  const rt = runtime({ dashboardRole: 'fpo' });
+  await rt.start();
+  const menu = await rt.click('en');
+  assert.equal(menu.interactive.action.buttons[2].reply.title, 'View FPO Farmers');
+  const response = await rt.receive({
+    type: 'interactive',
+    interactive: { button_reply: menu.interactive.action.buttons[2].reply },
+  });
+  const listRequest = rt.requests.find(
+    (request) => request.url.includes('/api/fpo/farmers') && request.method === 'GET',
+  );
+  assert(listRequest, 'FPO farmer list should call the FPO endpoint');
+  assert.equal(listRequest.headers['X-WhatsApp-Sender'], '919372597458');
+  assert.equal(listRequest.headers['X-Internal-Api-Key'], 'test-internal-key');
+  assert(messages(response).some((message) => message?.text?.includes('Ramesh Kumar')));
 });
 
 test.skip('an import completed outside an upload question does not interrupt booking - booking removed', async () => {
@@ -1146,11 +1581,15 @@ test('button routing still works after node IDs are remapped and edge handles ar
   const saved = JSON.parse(JSON.stringify(flow));
   for (const n of saved.nodes) n.id = `saved-${n.id}`;
   for (const e of saved.edges) {
-    e.source = `saved-${e.source}`; e.target = `saved-${e.target}`;
-    delete e.sourceHandle; delete e.targetHandle;
+    e.source = `saved-${e.source}`;
+    e.target = `saved-${e.target}`;
+    delete e.sourceHandle;
+    delete e.targetHandle;
   }
   const rt = runtime({ bot: saved, dashboardRole: 'vle' });
-  await rt.start(); await rt.click('en'); await rt.click('import');
+  await rt.start();
+  await rt.click('en');
+  await rt.click('import');
   assert.equal(rt.current().data.attributes.variable, 'vle_action');
   assert.equal(rt.requests.length, 2);
 });
@@ -1159,13 +1598,20 @@ test('Skip buttons still register successfully after saved node IDs are remapped
   const saved = JSON.parse(JSON.stringify(flow));
   for (const node of saved.nodes) node.id = `saved-${node.id}`;
   for (const edge of saved.edges) {
-    edge.source = `saved-${edge.source}`; edge.target = `saved-${edge.target}`;
-    delete edge.sourceHandle; delete edge.targetHandle;
+    edge.source = `saved-${edge.source}`;
+    edge.target = `saved-${edge.target}`;
+    delete edge.sourceHandle;
+    delete edge.targetHandle;
   }
   const rt = runtime({ registered: false, bot: saved });
-  await rt.start(); await rt.click(1); await rt.click(0); await rt.answer('Test Customer');
-  await rt.skip(); await rt.location(); await rt.skip();
-  const save = rt.requests.find(request => request.url.endsWith('/stored-chat-session'));
+  await rt.start();
+  await rt.click(1);
+  await rt.click(0);
+  await rt.answer('Test Customer');
+  await rt.skip();
+  await rt.location();
+  await rt.skip();
+  const save = rt.requests.find((request) => request.url.endsWith('/stored-chat-session'));
   assert.equal(save.data.session_data.email, null);
   assert.equal(save.data.session_data.photo, null);
   assert.equal(rt.current().data.title, 'Services (en)');
@@ -1177,35 +1623,49 @@ test.skip('Kannada extension preserves every saved node, edge and trigger outsid
   const { addKannadaToSavedFlow } = require('../scripts/add-kannada-to-saved-flow');
   const updated = addKannadaToSavedFlow(saved);
   assert.deepEqual(addKannadaToSavedFlow(updated), updated);
-  const generatedKannadaNodes = buildUnifiedFlow().nodes.filter(node => node.data.locale === 'kn');
+  const generatedKannadaNodes = buildUnifiedFlow().nodes.filter((node) => node.data.locale === 'kn');
   // Node count may vary due to flow structure changes, just check it's greater than original
   assert(updated.nodes.length > saved.nodes.length);
   for (const node of saved.nodes) {
-    const next = updated.nodes.find(candidate => candidate.id === node.id);
+    const next = updated.nodes.find((candidate) => candidate.id === node.id);
     if (node.data.attributes?.variable !== 'native_language') assert.deepEqual(next, node);
     else {
       assert.equal(next.data.key, '@whatsapp/send-list-message');
-      const previousOptions = node.data.attributes.message.interactive.action.buttons.map(button => button.reply);
+      const previousOptions = node.data.attributes.message.interactive.action.buttons.map((button) => button.reply);
       const rows = next.data.attributes.message.interactive.action.sections[0].rows;
-      assert.deepEqual(rows.slice(0, 3).map(({id, title}) => ({id, title})), previousOptions);
+      assert.deepEqual(
+        rows.slice(0, 3).map(({ id, title }) => ({ id, title })),
+        previousOptions,
+      );
       assert.equal(rows[3].title, 'ಕನ್ನಡ');
     }
   }
-  for (const edge of saved.edges) assert.deepEqual(updated.edges.find(candidate => candidate.id === edge.id), edge);
+  for (const edge of saved.edges)
+    assert.deepEqual(
+      updated.edges.find((candidate) => candidate.id === edge.id),
+      edge,
+    );
   assert.deepEqual(updated.phoneNumberIds, saved.phoneNumberIds);
 });
 
 test.skip('Kannada saved-flow extension uses the exported API and leaves the source export unchanged - flow structure changed', () => {
   const saved = structuredClone(require('../krishivan-vle.flow.json'));
-  for (const node of saved.nodes) if (node.data.attributes?.url) {
-    node.data.attributes.url = node.data.attributes.url.replace('https://nlnc7g62lm2rvsk7gm3gtjxug40yvclm.lambda-url.ap-south-1.on.aws', 'https://api.example.test');
-  }
+  for (const node of saved.nodes)
+    if (node.data.attributes?.url) {
+      node.data.attributes.url = node.data.attributes.url.replace(
+        'https://nlnc7g62lm2rvsk7gm3gtjxug40yvclm.lambda-url.ap-south-1.on.aws',
+        'https://api.example.test',
+      );
+    }
   const before = structuredClone(saved);
   const { addKannadaToSavedFlow } = require('../scripts/add-kannada-to-saved-flow');
   const updated = addKannadaToSavedFlow(saved);
-  const urls = updated.nodes.filter(node => node.data.locale === 'kn').map(node => node.data.attributes.url).filter(Boolean);
-  assert(urls.some(url => url === 'https://api.example.test/v1/auth/stored-chat-session'));
-  assert(!urls.some(url => url.includes('onrender.com')));
+  const urls = updated.nodes
+    .filter((node) => node.data.locale === 'kn')
+    .map((node) => node.data.attributes.url)
+    .filter(Boolean);
+  assert(urls.some((url) => url === 'https://api.example.test/v1/auth/stored-chat-session'));
+  assert(!urls.some((url) => url.includes('onrender.com')));
   assert.deepEqual(saved, before);
 });
 
@@ -1213,14 +1673,26 @@ test.skip('Kannada works in the saved bot for returning users and newly register
   const { addKannadaToSavedFlow } = require('../scripts/add-kannada-to-saved-flow');
   const bot = addKannadaToSavedFlow(require('../krishivan-vle.flow.json'));
   const existing = runtime({ bot, dashboardRole: 'vle' });
-  await existing.start(); await existing.click('kn'); await existing.click('import');
+  await existing.start();
+  await existing.click('kn');
+  await existing.click('import');
   assert.equal(existing.current().data.attributes.variable, 'vle_action');
   for (const role of [4, 5]) {
     const rt = runtime({ bot, registered: false, dashboardRole: role === 5 ? 'vle' : undefined });
-    await rt.start(); await rt.click(3); await rt.click(role);
+    await rt.start();
+    await rt.click(3);
+    await rt.click(role);
     if (role === 4) await rt.answer('36AAICK0914G1ZQ');
-    else { await rt.answer('ಗ್ರಾಮ ಸೇವಾ ಕೇಂದ್ರ'); await rt.skip(); await rt.location(); await rt.skip(); }
-    assert.equal(rt.requests.find(request => request.url.endsWith('/stored-chat-session')).data.session_data.native_language, 'kannada');
+    else {
+      await rt.answer('ಗ್ರಾಮ ಸೇವಾ ಕೇಂದ್ರ');
+      await rt.skip();
+      await rt.location();
+      await rt.skip();
+    }
+    assert.equal(
+      rt.requests.find((request) => request.url.endsWith('/stored-chat-session')).data.session_data.native_language,
+      'kannada',
+    );
     if (role === 4) {
       assert.equal(rt.current().data.attributes.variable, 'excel_file');
       const reminder = await rt.answer('done');
@@ -1235,4 +1707,3 @@ test.skip('Kannada works in the saved bot for returning users and newly register
 test.skip('Kannada failures stay localized through registration, catalog and AI errors - AI and booking removed', async () => {
   // AI and booking services removed per user requirements
 });
-
