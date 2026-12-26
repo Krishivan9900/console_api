@@ -46,7 +46,10 @@ class MessageService {
         await metaWebhookEvent_model_1.default.markProcessed(eventKey);
     }
     async failInboundMessage(eventKey, error) {
-        await metaWebhookEvent_model_1.default.markFailed(eventKey, error instanceof Error ? error.name : 'UnknownError');
+        await metaWebhookEvent_model_1.default.markFailed(
+            eventKey,
+            error instanceof Error ? `${error.name}: ${error.message}` : 'UnknownError',
+        );
     }
     /**
      * Run tasks for the same sender one after another (in arrival order)
@@ -427,7 +430,7 @@ class MessageService {
     async saveIncomingMessage(data) {
         const phoneNumber = await phoneNumber_model_1.default.findByPhoneNumberId(data.phone_number_id);
         if (!phoneNumber) {
-            throw new Error('Phone number not found for incoming message.');
+            throw new Error(`Phone number not found for incoming message: ${data.phone_number_id}`);
         }
         try {
             return await message_model_1.default.create({

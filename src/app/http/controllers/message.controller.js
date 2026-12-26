@@ -152,7 +152,10 @@ class MessageController {
                     return await operation();
                 }
                 catch (error) {
-                    console.error(`Webhook stage failed: ${stage}`, error instanceof Error ? error.name : 'Unknown error');
+                    console.error(
+                        `Webhook stage failed: ${stage}`,
+                        error instanceof Error ? `${error.name}: ${error.message}` : String(error),
+                    );
                     throw error;
                 }
             };

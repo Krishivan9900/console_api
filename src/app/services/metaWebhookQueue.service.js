@@ -74,7 +74,10 @@ async function processMetaWebhookRecords(records, processPayload) {
             await processPayload(JSON.parse(record.body), Number(record.attributes?.ApproximateReceiveCount || 1));
         }
         catch (error) {
-            console.error('SQS webhook record failed:', error instanceof Error ? error.name : 'Unknown error');
+            console.error(
+                'SQS webhook record failed:',
+                error instanceof Error ? `${error.name}: ${error.message}` : String(error),
+            );
             batchItemFailures.push({ itemIdentifier: record.messageId });
         }
     }
