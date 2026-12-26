@@ -33,8 +33,12 @@ async function findDashboardUploader(sender) {
     });
     const user = data?.data;
     const role = uploaderRole(user);
-    if (data?.success !== true || !role || user.mobile_number !== phone) return null;
-    return { role, phone, user_id: user.user_id, id: user.id || user.user_id };
+    const resolvedRole = data?.success === true && role && user.mobile_number === phone
+        ? role
+        : null;
+    console.info('[Dashboard role lookup] Resolved role:', resolvedRole || 'none');
+    if (!resolvedRole) return null;
+    return { role: resolvedRole, phone, user_id: user.user_id, id: user.id || user.user_id };
 }
 
 // A farmer's parent_user_id is used to route orders to an FPO. Only FPOs
