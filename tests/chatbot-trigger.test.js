@@ -209,6 +209,18 @@ test('a keyword button can start a chatbot without an existing session', async (
   assert.equal(calls.restarted.length, 1);
 });
 
+test('legacy trigger nodes without a top-level type are found through data', async () => {
+  const candidate = bot('legacy-bot', 'hii');
+  delete candidate.nodes[0].type;
+  candidate.nodes[0].data = { key: '@whatsapp/on-message', type: 'trigger', attributes: { keywords: ['hii'] } };
+  const { handleIncomingMessageChatBot, calls } = runtime([candidate]);
+  const response = await handleIncomingMessageChatBot('receiving-number', {
+    from: 'customer', type: 'text', text: { body: 'hii' },
+  }, 'Customer');
+  assert.equal(response.text, 'Restarted');
+  assert.equal(calls.restarted.length, 1);
+});
+
 test('media without text does not look up keywords or restart the session', async () => {
   const { handleIncomingMessageChatBot, calls } = runtime(undefined, [activeSession()]);
   await handleIncomingMessageChatBot('receiving-number', { from: 'customer', type: 'location', location: { latitude: 12, longitude: 77 } }, 'Customer');

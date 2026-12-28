@@ -184,10 +184,10 @@ function runtime({
             catalog_id,
             product_matches: matches.map((m) => ({ ...m.product, match_type: m.matchType })),
           };
-        } else if (request.url.endsWith('/api/vle/farmers') && request.method === 'POST') {
+        } else if (/\/api\/(?:vle|fpo)\/farmers\/?$/.test(request.url) && request.method === 'POST') {
           data = { success: true, data: { farmer_id: 'FR12345678', registration_status: 'registered' } };
         } else if (
-          request.url.includes('/api/vle/farmers/') &&
+          /\/api\/(?:vle|fpo)\/farmers\//.test(request.url) &&
           request.url.endsWith('/requirements') &&
           request.method === 'POST'
         ) {
@@ -203,6 +203,7 @@ function runtime({
                   mobile: '9876543210',
                   village: 'Shankarpally',
                   requirement_count: 2,
+                  created_at: '2025-02-03T00:00:00.000Z',
                 },
               ],
               pagination: { page: 1, limit: 10, total: 1, total_pages: 1 },
@@ -560,6 +561,11 @@ test('legacy VLE action lists are replaced with role-specific farmer labels', as
       type: 'interactive',
       interactive: { button_reply: menu.interactive.action.buttons[0].reply },
     });
+    await rt.submitFlow({
+      farmer_name: 'Ramesh Kumar',
+      mobile: '9876543210',
+      pincode: '500001',
+    });
     assert.equal(rt.current().data.key, '@whatsapp/send-business-flow');
   }
 });
@@ -670,6 +676,37 @@ test('VLE Farmer Order opens and saves without saved order nodes or menu edges',
   assert.equal(rt.restarts(), 0);
   assert.equal(rt.session.active, true);
   assert.equal(rt.current().data.title, 'Services (en)');
+});
+
+test('FPO Farmer Order submits by phone without looking up a farmer ID', async () => {
+  const rt = runtime({ dashboardRole: 'fpo' });
+  await rt.start();
+  await rt.click('en');
+  const opened = await rt.receive({
+    type: 'interactive',
+    interactive: { button_reply: { id: 'vle-services/en/order', title: 'Farmer Order' } },
+  });
+  assert(messages(opened).some((message) => message?.interactive?.type === 'flow'));
+
+  const saved = await rt.submitFlow({ mobile: '9876543210', product: 'Paddy Seeds' });
+  const orderRequest = rt.requests.find(
+    (request) => request.url.endsWith('/api/fpo/farmers/9876543210/requirements') && request.method === 'POST',
+  );
+  assert(orderRequest, 'FPO requirement request should use the farmer phone in the URL');
+  assert.deepEqual(JSON.parse(JSON.stringify(orderRequest.data)), {
+    requirements: [
+      {
+        category: 'other',
+        product_name: 'Paddy Seeds',
+      },
+    ],
+  });
+  assert.match(orderRequest.headers['Idempotency-Key'], /^wamid\.test\.\d+:requirement$/);
+  assert.equal(orderRequest.headers['X-WhatsApp-Sender'], '919372597458');
+  assert(!rt.requests.some((request) => request.url.includes('/api/fpo/farmers?page=')));
+  assert(!rt.requests.some((request) => request.url.includes('/api/fpo/farmers/FR12345678/requirements')));
+  assert(!rt.requests.some((request) => request.url.includes('/api/vle/farmers')));
+  assert(messages(saved).some((message) => message?.text?.includes('Product saved successfully')));
 });
 
 test('all nine roles register once in each language; FPO and VLE continue to farmer services', async () => {
@@ -1231,7 +1268,13 @@ test('VLE can continue through every farmer page from WhatsApp', async () => {
                 success: true,
                 data: {
                   farmers: [
-                    { farmer_id: 'FR00000011', name: 'Farmer Eleven', mobile: '9000000011', village: 'Village 11' },
+                    {
+                      farmer_id: 'FR00000011',
+                      name: 'Farmer Eleven',
+                      mobile: '9000000011',
+                      village: 'Village 11',
+                      created_at: '2025-02-04T00:00:00.000Z',
+                    },
                   ],
                   pagination: { page: 2, limit: 10, total: 11, total_pages: 2 },
                 },
@@ -1243,7 +1286,13 @@ test('VLE can continue through every farmer page from WhatsApp', async () => {
                 success: true,
                 data: {
                   farmers: [
-                    { farmer_id: 'FR00000001', name: 'Farmer One', mobile: '9000000001', village: 'Village 1' },
+                    {
+                      farmer_id: 'FR00000001',
+                      name: 'Farmer One',
+                      mobile: '9000000001',
+                      village: 'Village 1',
+                      created_at: '2025-02-03T00:00:00.000Z',
+                    },
                   ],
                   pagination: { page: 1, limit: 10, total: 11, total_pages: 2 },
                 },
@@ -1256,15 +1305,18 @@ test('VLE can continue through every farmer page from WhatsApp', async () => {
   await rt.click('import');
   const pageOne = await rt.click('farmers');
   assert(messages(pageOne).some((message) => message?.text?.includes('Farmer One')));
+  assert(messages(pageOne).some((message) => message?.text?.includes('Created: 3 Feb 2025')));
   assert(messages(pageOne).some((message) => message?.text?.includes('Page 1 of 2')));
+  const pageOneActions = messages(pageOne).find((message) => message?.interactive?.type === 'button');
+  assert(pageOneActions.interactive.action.buttons.some((button) => button.reply.id.endsWith('/next')));
 
   const pageTwo = await rt.click('next');
   assert(messages(pageTwo).some((message) => message?.text?.includes('Farmer Eleven')));
+  assert(messages(pageTwo).some((message) => message?.text?.includes('Created: 4 Feb 2025')));
   assert(messages(pageTwo).some((message) => message?.text?.includes('Page 2 of 2')));
   assert(rt.requests.some((request) => request.url.includes('/api/vle/farmers?page=2&limit=10')));
-
-  const noMorePages = await rt.click('next');
-  assert(messages(noMorePages).some((message) => message?.text?.includes('There are no more farmer pages.')));
+  const pageTwoActions = messages(pageTwo).find((message) => message?.interactive?.type === 'button');
+  assert(pageTwoActions.interactive.action.buttons.every((button) => !button.reply.id.endsWith('/next')));
 });
 
 test('invalid Flow submissions reopen the form without calling farmer registration', async () => {
@@ -1556,7 +1608,49 @@ test('FPO users get farmer actions and legacy import replies do not open Excel u
 });
 
 test('FPO farmer list uses the FPO endpoint and verifies the WhatsApp sender', async () => {
-  const rt = runtime({ dashboardRole: 'fpo' });
+  const rt = runtime({
+    dashboardRole: 'fpo',
+    override: (request) =>
+      request.url.includes('/api/fpo/farmers') && request.method === 'GET'
+        ? request.url.includes('page=2')
+          ? {
+              status: 200,
+              data: {
+                success: true,
+                data: {
+                  farmers: [
+                    {
+                      farmer_id: 'FR12345679',
+                      name: 'Suresh Kumar',
+                      mobile: '9876543211',
+                      village: 'Shankarpally',
+                      created_at: '2025-02-04T00:00:00.000Z',
+                    },
+                  ],
+                  pagination: { page: 2, limit: 10, total: 11, total_pages: 2 },
+                },
+              },
+            }
+          : {
+              status: 200,
+              data: {
+                success: true,
+                data: {
+                  farmers: [
+                    {
+                      farmer_id: 'FR12345678',
+                      name: 'Ramesh Kumar',
+                      mobile: '9876543210',
+                      village: 'Shankarpally',
+                      created_at: '2025-02-03T00:00:00.000Z',
+                    },
+                  ],
+                  pagination: { page: 1, limit: 10, total: 11, total_pages: 2 },
+                },
+              },
+            }
+        : undefined,
+  });
   await rt.start();
   const menu = await rt.click('en');
   assert.equal(menu.interactive.action.buttons[2].reply.title, 'View FPO Farmers');
@@ -1571,6 +1665,17 @@ test('FPO farmer list uses the FPO endpoint and verifies the WhatsApp sender', a
   assert.equal(listRequest.headers['X-WhatsApp-Sender'], '919372597458');
   assert.equal(listRequest.headers['X-Internal-Api-Key'], 'test-internal-key');
   assert(messages(response).some((message) => message?.text?.includes('Ramesh Kumar')));
+  assert(messages(response).some((message) => message?.text?.includes('Created: 3 Feb 2025')));
+  const pageActions = messages(response).find((message) => message?.interactive?.type === 'button');
+  assert(pageActions);
+  assert(pageActions.interactive.action.buttons.some((button) => button.reply.id.endsWith('/next')));
+
+  const nextPage = await rt.click('next');
+  assert(messages(nextPage).some((message) => message?.text?.includes('Suresh Kumar')));
+  assert(messages(nextPage).some((message) => message?.text?.includes('Created: 4 Feb 2025')));
+  const nextPageActions = messages(nextPage).find((message) => message?.interactive?.type === 'button');
+  assert(nextPageActions);
+  assert(nextPageActions.interactive.action.buttons.every((button) => !button.reply.id.endsWith('/next')));
 });
 
 test.skip('an import completed outside an upload question does not interrupt booking - booking removed', async () => {

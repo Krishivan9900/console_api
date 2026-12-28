@@ -52,12 +52,48 @@ async function submitStandaloneFarmerOrder({ session, message, submission, retur
     }
 
     const baseUrl = (process.env.FARMER_SERVICE_BASE_URL || DEFAULT_FARMER_API_BASE_URL).replace(/\/+$/, '');
+    const farmerApiRole = String(session.variables?.dashboard_role || '').trim().toLowerCase() === 'fpo'
+        ? 'fpo'
+        : 'vle';
+    const farmerApiPath = `/api/${farmerApiRole}/farmers`;
     const requestHeaders = {
         'Content-Type': 'application/json',
         'X-Internal-Api-Key': internalApiKey,
         'X-WhatsApp-Sender': phone,
     };
     const farmerMobile = String(submission.data.farmer_mobile).replace(/\D/g, '').slice(-10);
+    if (farmerApiRole === 'fpo') {
+        let response;
+        try {
+            response = await axios({
+                method: 'POST',
+                url: `${baseUrl}${farmerApiPath}/${encodeURIComponent(farmerMobile)}/requirements`,
+                headers: {
+                    ...requestHeaders,
+                    'Idempotency-Key': `${message.id}:requirement`,
+                },
+                data: {
+                    requirements: [{
+                        category: 'other',
+                        product_name: submission.data.product,
+                    }],
+                },
+                timeout: 30000,
+                validateStatus: () => true,
+            });
+        } catch (error) {
+            console.error('FPO Farmer requirement request failed:', error?.code || error?.name || 'Unknown error');
+            return finish(standaloneOrderFailure, 'Farmer order submission failed');
+        }
+        const requirementIds = response.data?.data?.requirement_ids;
+        if (response.status < 200 || response.status >= 300 ||
+            response.data?.success !== true || !Array.isArray(requirementIds) || requirementIds.length === 0) {
+            console.error('FPO Farmer requirement was rejected by the Farmer Service:', response.status);
+            return finish(standaloneOrderFailure, 'Farmer order submission failed');
+        }
+        return finish('Product saved successfully for this farmer.', 'Farmer product requirement submitted');
+    }
+
     const pageSize = 10;
     let farmerId;
     let page = 1;
@@ -68,7 +104,7 @@ async function submitStandaloneFarmerOrder({ session, message, submission, retur
         try {
             lookupResponse = await axios({
                 method: 'GET',
-                url: `${baseUrl}/api/vle/farmers?page=${page}&limit=${pageSize}`,
+                url: `${baseUrl}${farmerApiPath}?page=${page}&limit=${pageSize}`,
                 headers: requestHeaders,
                 timeout: 30000,
                 validateStatus: () => true,
@@ -132,8 +168,9 @@ async function submitStandaloneFarmerOrder({ session, message, submission, retur
     }
 
     if (!farmerId) {
-        console.error('Standalone Farmer Order could not find the requested mobile in the VLE farmer list.');
-        return finish('We could not find this farmer in your VLE farmer list. Please check the phone number and try again.',
+        const roleName = farmerApiRole.toUpperCase();
+        console.error(`Standalone Farmer Order could not find the requested mobile in the ${roleName} farmer list.`);
+        return finish(`We could not find this farmer in your ${roleName} farmer list. Please check the phone number and try again.`,
             'Farmer order farmer not found');
     }
 
@@ -141,7 +178,7 @@ async function submitStandaloneFarmerOrder({ session, message, submission, retur
     try {
         response = await axios({
             method: 'POST',
-            url: `${baseUrl}/api/vle/farmers/${encodeURIComponent(farmerId)}/requirements`,
+            url: `${baseUrl}${farmerApiPath}/${encodeURIComponent(farmerId)}/requirements`,
             headers: {
                 ...requestHeaders,
                 'Idempotency-Key': `${message.id}:requirement`,
@@ -435,7 +472,13 @@ const menuFlow = async ({ bot, session, incomingId, incomingText, message }) => 
     }
     // First message from user
     if (!currentNodeId) {
-        const triggerNode = bot.nodes.find((n) => n.type === "trigger");
+        const triggerNode = bot.nodes.find((n) => {
+            if (n.type === "trigger") return true;
+            const data = typeof n.data === "string" ? (() => {
+                try { return JSON.parse(n.data || "{}"); } catch { return {}; }
+            })() : n.data || {};
+            return data.type === "trigger" || data.key === "@whatsapp/on-message";
+        });
         if (!triggerNode)
             return null;
         const startEdge = bot.edges.find((e) => e.source === triggerNode.id);

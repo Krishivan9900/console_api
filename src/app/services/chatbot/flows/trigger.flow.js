@@ -12,7 +12,13 @@ const triggerFlow = async ({ bot, phone, incomingText, phoneNumberId, startOnAny
     console.log("Trigger Flow", phone, incomingText);
     let session;
     // Find trigger node
-    const triggerNode = bot.nodes.find((n) => n.type === "trigger");
+    const triggerNode = bot.nodes.find((n) => {
+        if (n.type === "trigger") return true;
+        const data = typeof n.data === "string" ? (() => {
+            try { return JSON.parse(n.data || "{}"); } catch { return {}; }
+        })() : n.data || {};
+        return data.type === "trigger" || data.key === "@whatsapp/on-message";
+    });
     if (!triggerNode) {
         console.log("Trigger node not found");
         return null;

@@ -135,8 +135,7 @@ const executeNode = async ({ bot, session, currentNode }) => {
       if (
         String(session.variables?.dashboard_role || '')
           .trim()
-          .toLowerCase() === 'fpo' &&
-        requestMethod === 'GET'
+          .toLowerCase() === 'fpo'
       ) {
         const parsedRequestUrl = new URL(requestUrl);
         const parsedFarmerApiBaseUrl = new URL(farmerApiBaseUrl);
@@ -341,7 +340,7 @@ const executeNode = async ({ bot, session, currentNode }) => {
         String(data?.attributes?.method || 'GET').toUpperCase() === 'GET';
       const farmerRegistrationUrl =
         isFarmerServiceRequest &&
-        /^\/api\/vle\/farmers\/?$/.test(farmerRequestPath) &&
+        /^\/api\/(?:vle|fpo)\/farmers\/?$/.test(farmerRequestPath) &&
         String(data?.attributes?.method || 'GET').toUpperCase() === 'POST';
       const farmerAlreadyRegistered = response.data?.data?.registration_status === 'already_registered';
       const farmerRegistrationFailed =
@@ -423,6 +422,13 @@ const executeNode = async ({ bot, session, currentNode }) => {
           : /^(kn|kannada|ಕನ್ನಡ)$/.test(language)
             ? 'kn'
             : 'en';
+      const createdDateLabels = {
+        en: 'Created',
+        hi: 'बनाया गया',
+        te: 'సృష్టించబడింది',
+        kn: 'ರಚಿಸಲಾಗಿದೆ',
+      };
+      const dateLocales = { en: 'en-IN', hi: 'hi-IN', te: 'te-IN', kn: 'kn-IN' };
       const listSucceeded =
         farmerListUrl &&
         response.status >= 200 &&
@@ -444,6 +450,20 @@ const executeNode = async ({ bot, session, currentNode }) => {
                     : ` — Requirements: ${requirementCount}`;
                 const orderDate = farmer.order_date || farmer.last_order_date || farmer.orderDate;
                 const orderDateSummary = orderDate ? ` — Order Date: ${orderDate}` : '';
+                const createdAt = farmer.created_at ?? farmer.createdAt ?? farmer.created_date ?? farmer.createdDate;
+                let createdDateSummary = '';
+                if (createdAt !== undefined && createdAt !== null && createdAt !== '') {
+                  const createdDate = new Date(createdAt);
+                  const formattedCreatedDate = Number.isNaN(createdDate.getTime())
+                    ? String(createdAt)
+                    : createdDate.toLocaleDateString(dateLocales[languageKey], {
+                        day: 'numeric',
+                        month: 'short',
+                        year: 'numeric',
+                        timeZone: 'UTC',
+                      });
+                  createdDateSummary = ` — ${createdDateLabels[languageKey]}: ${formattedCreatedDate}`;
+                }
                 const name = String(farmer.name || 'Farmer').trim();
                 const nameParts = name.split(/\s+/);
                 const midpoint = nameParts.length / 2;
@@ -453,7 +473,7 @@ const executeNode = async ({ bot, session, currentNode }) => {
                     nameParts.slice(midpoint).join(' ').toLowerCase()
                     ? nameParts.slice(0, midpoint).join(' ')
                     : name;
-                return `${index + 1}. ${deDuplicatedName} — ${farmer.mobile || 'No mobile'} — ${farmer.village || 'No village'}${requirementSummary}${orderDateSummary}`;
+                return `${index + 1}. ${deDuplicatedName} — ${farmer.mobile || 'No mobile'} — ${farmer.village || 'No village'}${requirementSummary}${orderDateSummary}${createdDateSummary}`;
               }),
               ...(pagination
                 ? [
@@ -738,6 +758,15 @@ const executeNode = async ({ bot, session, currentNode }) => {
     return require('../uploadMenu').uploadPrompt(sender, session.variables);
   }
   const response = await (0, utils_1.buildResponse)(currentNode, session, bot);
+  if (
+    key === '@whatsapp/send-button-message' &&
+    data.attributes?.variable === 'farmer_list_action' &&
+    session.variables?.vle_farmers_has_next !== true
+  ) {
+    response.interactive.action.buttons = (response.interactive.action.buttons || []).filter(
+      (button) => !/\/next$/.test(button.reply?.id || ''),
+    );
+  }
   const uploadMenu = require('../uploadMenu');
   const normalizedVleMenu = uploadMenu.replaceLegacyVleActionsMenu(response, currentNode, session.variables);
   if (normalizedVleMenu !== response) return normalizedVleMenu;
