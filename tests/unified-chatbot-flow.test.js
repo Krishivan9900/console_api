@@ -1434,6 +1434,14 @@ test('farmer registration accepts the simple pincode form without location looku
   });
 });
 
+test('farmer registration rejects a leading zero before sending a PIN the API cannot save', () => {
+  const reply = { name: 'flow', response_json: JSON.stringify({
+    flow_token: 'current-token', data: { farmer_name: 'Farmer Name', mobile: '9876543210', pincode: '012345' },
+  }) };
+  const result = farmerRegistration.parseFarmerRegistrationSubmission({ interactive: { nfm_reply: reply } }, 'current-token');
+  assert.match(result.error, /valid 6-digit pincode/);
+});
+
 test('farmer registration rejects stale lookup data from an older form', () => {
   const message = {
     interactive: {
@@ -1811,4 +1819,134 @@ test.skip('Kannada works in the saved bot for returning users and newly register
 
 test.skip('Kannada failures stay localized through registration, catalog and AI errors - AI and booking removed', async () => {
   // AI and booking services removed per user requirements
+});
+
+test('published VLE and FPO forms forward each submitted PIN without a lookup or PIN template', async () => {
+  const bot = structuredClone(flow);
+  for (const node of bot.nodes) {
+    const attrs = node.data?.attributes;
+    if (attrs?.method !== 'POST' || !attrs.url?.endsWith('/api/vle/farmers')) continue;
+    attrs.body = JSON.stringify({
+      name: '{{farmer_name}}', mobile: '{{farmer_mobile}}',
+      village: '{{farmer_village}}', primary_language: '{{farmer_language}}',
+    });
+    // Previously published registration forms connect directly to the save node.
+    const lookup = bot.edges.find(edge => edge.target === node.id);
+    const form = bot.edges.find(edge => edge.target === lookup.source);
+    form.target = node.id;
+  }
+  for (const role of ['fpo', 'vle']) {
+    const rt = runtime({
+      bot: structuredClone(bot),
+      dashboardRole: role,
+      override: req => {
+        if (req.url.endsWith('/api/' + role + '/farmers') && req.method === 'POST') {
+          return { status: 201, data: { success: true, data: { farmer_id: 'FR12345678', registration_status: 'registered' } } };
+        }
+      },
+    });
+    await rt.start();
+    const menu = await rt.click('en');
+    for (const [mobile, pincode] of [['9876543210', '500001'], ['9876543211', '506001']]) {
+      await rt.receive({ type: 'interactive', interactive: { button_reply: menu.interactive.action.buttons[0].reply } });
+      await rt.submitFlow({ farmer_name: 'Farmer Name', mobile, pincode });
+      const req = rt.requests.find(r => r.url.endsWith('/api/' + role + '/farmers') && r.data?.mobile === mobile);
+      assert.equal(req?.data.pincode, pincode);
+    }
+    assert.equal(rt.requests.some(req => req.url.includes('search-pincode')), false);
+  }
+});
+
+test('the WhatsApp farmer list shows a saved PIN with or without a village', async () => {
+  const rt = runtime({
+    dashboardRole: 'fpo',
+    override: req => {
+      if (req.method === 'GET' && req.url.endsWith('/api/fpo/farmers')) {
+        return { status: 200, data: { success: true, data: { farmers: [
+          { name: 'First Farmer', mobile: '9876543210', pincode: '500001' },
+          { name: 'Second Farmer', mobile: '9876543211', village: 'Rampur', pincode: '506001' },
+        ] } } };
+      }
+    },
+  });
+  await rt.start();
+  const menu = await rt.click('en');
+  const result = await rt.receive({ type: 'interactive', interactive: { button_reply: menu.interactive.action.buttons[2].reply } });
+  const text = messages(result).map(m => m?.text).join('\n');
+  assert.match(text, /First Farmer.*PIN 500001/);
+  assert.match(text, /Second Farmer.*Rampur.*PIN 506001/);
+  assert.doesNotMatch(text, /No village/);
+});
+
+test('FPO registration uses the configured API, verified sender, PIN lookup and stable message key', async () => {
+  for (const lookup of [true, false]) {
+    const rt = runtime({
+      dashboardRole: 'fpo',
+      farmerServiceBaseUrl: 'https://example.test/service/',
+      override: request => {
+        if (request.url.includes('/search-pincode/')) return lookup
+          ? { status: 200, data: { success: true, data: { District: 'District', Mandal: 'Mandal', Village: 'Village' } } }
+          : { status: 503, data: { success: false } };
+        if (request.url.endsWith('/api/fpo/farmers') && request.method === 'POST') {
+          return { status: lookup ? 201 : 200, data: { success: true, data: {
+            farmer_id: 'FR12345678', registration_status: lookup ? 'registered' : 'already_registered',
+          } } };
+        }
+      },
+    });
+    await rt.start();
+    const menu = await rt.click('en');
+    await rt.receive({ type: 'interactive', interactive: { button_reply: menu.interactive.action.buttons[0].reply } });
+    const reply = await rt.submitFlow({ farmer_name: 'Farmer Name', mobile: '9876543210', pincode: '500001' });
+    const requests = rt.requests.filter(req => req.url.includes('/farmers'));
+    assert.equal(requests.length, 1);
+    const [req] = requests;
+    assert.equal(req.url, 'https://example.test/service/api/fpo/farmers');
+    assert.equal(req.method, 'POST');
+    assert.equal(req.headers['X-WhatsApp-Sender'], '919372597458');
+    assert.equal(req.headers['X-Internal-Api-Key'], 'test-internal-key');
+    assert.match(req.headers['Idempotency-Key'], /^wamid\.test\.\d+:register$/);
+    assert.deepEqual(JSON.parse(JSON.stringify(req.data)), {
+      name: 'Farmer Name', mobile: '9876543210', pincode: '500001',
+      district: lookup ? 'District' : '', mandal: lookup ? 'Mandal' : '', village: lookup ? 'Village' : '',
+    });
+    assert(messages(reply).some(msg => lookup ? /success|registered/i.test(msg.text) : /already/i.test(msg.text)));
+  }
+});
+
+test('FPO order uses a mobile directly and requires 2xx, explicit success and nonempty IDs', async () => {
+  for (const [status, success, ids, accepted] of [
+    [201, true, ['one'], true], [200, true, ['one'], true], [201, true, [], false], [200, false, ['one'], false], [409, true, ['one'], false],
+  ]) {
+    const bot = JSON.parse(JSON.stringify(flow));
+    if (status === 201 && ids.length) {
+      // Older published menus can be missing the order node and its edge.
+      bot.edges = bot.edges.filter(edge => {
+        const data = typeof edge.data === 'string' ? JSON.parse(edge.data) : edge.data || {};
+        return ![data.button_id, data.sourceHandle, edge.sourceHandle].includes('vle-services/en/order');
+      });
+      bot.nodes = bot.nodes.filter(node => node.data?.attributes?.isOrderForm !== true);
+    }
+    const rt = runtime({
+      bot,
+      dashboardRole: 'fpo',
+      override: req => req.url.endsWith('/requirements')
+        ? { status, data: { success, data: { requirement_ids: ids } } }
+        : undefined,
+    });
+    await rt.start();
+    const menu = await rt.click('en');
+    await rt.receive({ type: 'interactive', interactive: { button_reply: menu.interactive.action.buttons[1].reply } });
+    const reply = await rt.submitFlow({ mobile: '9876543210', product: 'Paddy Seeds' });
+    const requests = rt.requests.filter(req => req.url.includes('/farmers'));
+    assert.equal(requests.length, 1);
+    const [req] = requests;
+    assert(req.url.endsWith('/api/fpo/farmers/9876543210/requirements'));
+    assert.equal(req.method, 'POST');
+    assert.equal(req.headers['X-WhatsApp-Sender'], '919372597458');
+    assert.equal(req.headers['X-Internal-Api-Key'], 'test-internal-key');
+    assert.match(req.headers['Idempotency-Key'], /^wamid\.test\.\d+:requirement$/);
+    assert.deepEqual(JSON.parse(JSON.stringify(req.data)), { requirements: [{ category: 'other', product_name: 'Paddy Seeds' }] });
+    assert.equal(messages(reply).some(msg => /Product saved successfully/.test(msg.text)), accepted);
+  }
 });
