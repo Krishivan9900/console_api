@@ -113,7 +113,7 @@ const createBaseApp = async (routes = []) => {
     console.log('✅ MongoDB connected successfully');
   } catch (error) {
     console.error('❌ Unable to connect to MongoDB');
-    console.error(error instanceof Error ? error.message : 'Unknown MongoDB connection error');
+    console.error((0, mongo_database_1.getSafeErrorMessage)(error));
     throw error;
   }
   // Health route

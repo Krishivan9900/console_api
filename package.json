@@ -14,7 +14,7 @@
     "test:lambda-webhook": "node --test tests/meta-webhook-event-model.test.js tests/meta-webhook-queue.test.js tests/queue-lazy-init.test.js tests/redis-config.test.js",
     "test:firebase-credentials": "node --test tests/firebase-credentials.test.js",
     "test:product-search": "node --test tests/product-search.test.js tests/unified-chatbot-flow.test.js",
-    "test:mongo": "node --test tests/mongo-core-models.test.js",
+    "test:mongo": "node --test tests/mongo-core-models.test.js tests/mongo-connection.test.js",
     "prettier": "prettier --check 'src/**/*.js' 'library/**/*.js' 'tests/**/*.js' 'package.json'",
     "prettier:fix": "prettier --write 'src/**/*.js' 'library/**/*.js' 'tests/**/*.js' 'package.json'",
     "format": "npm run prettier:fix",
