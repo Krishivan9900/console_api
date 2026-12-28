@@ -44,7 +44,38 @@ class chatBotModel extends MongooseBaseModel {
     const triggerFilter = { phone_number_id: phoneNumberId, active: true };
     const triggers = await getCollectionModel('chatbot_triggers')
       .find(triggerFilter).lean().exec();
-    if (!triggers.length) return [];
+    if (!triggers.length) {
+      const fallbackBotFilter = {
+        phoneNumberId,
+        published: true,
+        deleted_at: null,
+      };
+      if (chatBotId) fallbackBotFilter.id = chatBotId;
+      const fallbackBots = await getCollectionModel('chat_bot')
+        .find(fallbackBotFilter).lean().exec();
+      const rows = [];
+      for (const bot of fallbackBots) {
+        const nodes = await getCollectionModel('chat_bot_node')
+          .find({ chatBotId: bot.id }).lean().exec();
+        const triggerWords = nodes.flatMap(node => {
+          let data = {};
+          try {
+            data = typeof node.data === 'string'
+              ? JSON.parse(node.data || '{}')
+              : node.data || {};
+          } catch {
+            data = {};
+          }
+          return data.type === 'trigger' && Array.isArray(data.attributes?.keywords)
+            ? data.attributes.keywords
+            : [];
+        });
+        for (const triggerWord of triggerWords) {
+          rows.push({ ...bot, trigger_word: triggerWord });
+        }
+      }
+      return rows;
+    }
     const botFilter = {
       id: { $in: [...new Set(triggers.map(t => t.chatbot_id))] },
       published: true,
@@ -105,7 +136,21 @@ class chatBotModel extends MongooseBaseModel {
     const { getCollectionModel } = require('../../database/mongo.database');
     const triggers = await getCollectionModel('chatbot_triggers')
       .find({ phone_number_id: phoneNumberId, active: true }).lean().exec();
-    if (!triggers.length) return undefined;
+    if (!triggers.length) {
+      const fallbackFilter = {
+        phoneNumberId,
+        published: true,
+        deleted_at: null,
+      };
+      if (chatBotId) fallbackFilter.id = chatBotId;
+      return getCollectionModel('chat_bot')
+        .find(fallbackFilter)
+        .sort({ updated_at: -1, id: 1 })
+        .limit(1)
+        .lean()
+        .exec()
+        .then(rows => rows[0]);
+    }
     const botFilter = {
       id: { $in: [...new Set(triggers.map(t => t.chatbot_id))] },
       published: true,
