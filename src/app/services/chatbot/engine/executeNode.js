@@ -122,6 +122,7 @@ const executeNode = async ({ bot, session, currentNode }) => {
    * HTTP Node
    */
   if (key === '@http/http-request') {
+    let optionalFpoPincode = false;
     try {
       let requestUrl = data?.attributes?.url || '';
       requestUrl = requestUrl.replace(/\{\{([^}]+)\}\}/g, (_match, variable) =>
@@ -132,24 +133,33 @@ const executeNode = async ({ bot, session, currentNode }) => {
         requestUrl = `${farmerApiBaseUrl}${requestUrl.slice(DEFAULT_FARMER_API_BASE_URL.length)}`;
       }
       const requestMethod = String(data?.attributes?.method || 'GET').toUpperCase();
-      if (
-        String(session.variables?.dashboard_role || '')
-          .trim()
-          .toLowerCase() === 'fpo' &&
-        requestMethod === 'GET'
-      ) {
-        const parsedRequestUrl = new URL(requestUrl);
-        const parsedFarmerApiBaseUrl = new URL(farmerApiBaseUrl);
-        const farmerApiPath = parsedFarmerApiBaseUrl.pathname.replace(/\/+$/, '');
-        const farmerRequestPath = parsedRequestUrl.pathname.slice(farmerApiPath.length) || '/';
-        if (
-          parsedRequestUrl.origin === parsedFarmerApiBaseUrl.origin &&
-          /^\/api\/vle\/farmers(?:\/|$)/.test(farmerRequestPath)
-        ) {
-          parsedRequestUrl.pathname = parsedRequestUrl.pathname.replace('/api/vle/farmers', '/api/fpo/farmers');
-          requestUrl = parsedRequestUrl.toString();
+      const farmerApiUrl = new URL(farmerApiBaseUrl);
+      const parsedRequestUrl = new URL(requestUrl);
+      const farmerApiPath = farmerApiUrl.pathname.replace(/\/+$/, '');
+      let farmerRequestPath = parsedRequestUrl.pathname.slice(farmerApiPath.length) || '/';
+      const isFarmerApiRequest =
+        parsedRequestUrl.origin === farmerApiUrl.origin &&
+        (!farmerApiPath ||
+          parsedRequestUrl.pathname === farmerApiPath ||
+          parsedRequestUrl.pathname.startsWith(`${farmerApiPath}/`));
+      const isFarmerServiceRequest =
+        isFarmerApiRequest && /^\/api\/(?:vle|fpo)\/farmers(?:\/|$)/.test(farmerRequestPath);
+      const isFpo = String(session.variables?.dashboard_role || '').trim().toLowerCase() === 'fpo';
+      // Installed flows share their HTTP nodes with VLEs. Resolve the path only
+      // on the configured service, without changing its origin or pagination.
+      if (isFarmerServiceRequest && isFpo) {
+        farmerRequestPath = farmerRequestPath.replace(/^\/api\/vle\/farmers/, '/api/fpo/farmers');
+        if (requestMethod === 'POST' && /^\/api\/fpo\/farmers\/[^/]*\/requirements\/?$/.test(farmerRequestPath)) {
+          const mobile = String(session.variables?.farmer_mobile || '');
+          if (!/^[6-9]\d{9}$/.test(mobile)) throw new Error('A valid farmer mobile is required for FPO requirements.');
+          farmerRequestPath = '/api/fpo/farmers/' + mobile + '/requirements';
         }
+        parsedRequestUrl.pathname = farmerApiPath + farmerRequestPath;
+        requestUrl = parsedRequestUrl.toString();
       }
+      optionalFpoPincode = isFpo && requestMethod === 'GET' &&
+        /\/search-pincode\/\d{6}\/?$/.test(parsedRequestUrl.pathname) &&
+        data?.attributes?.url?.includes('{{farmer_pincode}}');
       let requestBody = data?.attributes?.body;
       let requestHeaders = data?.attributes?.headers || {};
       let requestParams = data?.attributes?.params || {};
@@ -179,6 +189,16 @@ const executeNode = async ({ bot, session, currentNode }) => {
       }
       // Replace variables
       requestBody = (0, utils_2.replaceVariables)(requestBody, session.variables || {});
+      if (isFarmerServiceRequest && requestMethod === 'POST' && /^\/api\/fpo\/farmers\/?$/.test(farmerRequestPath)) {
+        const variables = session.variables || {};
+        const lookup = variables.http_response?.success === true ? variables.http_response.data : null;
+        requestBody = {
+          ...requestBody,
+          district: variables.district || lookup?.District || '',
+          mandal: variables.mandal || lookup?.Mandal || lookup?.Talukka || '',
+          village: variables.village || lookup?.Village || '',
+        };
+      }
       const isFarmerOrderRequest =
         /\/api\/vle\/farmers\/orders\/?$/.test(requestUrl) &&
         String(data?.attributes?.method || 'GET').toUpperCase() === 'POST';
@@ -189,7 +209,7 @@ const executeNode = async ({ bot, session, currentNode }) => {
         };
       }
       if (
-        /\/api\/vle\/farmers\/[^/]+\/requirements(?:\?.*)?$/.test(requestUrl) &&
+        /\/api\/(?:vle|fpo)\/farmers\/[^/]+\/requirements(?:\?.*)?$/.test(requestUrl) &&
         requestBody &&
         typeof requestBody === 'object' &&
         Array.isArray(requestBody.requirements)
@@ -256,17 +276,6 @@ const executeNode = async ({ bot, session, currentNode }) => {
           return acc;
         }, {});
       }
-      const farmerApiUrl = new URL(farmerApiBaseUrl);
-      const parsedRequestUrl = new URL(requestUrl);
-      const farmerApiPath = farmerApiUrl.pathname.replace(/\/+$/, '');
-      const farmerRequestPath = parsedRequestUrl.pathname.slice(farmerApiPath.length) || '/';
-      const isFarmerApiRequest =
-        parsedRequestUrl.origin === farmerApiUrl.origin &&
-        (!farmerApiPath ||
-          parsedRequestUrl.pathname === farmerApiPath ||
-          parsedRequestUrl.pathname.startsWith(`${farmerApiPath}/`));
-      const isFarmerServiceRequest =
-        isFarmerApiRequest && /^\/api\/(?:vle|fpo)\/farmers(?:\/|$)/.test(farmerRequestPath);
       if (isFarmerServiceRequest) {
         const internalApiKey = process.env.KRISHIVAN_INTERNAL_API_KEY?.trim();
         const whatsappSender = session.variables?.phone_number || session.phone_number;
@@ -274,6 +283,7 @@ const executeNode = async ({ bot, session, currentNode }) => {
         if (!whatsappSender) throw new Error('Verified WhatsApp sender is missing for farmer request.');
         requestHeaders = {
           ...requestHeaders,
+          'Content-Type': 'application/json',
           'X-Internal-Api-Key': internalApiKey,
           'X-WhatsApp-Sender': whatsappSender,
         };
@@ -282,8 +292,8 @@ const executeNode = async ({ bot, session, currentNode }) => {
           if (!messageId) throw new Error('WhatsApp message ID is required for farmer changes.');
           const operation = /\/orders\/?$/.test(requestUrl)
             ? 'order'
-            : requestUrl.endsWith('/requirements')
-              ? 'requirements'
+            : /\/requirements\/?$/.test(farmerRequestPath)
+              ? (isFpo ? 'requirement' : 'requirements')
               : 'register';
           requestHeaders['Idempotency-Key'] = `${messageId}:${operation}`;
         }
@@ -292,7 +302,7 @@ const executeNode = async ({ bot, session, currentNode }) => {
       console.log({
         method: data?.attributes?.method || 'GET',
         url: isFarmerServiceRequest
-          ? requestUrl.replace(/\/api\/vle\/farmers\/[^/]+\/requirements$/, '/api/vle/farmers/:farmerId/requirements')
+          ? requestUrl.replace(/(\/api\/(?:vle|fpo)\/farmers)\/[^/]+\/requirements.*$/, '$1/:farmer/requirements')
           : requestUrl,
         headers: Object.fromEntries(
           Object.entries(requestHeaders).map(([name, value]) => [
@@ -341,7 +351,7 @@ const executeNode = async ({ bot, session, currentNode }) => {
         String(data?.attributes?.method || 'GET').toUpperCase() === 'GET';
       const farmerRegistrationUrl =
         isFarmerServiceRequest &&
-        /^\/api\/vle\/farmers\/?$/.test(farmerRequestPath) &&
+        /^\/api\/(?:vle|fpo)\/farmers\/?$/.test(farmerRequestPath) &&
         String(data?.attributes?.method || 'GET').toUpperCase() === 'POST';
       const farmerAlreadyRegistered = response.data?.data?.registration_status === 'already_registered';
       const farmerRegistrationFailed =
@@ -381,10 +391,6 @@ const executeNode = async ({ bot, session, currentNode }) => {
       const language = String(session.variables?.native_language || '')
         .trim()
         .toLowerCase();
-      const isFpo =
-        String(session.variables?.dashboard_role || '')
-          .trim()
-          .toLowerCase() === 'fpo';
       const farmerMessages = isFpo
         ? {
             en: {
@@ -544,7 +550,7 @@ const executeNode = async ({ bot, session, currentNode }) => {
       let endpoint = '(invalid URL)';
       try {
         const url = new URL(data?.attributes?.url);
-        endpoint = `${url.origin}${url.pathname}`;
+        endpoint = url.origin + url.pathname.replace(/(\/api\/(?:vle|fpo)\/farmers)\/[^/]+\/requirements.*$/, '$1/:farmer/requirements');
       } catch {}
       console.error('Request:', {
         nodeId: currentNode.id,
@@ -574,7 +580,7 @@ const executeNode = async ({ bot, session, currentNode }) => {
       });
       // Optional follow-up writes can report a partial result and return to
       // their menu even when the service times out or returns a server error.
-      if (data?.attributes?.continueOnRequestError === true) {
+      if (optionalFpoPincode || data?.attributes?.continueOnRequestError === true) {
         const edge = bot.edges.find((item) => item.source === currentNode.id);
         const nextNode = edge && bot.nodes.find((item) => item.id === edge.target);
         if (nextNode) {

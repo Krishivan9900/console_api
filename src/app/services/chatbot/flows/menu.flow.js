@@ -59,11 +59,14 @@ async function submitStandaloneFarmerOrder({ session, message, submission, retur
     };
     const farmerMobile = String(submission.data.farmer_mobile).replace(/\D/g, '').slice(-10);
     const pageSize = 10;
-    let farmerId;
+    // FPO orders use the submitted mobile directly. Only the VLE flow needs
+    // to page through its list to obtain a public farmer ID.
+    const isFpo = String(session.variables?.dashboard_role || '').trim().toLowerCase() === 'fpo';
+    let farmerReference = isFpo ? farmerMobile : null;
     let page = 1;
     let totalPages = 1;
     let previousPageSignature;
-    while (page <= totalPages) {
+    while (!isFpo && page <= totalPages) {
         let lookupResponse;
         try {
             lookupResponse = await axios({
@@ -102,7 +105,7 @@ async function submitStandaloneFarmerOrder({ session, message, submission, retur
                 console.error('Standalone Farmer Order matched a farmer without a farmer ID.');
                 return finish(standaloneOrderFailure, 'Farmer order submission failed');
             }
-            farmerId = matchedFarmerId;
+            farmerReference = matchedFarmerId;
             break;
         }
 
@@ -131,7 +134,7 @@ async function submitStandaloneFarmerOrder({ session, message, submission, retur
         page += 1;
     }
 
-    if (!farmerId) {
+    if (!farmerReference) {
         console.error('Standalone Farmer Order could not find the requested mobile in the VLE farmer list.');
         return finish('We could not find this farmer in your VLE farmer list. Please check the phone number and try again.',
             'Farmer order farmer not found');
@@ -141,7 +144,7 @@ async function submitStandaloneFarmerOrder({ session, message, submission, retur
     try {
         response = await axios({
             method: 'POST',
-            url: `${baseUrl}/api/vle/farmers/${encodeURIComponent(farmerId)}/requirements`,
+            url: `${baseUrl}/api/${isFpo ? 'fpo' : 'vle'}/farmers/${encodeURIComponent(farmerReference)}/requirements`,
             headers: {
                 ...requestHeaders,
                 'Idempotency-Key': `${message.id}:requirement`,
@@ -214,7 +217,7 @@ const menuFlow = async ({ bot, session, incomingId, incomingText, message }) => 
             const form = await (0, executeNode_1.executeNode)({ bot, session, currentNode });
             return { messages: [{ type: "text", text: submission.error }, form] };
         }
-        if (!message.id) {
+        if (!message.id || !message.from || message.from !== (session.variables?.phone_number || session.phone_number)) {
             return {
                 type: "text",
                 text: isOrderForm
@@ -292,7 +295,7 @@ const menuFlow = async ({ bot, session, incomingId, incomingText, message }) => 
         console.log("Global");
         const globalEdge = (0, trigger_logic_1.getInteractiveReplyEdge)(bot, incomingId, currentNodeId);
         console.log("Global Edge", globalEdge);
-        if (!globalEdge && session.variables?.dashboard_role === 'vle') {
+        if (!globalEdge && ['vle', 'fpo'].includes(String(session.variables?.dashboard_role || '').trim().toLowerCase())) {
             const orderReply = /^vle-services\/(en|hi|te|kn)\/order$/.exec(incomingId);
             if (orderReply) {
                 const language = orderReply[1];
