@@ -1382,6 +1382,14 @@ test('farmer registration accepts the simple pincode form without location looku
   });
 });
 
+test('farmer registration rejects a leading zero before sending a PIN the API cannot save', () => {
+  const reply = { name: 'flow', response_json: JSON.stringify({
+    flow_token: 'current-token', data: { farmer_name: 'Farmer Name', mobile: '9876543210', pincode: '012345' },
+  }) };
+  const result = farmerRegistration.parseFarmerRegistrationSubmission({ interactive: { nfm_reply: reply } }, 'current-token');
+  assert.match(result.error, /valid 6-digit pincode/);
+});
+
 test('farmer registration rejects stale lookup data from an older form', () => {
   const message = {
     interactive: {
@@ -1706,6 +1714,63 @@ test.skip('Kannada works in the saved bot for returning users and newly register
 
 test.skip('Kannada failures stay localized through registration, catalog and AI errors - AI and booking removed', async () => {
   // AI and booking services removed per user requirements
+});
+
+test('published VLE and FPO forms forward each submitted PIN without a lookup or PIN template', async () => {
+  const bot = structuredClone(flow);
+  for (const node of bot.nodes) {
+    const attrs = node.data?.attributes;
+    if (attrs?.method !== 'POST' || !attrs.url?.endsWith('/api/vle/farmers')) continue;
+    attrs.body = JSON.stringify({
+      name: '{{farmer_name}}', mobile: '{{farmer_mobile}}',
+      village: '{{farmer_village}}', primary_language: '{{farmer_language}}',
+    });
+    // Previously published registration forms connect directly to the save node.
+    const lookup = bot.edges.find(edge => edge.target === node.id);
+    const form = bot.edges.find(edge => edge.target === lookup.source);
+    form.target = node.id;
+  }
+  for (const role of ['fpo', 'vle']) {
+    const rt = runtime({
+      bot: structuredClone(bot),
+      dashboardRole: role,
+      override: req => {
+        if (req.url.endsWith('/api/' + role + '/farmers') && req.method === 'POST') {
+          return { status: 201, data: { success: true, data: { farmer_id: 'FR12345678', registration_status: 'registered' } } };
+        }
+      },
+    });
+    await rt.start();
+    const menu = await rt.click('en');
+    for (const [mobile, pincode] of [['9876543210', '500001'], ['9876543211', '506001']]) {
+      await rt.receive({ type: 'interactive', interactive: { button_reply: menu.interactive.action.buttons[0].reply } });
+      await rt.submitFlow({ farmer_name: 'Farmer Name', mobile, pincode });
+      const req = rt.requests.find(r => r.url.endsWith('/api/' + role + '/farmers') && r.data?.mobile === mobile);
+      assert.equal(req?.data.pincode, pincode);
+    }
+    assert.equal(rt.requests.some(req => req.url.includes('search-pincode')), false);
+  }
+});
+
+test('the WhatsApp farmer list shows a saved PIN with or without a village', async () => {
+  const rt = runtime({
+    dashboardRole: 'fpo',
+    override: req => {
+      if (req.method === 'GET' && req.url.endsWith('/api/fpo/farmers')) {
+        return { status: 200, data: { success: true, data: { farmers: [
+          { name: 'First Farmer', mobile: '9876543210', pincode: '500001' },
+          { name: 'Second Farmer', mobile: '9876543211', village: 'Rampur', pincode: '506001' },
+        ] } } };
+      }
+    },
+  });
+  await rt.start();
+  const menu = await rt.click('en');
+  const result = await rt.receive({ type: 'interactive', interactive: { button_reply: menu.interactive.action.buttons[2].reply } });
+  const text = messages(result).map(m => m?.text).join('\n');
+  assert.match(text, /First Farmer.*PIN 500001/);
+  assert.match(text, /Second Farmer.*Rampur.*PIN 506001/);
+  assert.doesNotMatch(text, /No village/);
 });
 
 test('FPO registration uses the configured API, verified sender, PIN lookup and stable message key', async () => {

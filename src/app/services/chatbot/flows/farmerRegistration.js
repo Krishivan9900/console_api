@@ -45,7 +45,7 @@ function parseFarmerRegistrationSubmission(message, expectedFlowToken) {
   if (!mobile) {
     return { error: 'Enter a valid 10-digit Indian mobile number.' };
   }
-  if (!pincode || !/^[0-9]{6}$/.test(pincode)) {
+  if (!/^[1-9]\d{5}$/.test(pincode)) {
     return { error: 'Enter a valid 6-digit pincode.' };
   }
   if (lookupPincode && lookupPincode !== pincode) {

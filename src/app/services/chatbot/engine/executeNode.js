@@ -189,15 +189,23 @@ const executeNode = async ({ bot, session, currentNode }) => {
       }
       // Replace variables
       requestBody = (0, utils_2.replaceVariables)(requestBody, session.variables || {});
-      if (isFarmerServiceRequest && requestMethod === 'POST' && /^\/api\/fpo\/farmers\/?$/.test(farmerRequestPath)) {
+      if (isFarmerServiceRequest && requestMethod === 'POST' && /^\/api\/(?:fpo|vle)\/farmers\/?$/.test(farmerRequestPath)) {
         const variables = session.variables || {};
-        const lookup = variables.http_response?.success === true ? variables.http_response.data : null;
-        requestBody = {
-          ...requestBody,
-          district: variables.district || lookup?.District || '',
-          mandal: variables.mandal || lookup?.Mandal || lookup?.Talukka || '',
-          village: variables.village || lookup?.Village || '',
-        };
+        // Older published forms skip the lookup and omit the PIN from the save template.
+        // Only use a submitted PIN for the farmer whose form supplied it.
+        if (variables.farmer_mobile && requestBody?.mobile === variables.farmer_mobile &&
+            /^[1-9]\d{5}$/.test(variables.farmer_pincode)) {
+          requestBody = { ...requestBody, pincode: variables.farmer_pincode };
+        }
+        if (farmerRequestPath.startsWith('/api/fpo/')) {
+          const lookup = variables.http_response?.success === true ? variables.http_response.data : null;
+          requestBody = {
+            ...requestBody,
+            district: variables.district || lookup?.District || '',
+            mandal: variables.mandal || lookup?.Mandal || lookup?.Talukka || '',
+            village: variables.village || lookup?.Village || '',
+          };
+        }
       }
       const isFarmerOrderRequest =
         /\/api\/vle\/farmers\/orders\/?$/.test(requestUrl) &&
@@ -459,7 +467,9 @@ const executeNode = async ({ bot, session, currentNode }) => {
                     nameParts.slice(midpoint).join(' ').toLowerCase()
                     ? nameParts.slice(0, midpoint).join(' ')
                     : name;
-                return `${index + 1}. ${deDuplicatedName} — ${farmer.mobile || 'No mobile'} — ${farmer.village || 'No village'}${requirementSummary}${orderDateSummary}`;
+                const pin = /^[1-9]\d{5}$/.test(farmer.pincode) ? `PIN ${farmer.pincode}` : '';
+                const location = [farmer.village, pin].filter(Boolean).join(' · ') || 'No village';
+                return `${index + 1}. ${deDuplicatedName} — ${farmer.mobile || 'No mobile'} — ${location}${requirementSummary}${orderDateSummary}`;
               }),
               ...(pagination
                 ? [
