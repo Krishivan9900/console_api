@@ -16,6 +16,8 @@ const sessions = require('../src/app/models/chatSession.model');
 const stored = require('../src/app/models/storesSession.model');
 const contacts = require('../src/app/models/contact.model').default;
 const auth = require('../src/app/services/auth.service').default;
+const { findDashboardUploader } = require('../src/app/services/dashboardUploader');
+const userData = require('../src/app/models/userData.model');
 const messages = require('../src/app/services/message.service').default;
 const meta = require('../src/app/services/meta.service').default;
 const queue = require('../src/app/services/metaWebhookQueue.service');
@@ -30,6 +32,7 @@ function setup(t, role, file) {
   const account = { user_id: 'dashboard-user', id: 'directory-code', role,
     mobile_number: sender.slice(2), isActive: true, passwordHash: 'private' };
   const mock = (target, key, fn) => t.mock.method(target, key, fn);
+  mock(userData, 'findActiveByMobileNumber', async () => []);
   mock(axios, 'post', async (url, data, config) => {
     assert.equal(config.headers['X-Internal-Api-Key'], 'test-only');
     if (url.endsWith('/check-user')) {
@@ -139,6 +142,74 @@ test('dashboard-only FPO uses the same number and keeps multi-role support acros
   assert(rt.created.slice(1).every(row => row.parent_user_id === rt.created[0].id && !row.vle_user_id));
   assert.equal(rt.job().result.imported_count, 13);
   assert.match(rt.sent.at(-1).text, /100%/);
+});
+
+test('local user_data role lookup is used before the dashboard API', async t => {
+  t.mock.method(userData, 'findActiveByMobileNumber', async () => [{
+    mobile_number: '8340073458',
+    role: 'fpo',
+    user_id: '696878c370501ee6c597415e',
+    id: 'FPO98597411',
+    isActive: true,
+    status: 'active',
+    isDeleted: false,
+  }]);
+  let apiCalled = false;
+  t.mock.method(axios, 'post', async () => {
+    apiCalled = true;
+    return { data: { success: false } };
+  });
+
+  assert.deepEqual(await findDashboardUploader('918340073458'), {
+    role: 'fpo',
+    phone: '8340073458',
+    user_id: '696878c370501ee6c597415e',
+    id: 'FPO98597411',
+  });
+  assert.equal(apiCalled, false);
+});
+
+test('dashboard role lookup checks every matching document and ignores inactive roles', async t => {
+  t.mock.method(userData, 'findActiveByMobileNumber', async () => []);
+  let records = [
+        {
+          mobile_number: '8340073458',
+          role: 'vle',
+          user_id: 'VLE87842790',
+          id: 'VLE87842790',
+          isActive: false,
+          status: 'inactive',
+          isDeleted: true,
+        },
+        {
+          mobile_number: '8340073458',
+          role: 'fpo',
+          user_id: '696878c370501ee6c597415e',
+          id: 'FPO98597411',
+          isActive: true,
+          status: 'active',
+          isDeleted: false,
+        },
+      ];
+  t.mock.method(axios, 'post', async () => ({ data: { success: true, data: records } }));
+
+  assert.deepEqual(await findDashboardUploader('918340073458'), {
+    role: 'fpo',
+    phone: '8340073458',
+    user_id: '696878c370501ee6c597415e',
+    id: 'FPO98597411',
+  });
+
+  records = [{
+        mobile_number: '8340073458',
+        role: 'vle',
+        user_id: 'VLE87842790',
+        id: 'VLE87842790',
+        isActive: false,
+        status: 'inactive',
+        isDeleted: true,
+      }];
+  assert.equal(await findDashboardUploader('8340073458'), null);
 });
 
 test('inactive, deleted, district coordinator and self-selected accounts cannot authorize imports', async t => {

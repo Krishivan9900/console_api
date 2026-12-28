@@ -3,6 +3,7 @@ const { test } = require('node:test');
 const mongoose = require('mongoose');
 const MongooseBaseModel = require('../src/app/models/mongooseBase.model');
 const userModel = require('../src/app/models/user.model');
+const userDataModel = require('../src/app/models/userData.model');
 const contactModel = require('../src/app/models/contact.mongodb.model');
 
 test('Mongo base model creates UUID-backed records and updates by public ID', async () => {
@@ -66,6 +67,14 @@ test('user lookup searches national and country-code phone variants', async () =
     userModel.findOne = originalFindOne;
     mongoose.connection.readyState = previousReadyState;
   }
+});
+
+test('dedicated user_data model uses its own collection and mobile number lookup', async () => {
+  assert.equal(userDataModel.collection.name, 'user_data');
+  assert(userDataModel.schema.path('mobile_number'));
+  assert(userDataModel.schema.path('role'));
+  assert(userDataModel.schema.path('isActive'));
+  assert.equal(userDataModel.schema.options.timestamps.updatedAt, 'updatedAt');
 });
 
 test('user model declares core fields, role validation and nullable unique contacts', () => {

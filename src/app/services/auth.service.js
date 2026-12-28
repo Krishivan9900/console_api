@@ -971,8 +971,6 @@ class AuthService {
         return XLSX.write(workbook, { type: 'buffer', bookType: 'xlsx' });
     }
     async checkExistUser(phone_number) {
-        const existUser = await user_model_2.default.findByPhone(phone_number);
-        if (existUser && !existUser.dashboard_linked) return existUser;
         const uploader = await findDashboardUploader(phone_number);
         // Registration gates only need an ID and role. Keep the dashboard profile private.
         return uploader ? { id: uploader.id, role: uploader.role, deleted_at: null } : null;
