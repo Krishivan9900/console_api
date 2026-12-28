@@ -33,6 +33,14 @@ function setup(t, role, file) {
     mobile_number: sender.slice(2), isActive: true, passwordHash: 'private' };
   const mock = (target, key, fn) => t.mock.method(target, key, fn);
   mock(userData, 'findActiveByMobileNumber', async () => []);
+  mock(userData, 'findByMobileNumber', async phone => created.filter(user =>
+    user.phone === phone || user.mobile_number === phone
+  ));
+  mock(userData, 'create', async data => {
+    const user = { ...data, id: 'local-' + created.length };
+    created.push({ ...user, phone: data.mobile_number });
+    return user;
+  });
   mock(axios, 'post', async (url, data, config) => {
     assert.equal(config.headers['X-Internal-Api-Key'], 'test-only');
     if (url.endsWith('/check-user')) {

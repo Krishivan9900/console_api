@@ -31,7 +31,6 @@ async function findDashboardUploader(sender) {
 
     try {
         const localRecords = await userData.findActiveByMobileNumber(phone);
-        console.log(localRecords)
         const localUser = localRecords
             .map(candidate => ({ candidate, role: uploaderRole(candidate) }))
             .find(({ role }) => role === 'fpo')
@@ -92,17 +91,21 @@ async function findDashboardUploader(sender) {
 // A farmer's parent_user_id is used to route orders to an FPO. Only FPOs
 // need a local parent record. Never create a password login for a VLE.
 async function resolveParent(uploader, companyId) {
-    const local = await userData.findByPhone(uploader.phone);
+    const records = await userData.findByMobileNumber(uploader.phone);
+    const local = records.find(record =>
+        record.user_id === uploader.user_id ||
+        record.id === uploader.id
+    ) || null;
     if (local && (!active(local) || local.user_id !== uploader.user_id ||
         (local.company_id && local.company_id !== companyId))) return null;
     if (uploader.role === 'vle') return uploader;
     if (local) return local.role === 'fpo' ? local : null;
     const parent = await userData.create({
-        company_id: companyId, phone: uploader.phone, name: 'FPO ' + uploader.id, dashboard_linked: true,
+        company_id: companyId, mobile_number: uploader.phone, name: 'FPO ' + uploader.id, dashboard_linked: true,
         user_id: uploader.user_id, role: 'fpo', role_type: 'fpo', role_id: uploader.id,
         password: await bcrypt.hash(randomBytes(32).toString('hex'), 10), status: 'active',
     });
-    return { id: parent.id, role: 'fpo', phone: parent.phone, user_id: parent.user_id };
+    return { id: parent.id, role: 'fpo', phone: uploader.phone, user_id: parent.user_id };
 }
 
 module.exports = { findDashboardUploader, resolveParent };
