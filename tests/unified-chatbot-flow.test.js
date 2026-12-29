@@ -1585,6 +1585,7 @@ test('new farmer registration sends a localized plain-text greeting to the submi
       assert.equal(phoneNumberId, rt.session.phoneNumberId);
       assert.equal(recipient, '919876543210');
       assert.equal(greeting.type, 'text');
+      assert.equal(greeting.logContext, 'farmer-registration-greeting');
       assert.match(greeting.text, /కృషివన్‌కు స్వాగతం, Ramesh!/);
       assert.match(greeting.text, /https:\/\/fpo-krishivan\.web\.app\//);
     } else {

@@ -442,6 +442,7 @@ const executeNode = async ({ bot, session, currentNode }) => {
               {
                 type: 'text',
                 text: farmerRegistrationGreeting(language, farmerName),
+                logContext: 'farmer-registration-greeting',
               },
             );
             if (!greeting) {

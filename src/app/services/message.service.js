@@ -415,6 +415,13 @@ class MessageService {
             error_message: statusUpdate.error?.message,
             error_code: statusUpdate.error?.code,
         });
+        if (statusUpdate.status === 'failed') {
+            console.error('WhatsApp message delivery failed:', {
+                wamid: statusUpdate.wamid,
+                code: statusUpdate.error?.code,
+                title: statusUpdate.error?.title,
+            });
+        }
         // Trigger webhook
         await webhook_service_1.default.triggerWebhook(message.company_id, `message.${statusUpdate.status}`, {
             message_id: message.id,
@@ -546,7 +553,14 @@ class MessageService {
                     metaPayload.text = { body: i18n_1.chatbotText({ native_language: response.nativeLanguage }, templateRole === 'vle' ? 'vleUploadGuidance' : 'fpoUploadGuidance', guidance + ' Replace the examples in the sample below. Keep all six headings, fill in name and state, and send the file here. Tap Confirm upload to save it.') };
                 }
                 const metaResponse = await meta_service_1.default.sendMessage(phoneNumberId, metaPayload);
-                console.log('WhatsApp chatbot message sent');
+                const wamid = metaResponse?.messages?.[0]?.id || null;
+                console.log('WhatsApp chatbot Meta API response:', {
+                    context: response.logContext || 'chatbot',
+                    type: response.type,
+                    recipient: String(to).replace(/\d(?=\d{4})/g, '*'),
+                    wamid,
+                    accepted: Boolean(wamid),
+                });
                 // The upload button carries a one-time secret. Retain only its label in chat history.
                 const storedContent = response.privateButton
                     ? { ...metaPayload, interactive: { ...metaPayload.interactive, action: { buttons: [
