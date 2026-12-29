@@ -42,7 +42,7 @@
                 "name": "gender",
                 "label": "ಲಿಂಗ",
                 "required": true,
-                "data": [
+                "data-source": [
                   { "id": "male", "title": "ಪುರುಷ" },
                   { "id": "female", "title": "ಮಹಿಳೆ" },
                   { "id": "other", "title": "ಇತರೆ" }
@@ -54,7 +54,7 @@
                 "label": "ಒಟ್ಟು ಭೂಮಿ (ಎಕರೆಗಳಲ್ಲಿ)",
                 "input-type": "number",
                 "required": true,
-                "pattern": "^(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?$",
+                "pattern": "^[0-9]+(\\.[0-9]+)?$",
                 "max-chars": 12,
                 "helper-text": "ಒಟ್ಟು ಭೂಮಿಯನ್ನು ಎಕರೆಗಳಲ್ಲಿ ನಮೂದಿಸಿ"
               },
