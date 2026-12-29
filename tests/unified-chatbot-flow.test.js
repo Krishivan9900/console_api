@@ -347,7 +347,7 @@ function runtime({
               name: 'flow',
               response_json: JSON.stringify({
                 flow_token: session.variables.farmer_registration_flow_token,
-                data: values,
+                data: { gender: 'Male', total_land: '0', ...values },
               }),
             },
           },
@@ -1412,7 +1412,7 @@ test('invalid Flow submissions reopen the form without calling farmer registrati
   assert.equal(rt.current().data.key, '@whatsapp/send-business-flow');
 });
 
-test('farmer registration Flow asks only for name, mobile and pincode in every language', () => {
+test('farmer registration Flow collects name, mobile, pincode, gender and total land in every language', () => {
   const asset = require('../meta-flows/farmer-registration.flow.json');
   assert.equal(asset.screens.length, 1);
   const screen = asset.screens[0];
@@ -1421,9 +1421,20 @@ test('farmer registration Flow asks only for name, mobile and pincode in every l
   assert.equal(screen.data, undefined);
   const form = screen.layout.children.find((child) => child.type === 'Form');
   assert.deepEqual(
-    form.children.filter((child) => child.type === 'TextInput').map((field) => field.name),
-    ['farmer_name', 'mobile', 'pincode'],
+    form.children
+      .filter((child) => ['TextInput', 'RadioButtonsGroup'].includes(child.type))
+      .map((field) => field.name),
+    ['farmer_name', 'mobile', 'pincode', 'gender', 'total_land'],
   );
+  const genderField = form.children.find((child) => child.type === 'RadioButtonsGroup');
+  assert.equal(genderField.required, true);
+  assert.deepEqual(
+    genderField.data.map((option) => option.id),
+    ['male', 'female', 'other'],
+  );
+  const landField = form.children.find((child) => child.name === 'total_land');
+  assert.equal(landField['input-type'], 'number');
+  assert.equal(landField.required, true);
   assert.equal(
     form.children.some((child) => child.type === 'CheckboxGroup'),
     false,
@@ -1438,6 +1449,8 @@ test('farmer registration Flow asks only for name, mobile and pincode in every l
     farmer_name: '${form.farmer_name}',
     mobile: '${form.mobile}',
     pincode: '${form.pincode}',
+    gender: '${form.gender}',
+    total_land: '${form.total_land}',
   });
   for (const language of ['hi', 'te', 'kn']) {
     const localized = require(`../meta-flows/farmer-registration-${language}.flow.json`);
@@ -1448,11 +1461,45 @@ test('farmer registration Flow asks only for name, mobile and pincode in every l
     );
     const localizedForm = localized.screens[0].layout.children.find((child) => child.type === 'Form');
     assert.deepEqual(
-      localizedForm.children.filter((child) => child.type === 'TextInput').map((field) => [field.name, field.label]),
+      localizedForm.children
+        .filter((child) => ['TextInput', 'RadioButtonsGroup'].includes(child.type))
+        .map((field) => [field.name, field.label]),
       {
-        hi: [['farmer_name', 'किसान का नाम'], ['mobile', 'मोबाइल नंबर'], ['pincode', 'पिनकोड']],
-        te: [['farmer_name', 'రైతు పేరు'], ['mobile', 'మొబైల్ నంబర్'], ['pincode', 'పిన్‌కోడ్']],
-        kn: [['farmer_name', 'ರೈತರ ಹೆಸರು'], ['mobile', 'ಮೊಬೈಲ್ ಸಂಖ್ಯೆ'], ['pincode', 'ಪಿನ್‌ಕೋಡ್']],
+        hi: [
+          ['farmer_name', 'किसान का नाम'],
+          ['mobile', 'मोबाइल नंबर'],
+          ['pincode', 'पिनकोड'],
+          ['gender', 'लिंग'],
+          ['total_land', 'कुल भूमि (एकड़)'],
+        ],
+        te: [
+          ['farmer_name', 'రైతు పేరు'],
+          ['mobile', 'మొబైల్ నంబర్'],
+          ['pincode', 'పిన్‌కోడ్'],
+          ['gender', 'లింగం'],
+          ['total_land', 'మొత్తం భూమి (ఎకరాల్లో)'],
+        ],
+        kn: [
+          ['farmer_name', 'ರೈತರ ಹೆಸರು'],
+          ['mobile', 'ಮೊಬೈಲ್ ಸಂಖ್ಯೆ'],
+          ['pincode', 'ಪಿನ್‌ಕೋಡ್'],
+          ['gender', 'ಲಿಂಗ'],
+          ['total_land', 'ಒಟ್ಟು ಭೂಮಿ (ಎಕರೆಗಳಲ್ಲಿ)'],
+        ],
+      }[language],
+    );
+    const localizedGender = localizedForm.children.find((child) => child.type === 'RadioButtonsGroup');
+    assert.equal(localizedGender.required, true);
+    assert.deepEqual(
+      localizedGender.data.map((option) => option.id),
+      ['male', 'female', 'other'],
+    );
+    assert.deepEqual(
+      localizedGender.data.map((option) => option.title),
+      {
+        hi: ['पुरुष', 'महिला', 'अन्य'],
+        te: ['పురుషుడు', 'మహిళ', 'ఇతరులు'],
+        kn: ['ಪುರುಷ', 'ಮಹಿಳೆ', 'ಇತರೆ'],
       }[language],
     );
     assert.equal(localizedForm.children.find((child) => child.type === 'Footer').label,
@@ -1465,6 +1512,8 @@ test('farmer registration Flow asks only for name, mobile and pincode in every l
       farmer_name: '${form.farmer_name}',
       mobile: '${form.mobile}',
       pincode: '${form.pincode}',
+      gender: '${form.gender}',
+      total_land: '${form.total_land}',
     });
   }
 });
@@ -1489,7 +1538,7 @@ test('farmer Flow submissions require the active per-session token', () => {
   assert.match(farmerRegistration.parseFarmerRegistrationSubmission(message, 'current-token').error, /expired/);
 });
 
-test('farmer registration accepts the simple pincode form without location lookup or live GPS', () => {
+test('farmer registration accepts required gender and total land without location lookup or live GPS', () => {
   const message = {
     interactive: {
       nfm_reply: {
@@ -1500,6 +1549,8 @@ test('farmer registration accepts the simple pincode form without location looku
             farmer_name: 'Ramesh Kumar',
             mobile: '9876543210',
             pincode: '500001',
+            gender: 'Female',
+            total_land: '2.5',
           },
         }),
       },
@@ -1510,6 +1561,8 @@ test('farmer registration accepts the simple pincode form without location looku
       farmer_name: 'Ramesh Kumar',
       farmer_mobile: '9876543210',
       farmer_pincode: '500001',
+      farmer_gender: 'Female',
+      farmer_total_land: 2.5,
       district: '',
       village: '',
       mandal: '',
@@ -1525,6 +1578,62 @@ test('farmer registration rejects a leading zero before sending a PIN the API ca
   assert.match(result.error, /valid 6-digit pincode/);
 });
 
+test('farmer registration requires a supported gender and non-negative numeric land area', () => {
+  const submission = (data) => ({
+    interactive: {
+      nfm_reply: {
+        name: 'flow',
+        response_json: JSON.stringify({ flow_token: 'current-token', data }),
+      },
+    },
+  });
+  const validValues = {
+    farmer_name: 'Farmer Name',
+    mobile: '9876543210',
+    pincode: '500001',
+    gender: 'Male',
+    total_land: '0',
+  };
+
+  assert.match(
+    farmerRegistration.parseFarmerRegistrationSubmission(
+      submission({ ...validValues, gender: undefined }),
+      'current-token',
+    ).error,
+    /Select a gender/,
+  );
+  assert.match(
+    farmerRegistration.parseFarmerRegistrationSubmission(
+      submission({ ...validValues, gender: 'unknown' }),
+      'current-token',
+    ).error,
+    /Select a gender/,
+  );
+  for (const total_land of ['', '-1', '1.2 acres', '1e3']) {
+    assert.match(
+      farmerRegistration.parseFarmerRegistrationSubmission(
+        submission({ ...validValues, total_land }),
+        'current-token',
+      ).error,
+      /non-negative number/,
+    );
+  }
+  assert.equal(
+    farmerRegistration.parseFarmerRegistrationSubmission(
+      submission({ ...validValues, gender: 'fEmAlE', total_land: '3.25' }),
+      'current-token',
+    ).data.farmer_gender,
+    'Female',
+  );
+  assert.equal(
+    farmerRegistration.parseFarmerRegistrationSubmission(
+      submission({ ...validValues, total_land: '3.25' }),
+      'current-token',
+    ).data.farmer_total_land,
+    3.25,
+  );
+});
+
 test('farmer registration rejects stale lookup data from an older form', () => {
   const message = {
     interactive: {
@@ -1536,6 +1645,8 @@ test('farmer registration rejects stale lookup data from an older form', () => {
             farmer_name: 'Ramesh Kumar',
             mobile: '9876543210',
             pincode: '500002',
+            gender: 'Other',
+            total_land: '1',
             lookup_pincode: '500001',
           },
         }),
@@ -1935,9 +2046,17 @@ test('published VLE and FPO forms forward each submitted PIN without a lookup or
     const menu = await rt.click('en');
     for (const [mobile, pincode] of [['9876543210', '500001'], ['9876543211', '506001']]) {
       await receiveMenuOption(rt, menuOptions(menu)[0]);
-      await rt.submitFlow({ farmer_name: 'Farmer Name', mobile, pincode });
+      await rt.submitFlow({
+        farmer_name: 'Farmer Name',
+        mobile,
+        pincode,
+        gender: 'Female',
+        total_land: '3.5',
+      });
       const req = rt.requests.find(r => r.url.endsWith('/api/' + role + '/farmers') && r.data?.mobile === mobile);
       assert.equal(req?.data.pincode, pincode);
+      assert.equal(req?.data.gender, 'Female');
+      assert.equal(req?.data.total_land, 3.5);
     }
     assert.equal(rt.requests.some(req => req.url.includes('search-pincode')), false);
   }
@@ -1983,7 +2102,13 @@ test('FPO registration uses the configured API, verified sender, PIN lookup and 
     await rt.start();
     const menu = await rt.click('en');
     await receiveMenuOption(rt, menuOptions(menu)[0]);
-    const reply = await rt.submitFlow({ farmer_name: 'Farmer Name', mobile: '9876543210', pincode: '500001' });
+    const reply = await rt.submitFlow({
+      farmer_name: 'Farmer Name',
+      mobile: '9876543210',
+      pincode: '500001',
+      gender: 'Other',
+      total_land: '2.75',
+    });
     const requests = rt.requests.filter(req => req.url.includes('/farmers'));
     assert.equal(requests.length, 1);
     const [req] = requests;
@@ -1994,6 +2119,7 @@ test('FPO registration uses the configured API, verified sender, PIN lookup and 
     assert.match(req.headers['Idempotency-Key'], /^wamid\.test\.\d+:register$/);
     assert.deepEqual(JSON.parse(JSON.stringify(req.data)), {
       name: 'Farmer Name', mobile: '9876543210', pincode: '500001',
+      gender: 'Other', total_land: 2.75,
       district: lookup ? 'District' : '', mandal: lookup ? 'Mandal' : '', village: lookup ? 'Village' : '',
     });
     assert(messages(reply).some(msg => lookup ? /success|registered/i.test(msg.text) : /already/i.test(msg.text)));

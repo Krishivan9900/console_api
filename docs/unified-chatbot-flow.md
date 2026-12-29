@@ -78,7 +78,7 @@ VLE actions use the Farmer Service endpoints `POST /api/vle/farmers`, `GET /api/
 
 Publish the localized Flow assets in `meta-flows/` to WhatsApp and configure a Flow ID for each language: `WHATSAPP_VLE_FARMER_REGISTRATION_FLOW_ID` (English), plus its `_HI`, `_TE`, and `_KN` variants for Add Farmer; and `WHATSAPP_VLE_FARMER_ORDER_FLOW_ID` (English), plus its `_HI`, `_TE`, and `_KN` variants for Farmer Order. The published Farmer Order Flow (`1715690416659313`) remains the English default. Non-English chats require their matching localized Flow ID; if it is missing, the bot returns a localized unavailable message instead of silently showing English labels. FPO and VLE use the same localized form assets, while the verified dashboard role still chooses the correct Farmer Service endpoint. Preserve the registration Flow's first-screen ID as `FARMER_REGISTRATION` and the order screen ID as `FARMER_ORDER`, because submission handling depends on them. The backend finds the farmer by the mobile entered in the order Flow and saves the product with category `other`. Set `FARMER_SERVICE_BASE_URL` to your local service URL for local runs. No separate registration-requirement Flow ID or asset is used.
 
-The `FARMER_REGISTRATION` form contains only Farmer Name, Mobile Number, and Pincode. Farmer Order is a separate `FARMER_ORDER` form containing the farmer's phone number and product name.
+The `FARMER_REGISTRATION` form collects Farmer Name, Mobile Number, Pincode, a required Gender radio selection, and required Total Land in acres. Farmer Order is a separate `FARMER_ORDER` form containing the farmer's phone number and product name.
 
 ### WhatsApp voice message transcription
 

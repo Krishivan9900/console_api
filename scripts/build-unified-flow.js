@@ -475,6 +475,8 @@ function buildUnifiedFlow({
       name: '{{farmer_name}}',
       mobile: '{{farmer_mobile}}',
       pincode: '{{farmer_pincode}}',
+      gender: '{{farmer_gender}}',
+      total_land: '{{farmer_total_land}}',
       district: '{{http_response.data.District}}',
       mandal: '{{http_response.data.Talukka}}',
       village: '{{http_response.data.Talukka}}',

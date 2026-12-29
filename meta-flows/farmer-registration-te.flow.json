@@ -38,6 +38,27 @@
                 "helper-text": "చెల్లుబాటు అయ్యే 6-అంకెల పిన్‌కోడ్ నమోదు చేయండి"
               },
               {
+                "type": "RadioButtonsGroup",
+                "name": "gender",
+                "label": "లింగం",
+                "required": true,
+                "data": [
+                  { "id": "male", "title": "పురుషుడు" },
+                  { "id": "female", "title": "మహిళ" },
+                  { "id": "other", "title": "ఇతరులు" }
+                ]
+              },
+              {
+                "type": "TextInput",
+                "name": "total_land",
+                "label": "మొత్తం భూమి (ఎకరాల్లో)",
+                "input-type": "number",
+                "required": true,
+                "pattern": "^(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?$",
+                "max-chars": 12,
+                "helper-text": "మొత్తం భూమిని ఎకరాల్లో నమోదు చేయండి"
+              },
+              {
                 "type": "Footer",
                 "label": "సమర్పించండి",
                 "on-click-action": {
@@ -45,7 +66,9 @@
                   "payload": {
                     "farmer_name": "${form.farmer_name}",
                     "mobile": "${form.mobile}",
-                    "pincode": "${form.pincode}"
+                    "pincode": "${form.pincode}",
+                    "gender": "${form.gender}",
+                    "total_land": "${form.total_land}"
                   }
                 }
               }

@@ -207,13 +207,30 @@ const executeNode = async ({ bot, session, currentNode }) => {
       }
       // Replace variables
       requestBody = (0, utils_2.replaceVariables)(requestBody, session.variables || {});
-      if (isFarmerServiceRequest && requestMethod === 'POST' && /^\/api\/(?:fpo|vle)\/farmers\/?$/.test(farmerRequestPath)) {
+      if (
+        isFarmerServiceRequest &&
+        requestMethod === 'POST' &&
+        /^\/api\/(?:fpo|vle)\/farmers\/?$/.test(farmerRequestPath) &&
+        requestBody &&
+        typeof requestBody === 'object' &&
+        !Array.isArray(requestBody)
+      ) {
         const variables = session.variables || {};
         // Older published forms skip the lookup and omit the PIN from the save template.
         // Only use a submitted PIN for the farmer whose form supplied it.
         if (variables.farmer_mobile && requestBody?.mobile === variables.farmer_mobile &&
             /^[1-9]\d{5}$/.test(variables.farmer_pincode)) {
           requestBody = { ...requestBody, pincode: variables.farmer_pincode };
+        }
+        if (['Male', 'Female', 'Other'].includes(variables.farmer_gender)) {
+          requestBody = { ...requestBody, gender: variables.farmer_gender };
+        } else {
+          delete requestBody.gender;
+        }
+        if (Number.isFinite(variables.farmer_total_land) && variables.farmer_total_land >= 0) {
+          requestBody = { ...requestBody, total_land: variables.farmer_total_land };
+        } else {
+          delete requestBody.total_land;
         }
         if (farmerRequestPath.startsWith('/api/fpo/')) {
           const lookup = variables.http_response?.success === true ? variables.http_response.data : null;

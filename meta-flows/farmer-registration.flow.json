@@ -41,6 +41,27 @@
                 "helper-text": "Enter a valid 6-digit pincode"
               },
               {
+                "type": "RadioButtonsGroup",
+                "name": "gender",
+                "label": "Gender",
+                "required": true,
+                "data": [
+                  { "id": "male", "title": "Male" },
+                  { "id": "female", "title": "Female" },
+                  { "id": "other", "title": "Other" }
+                ]
+              },
+              {
+                "type": "TextInput",
+                "name": "total_land",
+                "label": "Total Land (acres)",
+                "input-type": "number",
+                "required": true,
+                "pattern": "^(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?$",
+                "max-chars": 12,
+                "helper-text": "Enter total land in acres"
+              },
+              {
                 "type": "Footer",
                 "label": "Submit Registration",
                 "on-click-action": {
@@ -48,7 +69,9 @@
                   "payload": {
                     "farmer_name": "${form.farmer_name}",
                     "mobile": "${form.mobile}",
-                    "pincode": "${form.pincode}"
+                    "pincode": "${form.pincode}",
+                    "gender": "${form.gender}",
+                    "total_land": "${form.total_land}"
                   }
                 }
               }

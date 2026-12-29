@@ -34,6 +34,17 @@ function parseFarmerRegistrationSubmission(message, expectedFlowToken) {
   const name = typeof values.farmer_name === 'string' ? values.farmer_name.trim() : '';
   const mobile = normalizeFarmerMobile(values.mobile);
   const pincode = typeof values.pincode === 'string' ? values.pincode.trim() : '';
+  const genderValue = typeof values.gender === 'string' ? values.gender.trim().toLowerCase() : '';
+  const gender = ['male', 'female', 'other'].includes(genderValue)
+    ? `${genderValue[0].toUpperCase()}${genderValue.slice(1)}`
+    : null;
+  const totalLandValue =
+    typeof values.total_land === 'number' && Number.isFinite(values.total_land)
+      ? String(values.total_land)
+      : typeof values.total_land === 'string'
+        ? values.total_land.trim()
+        : '';
+  const totalLand = Number(totalLandValue);
   const district = typeof values.district === 'string' ? values.district.trim() : '';
   const village = typeof values.village === 'string' ? values.village.trim() : '';
   const mandal = typeof values.mandal === 'string' ? values.mandal.trim() : '';
@@ -48,6 +59,12 @@ function parseFarmerRegistrationSubmission(message, expectedFlowToken) {
   if (!/^[1-9]\d{5}$/.test(pincode)) {
     return { error: 'Enter a valid 6-digit pincode.' };
   }
+  if (!gender) {
+    return { error: 'Select a gender.' };
+  }
+  if (!/^(?:0|[1-9]\d*)(?:\.\d+)?$/.test(totalLandValue) || !Number.isFinite(totalLand)) {
+    return { error: 'Enter total land in acres as a non-negative number.' };
+  }
   if (lookupPincode && lookupPincode !== pincode) {
     return { error: 'Pincode changed. Find the location again before submitting.' };
   }
@@ -56,6 +73,8 @@ function parseFarmerRegistrationSubmission(message, expectedFlowToken) {
       farmer_name: name,
       farmer_mobile: mobile,
       farmer_pincode: pincode,
+      farmer_gender: gender,
+      farmer_total_land: totalLand,
       district: district,
       village: village,
       mandal: mandal,
