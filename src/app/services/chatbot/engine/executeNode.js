@@ -490,7 +490,7 @@ const executeNode = async ({ bot, session, currentNode }) => {
                     : name;
                 const pin = /^[1-9]\d{5}$/.test(farmer.pincode) ? `PIN ${farmer.pincode}` : '';
                 const location = [farmer.village, pin].filter(Boolean).join(' · ') || 'No village';
-                return `${index + 1}. ${deDuplicatedName} — ${farmer.mobile || 'No mobile'} — ${location}${requirementSummary}${orderDateSummary}`;
+                return `${index + 1}. ${deDuplicatedName} — ${farmer.mobile || 'No mobile'} — ${location}${createdDateSummary}${requirementSummary}${orderDateSummary}`;
               }),
               ...(pagination
                 ? [

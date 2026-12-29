@@ -561,11 +561,6 @@ test('legacy VLE action lists are replaced with role-specific farmer labels', as
       type: 'interactive',
       interactive: { button_reply: menu.interactive.action.buttons[0].reply },
     });
-    await rt.submitFlow({
-      farmer_name: 'Ramesh Kumar',
-      mobile: '9876543210',
-      pincode: '500001',
-    });
     assert.equal(rt.current().data.key, '@whatsapp/send-business-flow');
   }
 });
