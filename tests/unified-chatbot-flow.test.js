@@ -26,7 +26,13 @@ function loadModule(file, mocks, environment = {}) {
         env: {
           KRISHIVAN_INTERNAL_API_KEY: 'test-internal-key',
           WHATSAPP_VLE_FARMER_REGISTRATION_FLOW_ID: 'test-farmer-registration-flow',
+          WHATSAPP_VLE_FARMER_REGISTRATION_FLOW_ID_HI: 'test-farmer-registration-flow-hi',
+          WHATSAPP_VLE_FARMER_REGISTRATION_FLOW_ID_TE: 'test-farmer-registration-flow-te',
+          WHATSAPP_VLE_FARMER_REGISTRATION_FLOW_ID_KN: 'test-farmer-registration-flow-kn',
           WHATSAPP_VLE_FARMER_ORDER_FLOW_ID: 'test-farmer-order-flow',
+          WHATSAPP_VLE_FARMER_ORDER_FLOW_ID_HI: 'test-farmer-order-flow-hi',
+          WHATSAPP_VLE_FARMER_ORDER_FLOW_ID_TE: 'test-farmer-order-flow-te',
+          WHATSAPP_VLE_FARMER_ORDER_FLOW_ID_KN: 'test-farmer-order-flow-kn',
           ...environment,
         },
       },
@@ -1189,6 +1195,46 @@ test('a VLE Farmer Order button uses the published Flow ID when no environment I
   });
 });
 
+test('FPO and VLE registration and order forms use the selected language Flow IDs', async () => {
+  for (const role of ['vle', 'fpo']) {
+    for (const language of ['en', 'hi', 'te', 'kn']) {
+      for (const [action, flowId, screen] of [
+        [
+          'register',
+          `test-farmer-registration-flow${language === 'en' ? '' : `-${language}`}`,
+          'FARMER_REGISTRATION',
+        ],
+        ['order', `test-farmer-order-flow${language === 'en' ? '' : `-${language}`}`, 'FARMER_ORDER'],
+      ]) {
+        const rt = runtime({ dashboardRole: role });
+        await rt.start();
+        const menu = await rt.click(language);
+        const option = menuOptions(menu).find((row) => row.id.endsWith(`/${action}`));
+        const opened = await receiveMenuOption(rt, option);
+        const form = messages(opened).find((message) => message?.interactive?.type === 'flow');
+        assert.equal(form.interactive.action.parameters.flow_id, flowId, `${role} ${language} ${action}`);
+        assert.deepEqual(
+          JSON.parse(JSON.stringify(form.interactive.action.parameters.flow_action_payload)),
+          { screen },
+        );
+      }
+    }
+  }
+});
+
+test('non-English farmer forms never silently fall back to the English Flow ID', async () => {
+  const rt = runtime({
+    dashboardRole: 'vle',
+    environment: { WHATSAPP_VLE_FARMER_REGISTRATION_FLOW_ID_KN: '' },
+  });
+  await rt.start();
+  const menu = await rt.click('kn');
+  const option = menuOptions(menu).find((row) => row.id.endsWith('/register'));
+  const response = await receiveMenuOption(rt, option);
+  assert.equal(messages(response).some((message) => message?.interactive?.type === 'flow'), false);
+  assert.match(response.text, /ರೈತರ ನೋಂದಣಿ ಈಗ ಲಭ್ಯವಿಲ್ಲ/);
+});
+
 test('Add Farmer opens the simple registration screen', async () => {
   const rt = runtime({ dashboardRole: 'vle' });
   await rt.start();
@@ -1396,11 +1442,21 @@ test('farmer registration Flow asks only for name, mobile and pincode in every l
   for (const language of ['hi', 'te', 'kn']) {
     const localized = require(`../meta-flows/farmer-registration-${language}.flow.json`);
     assert.equal(localized.screens.length, 1);
+    assert.equal(
+      localized.screens[0].title,
+      { hi: 'किसान पंजीकरण', te: 'రైతు నమోదు', kn: 'ರೈತರ ನೋಂದಣಿ' }[language],
+    );
     const localizedForm = localized.screens[0].layout.children.find((child) => child.type === 'Form');
     assert.deepEqual(
-      localizedForm.children.filter((child) => child.type === 'TextInput').map((field) => field.name),
-      ['farmer_name', 'mobile', 'pincode'],
+      localizedForm.children.filter((child) => child.type === 'TextInput').map((field) => [field.name, field.label]),
+      {
+        hi: [['farmer_name', 'किसान का नाम'], ['mobile', 'मोबाइल नंबर'], ['pincode', 'पिनकोड']],
+        te: [['farmer_name', 'రైతు పేరు'], ['mobile', 'మొబైల్ నంబర్'], ['pincode', 'పిన్‌కోడ్']],
+        kn: [['farmer_name', 'ರೈತರ ಹೆಸರು'], ['mobile', 'ಮೊಬೈಲ್ ಸಂಖ್ಯೆ'], ['pincode', 'ಪಿನ್‌ಕೋಡ್']],
+      }[language],
     );
+    assert.equal(localizedForm.children.find((child) => child.type === 'Footer').label,
+      { hi: 'जमा करें', te: 'సమర్పించండి', kn: 'ಸಲ್ಲಿಸಿ' }[language]);
     assert.equal(
       localizedForm.children.some((child) => child.type === 'CheckboxGroup'),
       false,
@@ -1514,10 +1570,22 @@ test('Farmer Order submission saves the product as a requirement using the farme
   });
   for (const language of ['hi', 'te', 'kn']) {
     const localized = require(`../meta-flows/farmer-order-${language}.flow.json`);
+    assert.equal(
+      localized.screens[0].title,
+      {
+        hi: 'किसान ऑर्डर जोड़ें',
+        te: 'రైతు ఆర్డర్ జోడించండి',
+        kn: 'ರೈತರ ಆರ್ಡರ್ ಸೇರಿಸಿ',
+      }[language],
+    );
     const localizedForm = localized.screens[0].layout.children.find((child) => child.type === 'Form');
     assert.deepEqual(
-      localizedForm.children.filter((child) => child.type !== 'Footer').map((field) => field.name),
-      ['mobile', 'product'],
+      localizedForm.children.filter((child) => child.type !== 'Footer').map((field) => [field.name, field.label]),
+      {
+        hi: [['mobile', 'किसान का फ़ोन नंबर'], ['product', 'उत्पाद का नाम']],
+        te: [['mobile', 'రైతు ఫోన్ నంబర్'], ['product', 'ఉత్పత్తి పేరు']],
+        kn: [['mobile', 'ರೈತರ ಫೋನ್ ಸಂಖ್ಯೆ'], ['product', 'ಉತ್ಪನ್ನದ ಹೆಸರು']],
+      }[language],
     );
     assert.deepEqual(
       localizedForm.children

@@ -22,6 +22,32 @@ class MessageController {
     constructor() {
         const voiceFarmerConfirmId = 'voice-farmer:confirm';
         const voiceFarmerCancelId = 'voice-farmer:cancel';
+        const aiSupportPrompts = {
+            en: {
+                question: 'Please send a text question or crop image, or send menu to return to the options.',
+                unavailable: 'AI support is unavailable right now. Please try again later or send menu to return to the options.',
+                imageUnavailable: 'We could not analyze that image right now. Please try another clear crop photo or send menu to return to the options.',
+            },
+            hi: {
+                question: 'कृपया अपना सवाल लिखें या फसल की तस्वीर भेजें। विकल्पों पर लौटने के लिए menu भेजें।',
+                unavailable: 'AI सहायता अभी उपलब्ध नहीं है। कृपया बाद में फिर कोशिश करें या विकल्पों पर लौटने के लिए menu भेजें।',
+                imageUnavailable: 'तस्वीर का विश्लेषण नहीं हो सका। कृपया फसल की एक स्पष्ट तस्वीर भेजें या विकल्पों पर लौटने के लिए menu भेजें।',
+            },
+            te: {
+                question: 'దయచేసి మీ ప్రశ్నను టైప్ చేయండి లేదా పంట ఫోటో పంపండి. ఎంపికలకు తిరిగి వెళ్లడానికి menu పంపండి.',
+                unavailable: 'AI సహాయం ప్రస్తుతం అందుబాటులో లేదు. తర్వాత మళ్లీ ప్రయత్నించండి లేదా ఎంపికలకు తిరిగి వెళ్లడానికి menu పంపండి.',
+                imageUnavailable: 'ఈ చిత్రాన్ని విశ్లేషించలేకపోయాము. స్పష్టమైన పంట ఫోటోను మళ్లీ పంపండి లేదా ఎంపికలకు తిరిగి వెళ్లడానికి menu పంపండి.',
+            },
+            kn: {
+                question: 'ದಯವಿಟ್ಟು ನಿಮ್ಮ ಪ್ರಶ್ನೆಯನ್ನು ಟೈಪ್ ಮಾಡಿ ಅಥವಾ ಬೆಳೆಯ ಫೋಟೋ ಕಳುಹಿಸಿ. ಆಯ್ಕೆಗಳಿಗೆ ಹಿಂತಿರುಗಲು menu ಕಳುಹಿಸಿ.',
+                unavailable: 'AI ಸಹಾಯ ಈಗ ಲಭ್ಯವಿಲ್ಲ. ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ ಅಥವಾ ಆಯ್ಕೆಗಳಿಗೆ ಹಿಂತಿರುಗಲು menu ಕಳುಹಿಸಿ.',
+                imageUnavailable: 'ಈ ಚಿತ್ರವನ್ನು ವಿಶ್ಲೇಷಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ಸ್ಪಷ್ಟವಾದ ಬೆಳೆ ಫೋಟೋವನ್ನು ಮತ್ತೆ ಕಳುಹಿಸಿ ಅಥವಾ ಆಯ್ಕೆಗಳಿಗೆ ಹಿಂತಿರುಗಲು menu ಕಳುಹಿಸಿ.',
+            },
+        };
+        const aiSupportText = (variables, key) => {
+            const language = String(variables?.service_language || 'en').toLowerCase();
+            return (aiSupportPrompts[language] || aiSupportPrompts.en)[key];
+        };
         const voiceFarmerConfirmation = (retryingRequirements = false) => ({
             type: 'interactive',
             interactive: {
@@ -415,6 +441,7 @@ class MessageController {
                                 const sessionVariables = activeSession?.variables || {};
                                 const farmerCaptureMode = sessionVariables.farmer_capture_mode;
                                 const aiSupportActive = sessionVariables.ai_support_active === true;
+                                const aiSupportImage = aiSupportActive && message.type === 'image';
                                 const transcribeIncomingAudio =
                                     message.type === 'audio' &&
                                     (process.env.WHATSAPP_AUDIO_TRANSCRIPTION_ENABLED?.trim().toLowerCase() === 'true' ||
@@ -509,11 +536,10 @@ class MessageController {
                                                 ai_support_history: [],
                                             },
                                         }));
-                                } else if (aiSupportActive && messageText) {
+                                } else if (aiSupportActive && (messageText || aiSupportImage)) {
                                     persistedContent = message;
                                 } else if (aiSupportActive) {
-                                    farmerCapturePrompt =
-                                        'Please send your AI support question as a text message, or send menu to return to the options.';
+                                    farmerCapturePrompt = aiSupportText(sessionVariables, 'question');
                                 } else if (farmerCaptureMode === 'voice' && message.type === 'text') {
                                     farmerCapturePrompt = 'Please send a voice note, or send menu to return to the options.';
                                 } else if (farmerCaptureMode === 'text' && message.type !== 'text') {
@@ -625,16 +651,35 @@ class MessageController {
                                     );
                                     return;
                                 }
-                                if (aiSupportActive && messageText) {
+                                if (aiSupportActive && (messageText || aiSupportImage)) {
                                     let result;
                                     try {
-                                        result = await runStage('OpenAI AI support response', () =>
-                                            aiSupport_service_1.answerQuestion({
-                                                question: messageText,
-                                                history: Array.isArray(sessionVariables.ai_support_history)
-                                                    ? sessionVariables.ai_support_history
-                                                    : [],
-                                            }));
+                                        const history = Array.isArray(sessionVariables.ai_support_history)
+                                            ? sessionVariables.ai_support_history
+                                            : [];
+                                        const language = sessionVariables.service_language || 'en';
+                                        if (aiSupportImage) {
+                                            if (!message.image?.id) {
+                                                throw new Error('Incoming WhatsApp crop image is missing its Meta media ID.');
+                                            }
+                                            const media = await runStage('AI crop image download', () =>
+                                                meta_service_1.default.downloadMediaBuffer(message.image.id));
+                                            result = await runStage('OpenAI crop image analysis', () =>
+                                                aiSupport_service_1.analyzeCropImage({
+                                                    buffer: media?.buffer,
+                                                    mimeType: media?.mimeType || message.image.mime_type,
+                                                    question: message.image.caption || '',
+                                                    history,
+                                                    language,
+                                                }));
+                                        } else {
+                                            result = await runStage('OpenAI AI support response', () =>
+                                                aiSupport_service_1.answerQuestion({
+                                                    question: messageText,
+                                                    history,
+                                                    language,
+                                                }));
+                                        }
                                     } catch (error) {
                                         console.error(
                                             '[WhatsApp AI support] Could not answer question',
@@ -645,7 +690,9 @@ class MessageController {
                                             message.from,
                                             {
                                                 type: 'text',
-                                                text: 'AI support is unavailable right now. Please try again later or send menu to return to the options.',
+                                                text: aiSupportImage
+                                                    ? aiSupportText(sessionVariables, 'imageUnavailable')
+                                                    : aiSupportText(sessionVariables, 'unavailable'),
                                             },
                                             'AI support unavailable notice',
                                         );
@@ -655,7 +702,10 @@ class MessageController {
                                         ...(Array.isArray(sessionVariables.ai_support_history)
                                             ? sessionVariables.ai_support_history
                                             : []),
-                                        { role: 'user', content: messageText },
+                                        {
+                                            role: 'user',
+                                            content: messageText || `[Crop image] ${message.image.caption || ''}`.trim(),
+                                        },
                                         { role: 'assistant', content: result.text },
                                     ].slice(-8);
                                     await runStage('AI support history update', () =>

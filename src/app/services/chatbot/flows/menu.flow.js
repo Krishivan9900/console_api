@@ -17,25 +17,25 @@ const farmerInputPrompts = {
     en: {
         voice: 'Please send a voice note with the farmer name, mobile number, pincode, and any location or input requirements.',
         text: 'Please type the farmer name, mobile number, pincode, and any location or input requirements in one message.',
-        ai: 'Ask your farming or Krishivan service question. Send menu to return to the options.',
+        ai: 'Ask a farming or Krishivan service question, or send a crop photo for analysis. Send menu to return to the options.',
         unavailable: 'This option is not configured yet. Please contact your administrator.',
     },
     hi: {
         voice: 'किसान का नाम, मोबाइल नंबर, पिनकोड और अन्य जानकारी बोलकर एक वॉइस नोट भेजें।',
         text: 'किसान का नाम, मोबाइल नंबर, पिनकोड और अन्य जानकारी एक संदेश में लिखें।',
-        ai: 'खेती या कृषिवन सेवा से जुड़ा अपना सवाल पूछें। विकल्पों पर लौटने के लिए menu भेजें।',
+        ai: 'खेती या कृषिवन सेवा से जुड़ा सवाल पूछें या फसल की तस्वीर भेजें। विकल्पों पर लौटने के लिए menu भेजें।',
         unavailable: 'यह विकल्प अभी कॉन्फ़िगर नहीं है। कृपया अपने व्यवस्थापक से संपर्क करें।',
     },
     te: {
         voice: 'రైతు పేరు, మొబైల్ నంబర్, పిన్‌కోడ్ మరియు ఇతర వివరాలతో వాయిస్ మెసేజ్ పంపండి.',
         text: 'రైతు పేరు, మొబైల్ నంబర్, పిన్‌కోడ్ మరియు ఇతర వివరాలను ఒక మెసేజ్‌లో టైప్ చేయండి.',
-        ai: 'వ్యవసాయం లేదా కృషివన్ సేవల గురించి మీ ప్రశ్న అడగండి. ఎంపికలకు తిరిగి వెళ్లడానికి menu పంపండి.',
+        ai: 'వ్యవసాయం లేదా కృషివన్ సేవల గురించి ప్రశ్న అడగండి లేదా పంట ఫోటో పంపండి. ఎంపికలకు తిరిగి వెళ్లడానికి menu పంపండి.',
         unavailable: 'ఈ ఎంపిక ఇంకా కాన్ఫిగర్ కాలేదు. దయచేసి మీ నిర్వాహకుడిని సంప్రదించండి.',
     },
     kn: {
         voice: 'ರೈತರ ಹೆಸರು, ಮೊಬೈಲ್ ಸಂಖ್ಯೆ, ಪಿನ್‌ಕೋಡ್ ಮತ್ತು ಇತರ ವಿವರಗಳನ್ನು ಧ್ವನಿ ಸಂದೇಶದಲ್ಲಿ ಕಳುಹಿಸಿ.',
         text: 'ರೈತರ ಹೆಸರು, ಮೊಬೈಲ್ ಸಂಖ್ಯೆ, ಪಿನ್‌ಕೋಡ್ ಮತ್ತು ಇತರ ವಿವರಗಳನ್ನು ಒಂದೇ ಸಂದೇಶದಲ್ಲಿ ಟೈಪ್ ಮಾಡಿ.',
-        ai: 'ಕೃಷಿ ಅಥವಾ ಕೃಷಿವನ್ ಸೇವೆಗಳ ಬಗ್ಗೆ ನಿಮ್ಮ ಪ್ರಶ್ನೆಯನ್ನು ಕೇಳಿ. ಆಯ್ಕೆಗಳಿಗೆ ಹಿಂತಿರುಗಲು menu ಕಳುಹಿಸಿ.',
+        ai: 'ಕೃಷಿ ಅಥವಾ ಕೃಷಿವನ್ ಸೇವೆಗಳ ಬಗ್ಗೆ ಪ್ರಶ್ನೆ ಕೇಳಿ ಅಥವಾ ಬೆಳೆಯ ಫೋಟೋ ಕಳುಹಿಸಿ. ಆಯ್ಕೆಗಳಿಗೆ ಹಿಂತಿರುಗಲು menu ಕಳುಹಿಸಿ.',
         unavailable: 'ಈ ಆಯ್ಕೆಯನ್ನು ಇನ್ನೂ ಹೊಂದಿಸಲಾಗಿಲ್ಲ. ದಯವಿಟ್ಟು ನಿಮ್ಮ ನಿರ್ವಾಹಕರನ್ನು ಸಂಪರ್ಕಿಸಿ.',
     },
 };

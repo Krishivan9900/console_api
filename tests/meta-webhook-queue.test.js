@@ -289,6 +289,59 @@ test('AI support rejects missing credentials, empty questions and API errors', a
   await assert.rejects(aiSupportService.answerQuestion({ question: 'help' }), /HTTP 429/);
 });
 
+test('OpenAI analyzes a crop image and constrains the answer to the selected language', async t => {
+  const previousKey = process.env.OPENAI_API_KEY;
+  const previousModel = process.env.OPENAI_AI_SUPPORT_IMAGE_MODEL;
+  t.after(() => {
+    if (previousKey === undefined) delete process.env.OPENAI_API_KEY;
+    else process.env.OPENAI_API_KEY = previousKey;
+    if (previousModel === undefined) delete process.env.OPENAI_AI_SUPPORT_IMAGE_MODEL;
+    else process.env.OPENAI_AI_SUPPORT_IMAGE_MODEL = previousModel;
+  });
+  process.env.OPENAI_API_KEY = 'test-openai-key';
+  process.env.OPENAI_AI_SUPPORT_IMAGE_MODEL = 'test-vision-model';
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    assert.equal(url, 'https://api.openai.com/v1/chat/completions');
+    const request = JSON.parse(options.body);
+    assert.equal(request.model, 'test-vision-model');
+    assert.equal(request.max_tokens, 600);
+    assert.match(request.messages[0].content, /only in Telugu/);
+    const userContent = request.messages.at(-1).content;
+    assert.equal(userContent[0].text, 'ఈ చిత్రంలోని పంటకు ఏమైంది?');
+    assert.equal(userContent[1].type, 'image_url');
+    assert.equal(userContent[1].image_url.url, `data:image/jpeg;base64,${Buffer.from('crop-photo').toString('base64')}`);
+    assert.equal(userContent[1].image_url.detail, 'high');
+    return { ok: true, json: async () => ({ choices: [{ message: { content: 'నీటి ఒత్తిడి లక్షణాలు కనిపిస్తున్నాయి.' } }] }) };
+  });
+
+  const answer = await aiSupportService.analyzeCropImage({
+    buffer: Buffer.from('crop-photo'),
+    mimeType: 'image/jpeg; charset=binary',
+    question: 'ఈ చిత్రంలోని పంటకు ఏమైంది?',
+    language: 'te',
+  });
+  assert.deepEqual(answer, {
+    text: 'నీటి ఒత్తిడి లక్షణాలు కనిపిస్తున్నాయి.',
+    model: 'test-vision-model',
+  });
+  await assert.rejects(
+    aiSupportService.analyzeCropImage({
+      buffer: Buffer.from('image'),
+      mimeType: 'image/gif',
+      language: 'te',
+    }),
+    /Unsupported WhatsApp image MIME type/,
+  );
+  await assert.rejects(
+    aiSupportService.analyzeCropImage({
+      buffer: Buffer.alloc(aiSupportService.MAX_IMAGE_BYTES + 1),
+      mimeType: 'image/jpeg',
+      language: 'te',
+    }),
+    /no larger than 10 MB/,
+  );
+});
+
 test('voice farmer creation uses verified role-specific farmer and requirement endpoints', async () => {
   for (const role of ['vle', 'fpo']) {
     const requests = [];
@@ -454,6 +507,7 @@ function webhookController(enqueueMetaWebhook, options = {}) {
       },
       aiSupport_service_1: options.aiSupportService || {
         answerQuestion: async ({ question }) => ({ text: question, model: 'test-support-model' }),
+        analyzeCropImage: async () => ({ text: 'Image analyzed.', model: 'test-support-model' }),
       },
       uploadMenu: options.uploadMenu || {
         farmerServicesMenu: (language, role) => ({
@@ -851,6 +905,76 @@ test('AI Support answers questions, keeps short history, and returns to the farm
   assert.equal(session.variables.ai_support_history.length, 0);
   assert.equal(sent[1][2].interactive.type, 'list');
   assert.equal(sent[1][2].interactive.body.text, 'te:fpo');
+});
+
+test('AI Support downloads farmer crop images and responds in the session language', async () => {
+  const session = {
+    id: 'ai-image-session',
+    variables: {
+      phone_number: '919372597458',
+      dashboard_role: 'vle',
+      service_language: 'te',
+      ai_support_active: true,
+      ai_support_history: [],
+    },
+  };
+  const sent = [];
+  const analyses = [];
+  const downloads = [];
+  const controller = webhookController(async () => 1, {
+    env: { OPENAI_API_KEY: 'test-openai-key' },
+    messageService: {
+      claimInboundMessage: async () => true,
+      completeInboundMessage: async () => {},
+      failInboundMessage: async () => {},
+      runInSenderQueue: (_sender, task) => task(),
+      saveIncomingMessage: async message => sent.push({ persisted: message }),
+      sendChatBotMessage: async (...args) => sent.push(args),
+    },
+    chatSessionModel: {
+      findActiveByPhoneNumberId: async () => session,
+      update: async (_id, update) => Object.assign(session, update),
+    },
+    downloadMediaBuffer: async mediaId => {
+      downloads.push(mediaId);
+      return { buffer: Buffer.from('crop-image'), mimeType: 'image/jpeg' };
+    },
+    aiSupportService: {
+      answerQuestion: async () => ({ text: 'Unexpected text path.', model: 'test-model' }),
+      analyzeCropImage: async input => {
+        analyses.push(input);
+        return { text: 'ఈ వరి ఆకులపై మచ్చలు కనిపిస్తున్నాయి.', model: 'test-vision-model' };
+      },
+    },
+  });
+
+  await controller.processWebhookPayload({
+    entry: [{
+      id: 'waba',
+      changes: [{
+        field: 'messages',
+        value: {
+          metadata: { phone_number_id: 'phone-id' },
+          messages: [{
+            id: 'wamid.ai-crop-image',
+            from: 'sender',
+            type: 'image',
+            image: { id: 'crop-media-id', mime_type: 'image/jpeg', caption: 'ఈ వరి ఆకులపై ఏమి సమస్య?' },
+          }],
+        },
+      }],
+    }],
+  });
+
+  assert.deepEqual(downloads, ['crop-media-id']);
+  assert.equal(analyses.length, 1);
+  assert.equal(analyses[0].buffer.toString(), 'crop-image');
+  assert.equal(analyses[0].mimeType, 'image/jpeg');
+  assert.equal(analyses[0].question, 'ఈ వరి ఆకులపై ఏమి సమస్య?');
+  assert.equal(analyses[0].language, 'te');
+  assert.equal(sent[0].persisted.content.image.id, 'crop-media-id');
+  assert.equal(sent[1][2].text, 'ఈ వరి ఆకులపై మచ్చలు కనిపిస్తున్నాయి.');
+  assert.equal(session.variables.ai_support_history[0].content, '[Crop image] ఈ వరి ఆకులపై ఏమి సమస్య?');
 });
 
 test('cancelling voice farmer confirmation clears the pending details without saving', async () => {

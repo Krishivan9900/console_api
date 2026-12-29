@@ -51,20 +51,38 @@ const executeNode = async ({ bot, session, currentNode }) => {
           : 'en';
     const isOrderForm = data.attributes?.isOrderForm === true;
     const configKey = isOrderForm ? 'WHATSAPP_VLE_FARMER_ORDER_FLOW_ID' : 'WHATSAPP_VLE_FARMER_REGISTRATION_FLOW_ID';
+    const localizedFlowId = process.env[`${configKey}_${language.toUpperCase()}`]?.trim();
     const flowId =
-      process.env[`${configKey}_${language.toUpperCase()}`]?.trim() ||
-      process.env[configKey]?.trim() ||
-      (isOrderForm ? DEFAULT_FARMER_ORDER_FLOW_ID : undefined);
+      localizedFlowId ||
+      (language === 'en'
+        ? process.env[configKey]?.trim() || (isOrderForm ? DEFAULT_FARMER_ORDER_FLOW_ID : undefined)
+        : undefined);
     if (!flowId) {
       console.error(
-        `WhatsApp VLE ${isOrderForm ? 'order' : 'registration'} Flow ID is not configured for language:`,
+        `WhatsApp farmer ${isOrderForm ? 'order' : 'registration'} Flow ID is not configured for language:`,
         language,
       );
+      const unavailable = {
+        en: {
+          order: 'Farmer orders are temporarily unavailable. Please try again later.',
+          registration: 'Farmer registration is temporarily unavailable. Please try again later.',
+        },
+        hi: {
+          order: 'किसान ऑर्डर अभी उपलब्ध नहीं हैं। कृपया बाद में फिर कोशिश करें।',
+          registration: 'किसान पंजीकरण अभी उपलब्ध नहीं है। कृपया बाद में फिर कोशिश करें।',
+        },
+        te: {
+          order: 'రైతు ఆర్డర్లు ప్రస్తుతం అందుబాటులో లేవు. దయచేసి తర్వాత మళ్లీ ప్రయత్నించండి.',
+          registration: 'రైతు నమోదు ప్రస్తుతం అందుబాటులో లేదు. దయచేసి తర్వాత మళ్లీ ప్రయత్నించండి.',
+        },
+        kn: {
+          order: 'ರೈತರ ಆರ್ಡರ್‌ಗಳು ಈಗ ಲಭ್ಯವಿಲ್ಲ. ದಯವಿಟ್ಟು ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
+          registration: 'ರೈತರ ನೋಂದಣಿ ಈಗ ಲಭ್ಯವಿಲ್ಲ. ದಯವಿಟ್ಟು ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
+        },
+      };
       return {
         type: 'text',
-        text: isOrderForm
-          ? 'Farmer orders are temporarily unavailable. Please try again later.'
-          : 'Farmer registration is temporarily unavailable. Please try again later.',
+        text: unavailable[language][isOrderForm ? 'order' : 'registration'],
       };
     }
     const flowToken = randomUUID();
