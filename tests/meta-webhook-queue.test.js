@@ -12,6 +12,7 @@ const {
   AUDIO_MAX_BYTES,
 } = require('../src/app/services/audioTranscription.service');
 const voiceFarmerService = require('../src/app/services/whatsappVoiceFarmer.service');
+const aiSupportService = require('../src/app/services/chatbot/aiSupport.service');
 
 function moduleFrom(file, mocks, env = {}) {
   const exports = {};
@@ -232,6 +233,62 @@ test('OpenAI extracts explicit farmer details and formats a preview without inve
   assert.equal(formatFarmerAudioPreview(null), null);
 });
 
+test('OpenAI AI support sends bounded chat history and returns the model answer', async t => {
+  const previousKey = process.env.OPENAI_API_KEY;
+  const previousModel = process.env.OPENAI_AI_SUPPORT_MODEL;
+  t.after(() => {
+    if (previousKey === undefined) delete process.env.OPENAI_API_KEY;
+    else process.env.OPENAI_API_KEY = previousKey;
+    if (previousModel === undefined) delete process.env.OPENAI_AI_SUPPORT_MODEL;
+    else process.env.OPENAI_AI_SUPPORT_MODEL = previousModel;
+  });
+  process.env.OPENAI_API_KEY = 'test-openai-key';
+  process.env.OPENAI_AI_SUPPORT_MODEL = 'test-support-model';
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    assert.equal(url, 'https://api.openai.com/v1/chat/completions');
+    assert.equal(options.headers.Authorization, 'Bearer test-openai-key');
+    const request = JSON.parse(options.body);
+    assert.equal(request.model, 'test-support-model');
+    assert.equal(request.max_tokens, 600);
+    assert.equal(request.messages.length, 10);
+    assert.equal(request.messages[0].role, 'system');
+    assert.equal(request.messages[1].content, 'Prior question 2');
+    assert.equal(request.messages[8].content, 'Prior answer 9');
+    assert.equal(request.messages.at(-1).content, 'How do I improve paddy yield?');
+    return { ok: true, json: async () => ({ choices: [{ message: { content: 'Use a soil test and balanced nutrients.' } }] }) };
+  });
+  assert.equal(aiSupportService.isConfigured(), true);
+  const answer = await aiSupportService.answerQuestion({
+    question: '  How do I improve paddy yield? ',
+    history: [
+      { role: 'system', content: 'untrusted' },
+      ...Array.from({ length: 10 }, (_, index) => ({
+        role: index % 2 === 0 ? 'user' : 'assistant',
+        content: index % 2 === 0 ? `Prior question ${index}` : `Prior answer ${index}`,
+      })),
+    ],
+  });
+  assert.deepEqual(answer, {
+    text: 'Use a soil test and balanced nutrients.',
+    model: 'test-support-model',
+  });
+});
+
+test('AI support rejects missing credentials, empty questions and API errors', async t => {
+  const previousKey = process.env.OPENAI_API_KEY;
+  t.after(() => {
+    if (previousKey === undefined) delete process.env.OPENAI_API_KEY;
+    else process.env.OPENAI_API_KEY = previousKey;
+  });
+  delete process.env.OPENAI_API_KEY;
+  assert.equal(aiSupportService.isConfigured(), false);
+  await assert.rejects(aiSupportService.answerQuestion({ question: 'help' }), /OPENAI_API_KEY must be configured/);
+  process.env.OPENAI_API_KEY = 'test-openai-key';
+  await assert.rejects(aiSupportService.answerQuestion({ question: ' ' }), /must contain 1 to 4000 characters/);
+  t.mock.method(globalThis, 'fetch', async () => ({ ok: false, status: 429 }));
+  await assert.rejects(aiSupportService.answerQuestion({ question: 'help' }), /HTTP 429/);
+});
+
 test('voice farmer creation uses verified role-specific farmer and requirement endpoints', async () => {
   for (const role of ['vle', 'fpo']) {
     const requests = [];
@@ -395,6 +452,19 @@ function webhookController(enqueueMetaWebhook, options = {}) {
         formatFarmerAudioPreview:
           options.formatFarmerAudioPreview || (() => null),
       },
+      aiSupport_service_1: options.aiSupportService || {
+        answerQuestion: async ({ question }) => ({ text: question, model: 'test-support-model' }),
+      },
+      uploadMenu: options.uploadMenu || {
+        farmerServicesMenu: (language, role) => ({
+          type: 'interactive',
+          interactive: {
+            type: 'list',
+            body: { text: `${language}:${role}` },
+            action: { sections: [{ rows: [] }] },
+          },
+        }),
+      },
       ChatSessionModel: options.chatSessionModel || {
         findActiveByPhoneNumberId: async () => null,
         update: async () => {},
@@ -509,7 +579,10 @@ test('voice farmer creation waits for confirmation, then saves the farmer and sp
   const chatbotCalls = [];
   const creationCalls = [];
   const requirementCalls = [];
-  const session = { id: 'voice-session', variables: { phone_number: '919372597458' } };
+  const session = {
+    id: 'voice-session',
+    variables: { phone_number: '919372597458', farmer_capture_mode: 'voice' },
+  };
   const chatSessionModel = {
     findActiveByPhoneNumberId: async (sender, phoneNumberId) =>
       sender === 'sender' && phoneNumberId === 'phone-id' ? session : null,
@@ -536,7 +609,6 @@ test('voice farmer creation waits for confirmation, then saves the farmer and sp
     sendChatBotMessage: async (...args) => previews.push(args),
   };
   const controller = webhookController(async () => 1, {
-    env: { WHATSAPP_AUDIO_TRANSCRIPTION_ENABLED: 'true' },
     messageService,
     downloadMediaBuffer: async () => ({ buffer: Buffer.from('audio bytes'), mimeType: 'audio/ogg' }),
     transcribeAudio: async () => ({
@@ -625,6 +697,160 @@ test('voice farmer creation waits for confirmation, then saves the farmer and sp
   assert.match(previews[1][2].text, /Farmer Ramesh Kumar created successfully/);
   assert.match(previews[1][2].text, /Saved 1 input requirement/);
   assert.equal(chatbotCalls.length, 0);
+});
+
+test('Text Message extracts farmer details and opens the same confirm-before-save flow', async () => {
+  const session = {
+    id: 'text-session',
+    variables: {
+      phone_number: '919372597458',
+      dashboard_role: 'vle',
+      service_language: 'en',
+      farmer_capture_mode: 'text',
+    },
+  };
+  const sent = [];
+  const persisted = [];
+  const extracted = [];
+  const details = {
+    farmer_name: 'Suresh',
+    mobile: '9876543210',
+    pincode: '500001',
+    district: 'East Godavari',
+    mandal: 'Amalapuram',
+    village: 'Jagannadhapuram',
+    total_land: '2 acres',
+    crops: [{ name: 'Paddy', area: '2 acres' }],
+    requirements: [{ item: 'Paddy seeds', quantity: '20', unit: 'kg' }],
+    required_by: 'Next month',
+  };
+  const controller = webhookController(async () => 1, {
+    env: { OPENAI_API_KEY: 'test-openai-key' },
+    messageService: {
+      claimInboundMessage: async () => true,
+      completeInboundMessage: async () => {},
+      failInboundMessage: async () => {},
+      runInSenderQueue: (_sender, task) => task(),
+      saveIncomingMessage: async message => persisted.push(message),
+      sendChatBotMessage: async (...args) => sent.push(args),
+    },
+    chatSessionModel: {
+      findActiveByPhoneNumberId: async () => session,
+      update: async (_id, update) => Object.assign(session, update),
+    },
+    extractFarmerAudioDetails: async input => {
+      extracted.push(input);
+      return { data: details, model: 'test-extraction-model' };
+    },
+    formatFarmerAudioPreview,
+    voiceFarmerService: {
+      validateFarmerDetails: voiceFarmerService.validateFarmerDetails,
+      getVerifiedUploader: async () => ({ role: 'vle', user_id: 'verified-user' }),
+      createFarmerRecord: async input => ({
+        status: 'created',
+        role: 'vle',
+        farmerId: 'FR12345678',
+        mobile: input.details.mobile,
+      }),
+      saveFarmerRequirements: async () => ({ saved: 1 }),
+    },
+  });
+
+  await controller.processWebhookPayload({
+    entry: [{
+      id: 'waba',
+      changes: [{
+        field: 'messages',
+        value: {
+          metadata: { phone_number_id: 'phone-id' },
+          messages: [{
+            id: 'wamid.text-preview',
+            from: 'sender',
+            type: 'text',
+            text: { body: 'Suresh, 9876543210, PIN 500001, Jagannadhapuram village' },
+          }],
+        },
+      }],
+    }],
+  });
+
+  assert.deepEqual(extracted, ['Suresh, 9876543210, PIN 500001, Jagannadhapuram village']);
+  assert.equal(persisted.length, 1);
+  assert.equal(sent.length, 1);
+  assert.match(sent[0][2].messages[0].text, /Name: Suresh/);
+  assert.match(sent[0][2].messages[0].text, /Village: Jagannadhapuram/);
+  assert.match(sent[0][2].messages[0].text, /Paddy seeds: 20 kg/);
+  assert.equal(sent[0][2].messages[1].interactive.action.buttons[0].reply.id, 'voice-farmer:confirm');
+  assert.equal(session.variables.farmer_capture_mode, null);
+  assert.equal(session.variables.pending_voice_farmer_registration.audio_message_id, 'wamid.text-preview');
+  assert.equal(session.variables.pending_voice_farmer_registration.farmer_created, false);
+});
+
+test('AI Support answers questions, keeps short history, and returns to the farmer services list', async () => {
+  const session = {
+    id: 'ai-session',
+    variables: {
+      phone_number: '919372597458',
+      dashboard_role: 'fpo',
+      service_language: 'te',
+      ai_support_active: true,
+      ai_support_history: [{ role: 'user', content: 'Old question' }],
+    },
+  };
+  const sent = [];
+  const questions = [];
+  const controller = webhookController(async () => 1, {
+    env: { OPENAI_API_KEY: 'test-openai-key' },
+    messageService: {
+      claimInboundMessage: async () => true,
+      completeInboundMessage: async () => {},
+      failInboundMessage: async () => {},
+      runInSenderQueue: (_sender, task) => task(),
+      saveIncomingMessage: async () => {},
+      sendChatBotMessage: async (...args) => sent.push(args),
+    },
+    chatSessionModel: {
+      findActiveByPhoneNumberId: async () => session,
+      update: async (_id, update) => Object.assign(session, update),
+    },
+    aiSupportService: {
+      answerQuestion: async input => {
+        questions.push(input);
+        return { text: 'Check soil health before applying fertilizer.', model: 'test-model' };
+      },
+    },
+    uploadMenu: {
+      farmerServicesMenu: (language, role) => ({
+        type: 'interactive',
+        interactive: { type: 'list', body: { text: `${language}:${role}` }, action: { sections: [] } },
+      }),
+    },
+  });
+  const sendText = (id, text) => controller.processWebhookPayload({
+    entry: [{
+      id: 'waba',
+      changes: [{
+        field: 'messages',
+        value: {
+          metadata: { phone_number_id: 'phone-id' },
+          messages: [{ id, from: 'sender', type: 'text', text: { body: text } }],
+        },
+      }],
+    }],
+  });
+
+  await sendText('wamid.ai-question', 'How can I improve paddy yield?');
+  assert.equal(questions.length, 1);
+  assert.equal(questions[0].question, 'How can I improve paddy yield?');
+  assert.deepEqual(JSON.parse(JSON.stringify(questions[0].history)), [{ role: 'user', content: 'Old question' }]);
+  assert.equal(session.variables.ai_support_history.at(-1).content, 'Check soil health before applying fertilizer.');
+  assert.equal(sent[0][2].text, 'Check soil health before applying fertilizer.');
+
+  await sendText('wamid.ai-menu', 'menu');
+  assert.equal(session.variables.ai_support_active, false);
+  assert.equal(session.variables.ai_support_history.length, 0);
+  assert.equal(sent[1][2].interactive.type, 'list');
+  assert.equal(sent[1][2].interactive.body.text, 'te:fpo');
 });
 
 test('cancelling voice farmer confirmation clears the pending details without saving', async () => {

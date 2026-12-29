@@ -13,6 +13,32 @@ const farmerRegistration_1 = require("./farmerRegistration");
 const axios = require('axios');
 const DEFAULT_FARMER_API_BASE_URL = 'https://l07yapr0ub.execute-api.ap-south-1.amazonaws.com/prod/farmer-function';
 const standaloneOrderFailure = 'We could not save the farmer order. Please try again later.';
+const farmerInputPrompts = {
+    en: {
+        voice: 'Please send a voice note with the farmer name, mobile number, pincode, and any location or input requirements.',
+        text: 'Please type the farmer name, mobile number, pincode, and any location or input requirements in one message.',
+        ai: 'Ask your farming or Krishivan service question. Send menu to return to the options.',
+        unavailable: 'This option is not configured yet. Please contact your administrator.',
+    },
+    hi: {
+        voice: 'किसान का नाम, मोबाइल नंबर, पिनकोड और अन्य जानकारी बोलकर एक वॉइस नोट भेजें।',
+        text: 'किसान का नाम, मोबाइल नंबर, पिनकोड और अन्य जानकारी एक संदेश में लिखें।',
+        ai: 'खेती या कृषिवन सेवा से जुड़ा अपना सवाल पूछें। विकल्पों पर लौटने के लिए menu भेजें।',
+        unavailable: 'यह विकल्प अभी कॉन्फ़िगर नहीं है। कृपया अपने व्यवस्थापक से संपर्क करें।',
+    },
+    te: {
+        voice: 'రైతు పేరు, మొబైల్ నంబర్, పిన్‌కోడ్ మరియు ఇతర వివరాలతో వాయిస్ మెసేజ్ పంపండి.',
+        text: 'రైతు పేరు, మొబైల్ నంబర్, పిన్‌కోడ్ మరియు ఇతర వివరాలను ఒక మెసేజ్‌లో టైప్ చేయండి.',
+        ai: 'వ్యవసాయం లేదా కృషివన్ సేవల గురించి మీ ప్రశ్న అడగండి. ఎంపికలకు తిరిగి వెళ్లడానికి menu పంపండి.',
+        unavailable: 'ఈ ఎంపిక ఇంకా కాన్ఫిగర్ కాలేదు. దయచేసి మీ నిర్వాహకుడిని సంప్రదించండి.',
+    },
+    kn: {
+        voice: 'ರೈತರ ಹೆಸರು, ಮೊಬೈಲ್ ಸಂಖ್ಯೆ, ಪಿನ್‌ಕೋಡ್ ಮತ್ತು ಇತರ ವಿವರಗಳನ್ನು ಧ್ವನಿ ಸಂದೇಶದಲ್ಲಿ ಕಳುಹಿಸಿ.',
+        text: 'ರೈತರ ಹೆಸರು, ಮೊಬೈಲ್ ಸಂಖ್ಯೆ, ಪಿನ್‌ಕೋಡ್ ಮತ್ತು ಇತರ ವಿವರಗಳನ್ನು ಒಂದೇ ಸಂದೇಶದಲ್ಲಿ ಟೈಪ್ ಮಾಡಿ.',
+        ai: 'ಕೃಷಿ ಅಥವಾ ಕೃಷಿವನ್ ಸೇವೆಗಳ ಬಗ್ಗೆ ನಿಮ್ಮ ಪ್ರಶ್ನೆಯನ್ನು ಕೇಳಿ. ಆಯ್ಕೆಗಳಿಗೆ ಹಿಂತಿರುಗಲು menu ಕಳುಹಿಸಿ.',
+        unavailable: 'ಈ ಆಯ್ಕೆಯನ್ನು ಇನ್ನೂ ಹೊಂದಿಸಲಾಗಿಲ್ಲ. ದಯವಿಟ್ಟು ನಿಮ್ಮ ನಿರ್ವಾಹಕರನ್ನು ಸಂಪರ್ಕಿಸಿ.',
+    },
+};
 const standaloneFarmerOrderNode = (language) => ({
     id: `standalone-farmer-order-${language}`,
     data: {
@@ -322,6 +348,61 @@ const menuFlow = async ({ bot, session, incomingId, incomingText, message }) => 
                 session,
                 currentNode: vleMenu,
             });
+        }
+        const farmerServiceReply = /^vle-services\/(en|hi|te|kn)\/(voice|text|excel|ai)$/.exec(incomingId);
+        if (
+            farmerServiceReply &&
+            ['service', 'vle_action'].includes(currentNode?.data?.attributes?.variable)
+        ) {
+            const [, language, action] = farmerServiceReply;
+            let verifiedRole;
+            try {
+                verifiedRole = await require('../uploadMenu').getUploadRole(message?.from);
+            } catch (error) {
+                console.error(
+                    'Unable to verify dashboard role for farmer services',
+                    error?.code || error?.name || 'Unknown error',
+                );
+                return {
+                    type: 'text',
+                    text: (0, i18n_1.chatbotText)(
+                        session.variables,
+                        'uploadAccessFailed',
+                        'We could not verify your dashboard account. Please try again shortly.',
+                    ),
+                };
+            }
+            const role = String(verifiedRole || '').trim().toLowerCase();
+            if (!['vle', 'fpo'].includes(role)) {
+                return {
+                    type: 'text',
+                    text: (0, i18n_1.chatbotText)(
+                        session.variables,
+                        'uploadAccountRequired',
+                        'This option is available only to active VLE and FPO dashboard accounts.',
+                    ),
+                };
+            }
+            if (action !== 'excel' && !process.env.OPENAI_API_KEY?.trim()) {
+                return {
+                    type: 'text',
+                    text: farmerInputPrompts[language].unavailable,
+                };
+            }
+            const updatedVariables = {
+                ...(session.variables || {}),
+                dashboard_role: role,
+                service_language: language,
+                farmer_capture_mode: action === 'voice' || action === 'text' ? action : null,
+                ai_support_active: action === 'ai',
+                ai_support_history: [],
+                ...(message?.id ? { whatsapp_message_id: message.id } : {}),
+            };
+            await chatSession_model_1.default.update(session.id, { variables: updatedVariables });
+            if (action === 'excel') {
+                return require('../uploadMenu').uploadPrompt(message?.from, updatedVariables);
+            }
+            return { type: 'text', text: farmerInputPrompts[language][action] };
         }
         // Find ANY edges globally
         let updatedVariables = session.variables;

@@ -391,18 +391,30 @@ const importPrompt = (language, role) =>
   language === 'kn'
     ? `${role} ಸಂಪರ್ಕಗಳನ್ನು ಸೇರಿಸಲು ದಯವಿಟ್ಟು ಪೂರ್ಣಗೊಳಿಸಿದ Excel ಕಡತವನ್ನು ಅಪ್‌ಲೋಡ್ ಮಾಡಿ.`
     : `Please Import excel file for onboarding ${role} leads`;
-const messages = (response) => (response?.messages ? response.messages.flatMap(messages) : [response]);
+const messages = (response) =>
+  response?.messages ? Array.from(response.messages).flatMap(messages) : [response];
+const menuOptions = (response) =>
+  response?.interactive?.type === 'list'
+    ? Array.from(response.interactive.action.sections || []).flatMap((section) =>
+        Array.from(section.rows || []),
+      )
+    : Array.from(response?.interactive?.action?.buttons || [], (button) => button.reply);
+const receiveMenuOption = (rt, option) =>
+  rt.receive({
+    type: 'interactive',
+    interactive: option.id.startsWith('vle-services/') ? { list_reply: option } : { button_reply: option },
+  });
 const farmerActions = {
-  en: ['Add Farmer', 'Farmer Order', 'View VLE Farmers'],
-  hi: ['किसान पंजीकरण', 'किसान ऑर्डर जोड़ें', 'मेरे किसान देखें'],
-  te: ['రైతు నమోదు', 'రైతు ఆర్డర్', 'నా రైతులను చూడండి'],
-  kn: ['ರೈತರ ನೋಂದಣಿ', 'ರೈತರ ಆರ್ಡರ್ ಸೇರಿಸಿ', 'ನನ್ನ ರೈತರನ್ನು ನೋಡಿ'],
+  en: ['Add Farmer', 'Farmer Order', 'View VLE Farmers', 'Voice Message', 'Text Message', 'Excel Sheet Upload', 'AI Support'],
+  hi: ['किसान पंजीकरण', 'किसान ऑर्डर जोड़ें', 'मेरे किसान देखें', 'वॉइस संदेश', 'टेक्स्ट संदेश', 'Excel शीट अपलोड', 'AI सहायता'],
+  te: ['రైతు నమోదు', 'రైతు ఆర్డర్ జోడించండి', 'నా రైతులను చూడండి', 'వాయిస్ మెసేజ్', 'టెక్స్ట్ మెసేజ్', 'Excel షీట్ అప్‌లోడ్', 'AI సహాయం'],
+  kn: ['ರೈತರ ನೋಂದಣಿ', 'ರೈತರ ಆರ್ಡರ್ ಸೇರಿಸಿ', 'ನನ್ನ ರೈತರನ್ನು ನೋಡಿ', 'ಧ್ವನಿ ಸಂದೇಶ', 'ಪಠ್ಯ ಸಂದೇಶ', 'Excel ಶೀಟ್ ಅಪ್‌ಲೋಡ್', 'AI ಸಹಾಯ'],
 };
 const fpoFarmerActions = {
-  en: ['Add Farmer', 'Farmer Order', 'View FPO Farmers'],
-  hi: ['किसान पंजीकरण', 'किसान ऑर्डर जोड़ें', 'FPO किसान देखें'],
-  te: ['రైతు నమోదు', 'రైతు ఆర్డర్', 'FPO రైతులను చూడండి'],
-  kn: ['ರೈತರ ನೋಂದಣಿ', 'ರೈತರ ಆರ್ಡರ್ ಸೇರಿಸಿ', 'FPO ರೈತರನ್ನು ನೋಡಿ'],
+  en: ['Add Farmer', 'Farmer Order', 'View FPO Farmers', 'Voice Message', 'Text Message', 'Excel Sheet Upload', 'AI Support'],
+  hi: ['किसान पंजीकरण', 'किसान ऑर्डर जोड़ें', 'FPO किसान देखें', 'वॉइस संदेश', 'टेक्स्ट संदेश', 'Excel शीट अपलोड', 'AI सहायता'],
+  te: ['రైతు నమోదు', 'రైతు ఆర్డర్ జోడించండి', 'FPO రైతులను చూడండి', 'వాయిస్ మెసేజ్', 'టెక్స్ట్ మెసేజ్', 'Excel షీట్ అప్‌లోడ్', 'AI సహాయం'],
+  kn: ['ರೈತರ ನೋಂದಣಿ', 'ರೈತರ ಆರ್ಡರ್ ಸೇರಿಸಿ', 'FPO ರೈತರನ್ನು ನೋಡಿ', 'ಧ್ವನಿ ಸಂದೇಶ', 'ಪಠ್ಯ ಸಂದೇಶ', 'Excel ಶೀಟ್ ಅಪ್‌ಲೋಡ್', 'AI ಸಹಾಯ'],
 };
 const farmerActionsForRole = (role, language) => (role === 'fpo' ? fpoFarmerActions : farmerActions)[language];
 
@@ -463,38 +475,29 @@ test('registered users skip registration and reach every language service menu',
   }
 });
 
-test('FPO and VLE see role-specific farmer list buttons in every supported language', async () => {
-  const expected = {
-    vle: {
-      en: ['Add Farmer', 'Farmer Order', 'View VLE Farmers'],
-      hi: ['किसान पंजीकरण', 'किसान ऑर्डर जोड़ें', 'मेरे किसान देखें'],
-      te: ['రైతు నమోదు', 'రైతు ఆర్డర్', 'నా రైతులను చూడండి'],
-      kn: ['ರೈತರ ನೋಂದಣಿ', 'ರೈತರ ಆರ್ಡರ್ ಸೇರಿಸಿ', 'ನನ್ನ ರೈತರನ್ನು ನೋಡಿ'],
-    },
-    fpo: {
-      en: ['Add Farmer', 'Farmer Order', 'View FPO Farmers'],
-      hi: ['किसान पंजीकरण', 'किसान ऑर्डर जोड़ें', 'FPO किसान देखें'],
-      te: ['రైతు నమోదు', 'రైతు ఆర్డర్', 'FPO రైతులను చూడండి'],
-      kn: ['ರೈತರ ನೋಂದಣಿ', 'ರೈತರ ಆರ್ಡರ್ ಸೇರಿಸಿ', 'FPO ರೈತರನ್ನು ನೋಡಿ'],
-    },
-  };
+test('FPO and VLE see role-specific farmer service lists in every supported language', async () => {
   for (const role of ['vle', 'fpo']) {
     for (const language of ['en', 'hi', 'te', 'kn']) {
       const vleMenu = flow.nodes.find((node) => node.data?.title === `VLE farmer services (${language})`);
-      assert.equal(vleMenu.data.key, '@whatsapp/send-button-message');
-      assert.equal(vleMenu.data.attributes.message.interactive.type, 'button');
+      assert.equal(vleMenu.data.key, '@whatsapp/send-list-message');
+      assert.equal(vleMenu.data.attributes.message.interactive.type, 'list');
       assert.deepEqual(
-        Array.from(vleMenu.data.attributes.message.interactive.action.buttons, (button) => button.reply.id),
-        [`vle-services/${language}/register`, `vle-services/${language}/order`, `vle-services/${language}/farmers`],
+        Array.from(
+          vleMenu.data.attributes.message.interactive.action.sections[0].rows,
+          (row) => row.id,
+        ),
+        ['register', 'order', 'farmers', 'voice', 'text', 'excel', 'ai'].map(
+          (action) => `vle-services/${language}/${action}`,
+        ),
       );
       const rt = runtime({ dashboardRole: role });
       await rt.start();
       const menu = await rt.click(language);
       assert.deepEqual(
-        Array.from(menu.interactive.action.buttons, (button) => button.reply.title),
+        menuOptions(menu).map((row) => row.title),
         farmerActionsForRole(role, language),
       );
-      assert(menu.interactive.action.buttons.every((button) => button.reply.title.length <= 20));
+      assert(menuOptions(menu).every((row) => row.title.length <= 24));
       assert.equal(rt.current().data.attributes.variable, 'service');
       for (const [action, expectedKey] of [
         ['register', '@whatsapp/send-business-flow'],
@@ -506,16 +509,14 @@ test('FPO and VLE see role-specific farmer list buttons in every supported langu
         await actionRuntime.click(language);
         const actionIndex = ['register', 'order', 'farmers'].indexOf(action);
         const replyId = `vle-services/${language}/${action}`;
-        await actionRuntime.receive({
-          type: 'interactive',
-          interactive: {
-            button_reply: {
-              id: replyId,
-              title: farmerActionsForRole(role, language)[actionIndex],
-            },
-          },
+        await receiveMenuOption(actionRuntime, {
+          id: replyId,
+          title: farmerActionsForRole(role, language)[actionIndex],
         });
-        assert.equal(actionRuntime.session.variables.vle_action, expected[role][language][actionIndex]);
+        assert.equal(
+          actionRuntime.session.variables.vle_action,
+          farmerActionsForRole(role, language)[actionIndex],
+        );
         assert.equal(actionRuntime.current().data.key, expectedKey);
       }
     }
@@ -548,19 +549,18 @@ test('legacy VLE action lists are replaced with role-specific farmer labels', as
     const rt = runtime({ bot: structuredClone(saved), dashboardRole: role });
     await rt.start();
     const menu = await rt.click('en');
-    assert.equal(menu.interactive.type, 'button');
+    assert.equal(menu.interactive.type, 'list');
     assert.deepEqual(
-      Array.from(menu.interactive.action.buttons, (button) => button.reply.title),
-      role === 'fpo' ? ['Add Farmer', 'Farmer Order', 'View FPO Farmers'] : farmerActions.en,
+      menuOptions(menu).map((row) => row.title),
+      farmerActionsForRole(role, 'en'),
     );
     assert.deepEqual(
-      Array.from(menu.interactive.action.buttons, (button) => button.reply.id),
-      ['vle-services/en/register', 'vle-services/en/order', 'vle-services/en/farmers'],
+      menuOptions(menu).map((row) => row.id),
+      ['register', 'order', 'farmers', 'voice', 'text', 'excel', 'ai'].map(
+        (action) => `vle-services/en/${action}`,
+      ),
     );
-    await rt.receive({
-      type: 'interactive',
-      interactive: { button_reply: menu.interactive.action.buttons[0].reply },
-    });
+    await receiveMenuOption(rt, menuOptions(menu)[0]);
     assert.equal(rt.current().data.key, '@whatsapp/send-business-flow');
   }
 });
@@ -577,9 +577,9 @@ test('retired requirement reply IDs return the VLE menu instead of opening a for
       type: 'interactive',
       interactive: { button_reply: { id, title: 'Add Farmer Req.' } },
     });
-    assert.equal(response.interactive.type, 'button');
+    assert.equal(response.interactive.type, 'list');
     assert.deepEqual(
-      Array.from(response.interactive.action.buttons, (button) => button.reply.title),
+      menuOptions(response).map((row) => row.title),
       farmerActions.en,
     );
     assert.notEqual(rt.current().data.key, '@whatsapp/send-business-flow');
@@ -592,11 +592,65 @@ test('verified FPO and VLE accounts get role-specific farmer actions when dashbo
     await rt.start();
     const menu = await rt.click('en');
     assert.deepEqual(
-      Array.from(menu.interactive.action.buttons, (button) => button.reply.title),
-      ['Add Farmer', 'Farmer Order', role === 'fpo' ? 'View FPO Farmers' : 'View VLE Farmers'],
+      menuOptions(menu).map((row) => row.title),
+      farmerActionsForRole(role, 'en'),
     );
-    assert.equal(menu.interactive.action.buttons[1].reply.id, 'vle-services/en/order');
+    assert.equal(menuOptions(menu)[1].id, 'vle-services/en/order');
   }
+});
+
+test('voice, text, Excel and AI menu choices start their respective modes', async () => {
+  for (const action of ['voice', 'text', 'excel', 'ai']) {
+    const rt = runtime({ dashboardRole: 'fpo', environment: { OPENAI_API_KEY: 'test-openai-key' } });
+    await rt.start();
+    const menu = await rt.click('en');
+    const option = menuOptions(menu).find((row) => row.id.endsWith(`/${action}`));
+    const response = await receiveMenuOption(rt, option);
+    if (action === 'voice' || action === 'text') {
+      assert.equal(rt.session.variables.farmer_capture_mode, action);
+      assert.match(response.text, action === 'voice' ? /voice note/i : /type the farmer/i);
+    } else if (action === 'excel') {
+      assert.match(response.text, /Import excel file/i);
+      assert.equal(rt.session.variables.farmer_capture_mode, null);
+    } else {
+      assert.equal(rt.session.variables.ai_support_active, true);
+      assert.match(response.text, /farming or Krishivan service question/i);
+    }
+  }
+
+  const unconfigured = runtime({ dashboardRole: 'vle' });
+  await unconfigured.start();
+  const menu = await unconfigured.click('en');
+  const voiceOption = menuOptions(menu).find((row) =>
+    row.id.endsWith('/voice'),
+  );
+  const response = await receiveMenuOption(unconfigured, voiceOption);
+  assert.match(response.text, /not configured/i);
+  assert.equal(unconfigured.session.variables.farmer_capture_mode, undefined);
+
+  const unauthorized = runtime();
+  await unauthorized.start();
+  await unauthorized.click('en');
+  const denied = await unauthorized.receive({
+    type: 'interactive',
+    interactive: { list_reply: { id: 'vle-services/en/text', title: 'Text Message' } },
+  });
+  assert.match(denied.text, /active VLE and FPO/i);
+  assert.equal(unauthorized.session.variables.farmer_capture_mode, undefined);
+
+  const dashboardUnavailable = runtime({
+    dashboardRole: () => {
+      throw Object.assign(new Error('dashboard down'), { code: 'E_DOWN' });
+    },
+  });
+  await dashboardUnavailable.start();
+  await dashboardUnavailable.click('en');
+  const retry = await dashboardUnavailable.receive({
+    type: 'interactive',
+    interactive: { list_reply: { id: 'vle-services/en/ai', title: 'AI Support' } },
+  });
+  assert.match(retry.text, /could not verify your dashboard/i);
+  assert.equal(dashboardUnavailable.session.variables.ai_support_active, undefined);
 });
 
 test('VLE Farmer Order opens and saves without saved order nodes or menu edges', async () => {
@@ -743,23 +797,8 @@ test('all nine roles register once in each language; FPO and VLE continue to far
       if (farmerServicesRole) {
         assert.equal(rt.current().data.attributes.variable, 'service');
         assert.deepEqual(
-          Array.from(
-            messages(response).flatMap((message) => message?.interactive?.action?.buttons || []),
-            (button) => button.reply.title,
-          ),
-          (roleIndex === 4
-            ? {
-                en: ['Add Farmer', 'Farmer Order', 'View FPO Farmers'],
-                hi: ['किसान पंजीकरण', 'किसान ऑर्डर जोड़ें', 'FPO किसान देखें'],
-                te: ['రైతు నమోదు', 'రైతు ఆర్డర్', 'FPO రైతులను చూడండి'],
-                kn: ['ರೈತರ ನೋಂದಣಿ', 'ರೈತರ ಆರ್ಡರ್ ಸೇರಿಸಿ', 'FPO ರೈತರನ್ನು ನೋಡಿ'],
-              }
-            : {
-                en: ['Add Farmer', 'Farmer Order', 'View VLE Farmers'],
-                hi: ['किसान पंजीकरण', 'किसान ऑर्डर जोड़ें', 'मेरे किसान देखें'],
-                te: ['రైతు నమోదు', 'రైతు ఆర్డర్', 'నా రైతులను చూడండి'],
-                kn: ['ರೈತರ ನೋಂದಣಿ', 'ರೈತರ ಆರ್ಡರ್ ಸೇರಿಸಿ', 'ನನ್ನ ರೈತರನ್ನು ನೋಡಿ'],
-              })[language],
+          messages(response).flatMap(menuOptions).map((row) => row.title),
+          farmerActionsForRole(dashboardRole, language),
         );
       }
       const saves = rt.requests.filter((r) => r.url.endsWith('/stored-chat-session'));
@@ -970,15 +1009,8 @@ test('VLE account registration leads directly to its translated farmer actions',
         assert.equal(rt.current().data.title, `Services (${language})`);
         assert(
           messages(result).some((message) =>
-            message?.interactive?.action?.buttons?.some(
-              (button) =>
-                button.reply.title ===
-                {
-                  en: 'Add Farmer',
-                  hi: 'किसान पंजीकरण',
-                  te: 'రైతు నమోదు',
-                  kn: 'ರೈತರ ನೋಂದಣಿ',
-                }[language],
+            menuOptions(message).some(
+              (option) => option.title === farmerActionsForRole('vle', language)[0],
             ),
           ),
         );
@@ -1040,9 +1072,9 @@ test('FPO retries invalid GST in every language and registers once with correcte
       assert(!rt.requests.some((r) => r.url.endsWith('/stored-chat-session')));
       const welcome = await rt.answer('36AAICK0914G1ZQ');
       assert.equal(rt.current().data.attributes.variable, 'service');
-      const farmerMenu = messages(welcome).find((message) => message?.interactive?.type === 'button');
+      const farmerMenu = messages(welcome).find((message) => message?.interactive?.type === 'list');
       assert.deepEqual(
-        Array.from(farmerMenu.interactive.action.buttons, (button) => button.reply.title),
+        menuOptions(farmerMenu).map((row) => row.title),
         farmerActionsForRole('fpo', language),
       );
       assert.equal(rt.current().data.title, `Services (${language})`);
@@ -1109,9 +1141,9 @@ test('FPO GST email reaches the Render request and localized welcome in every la
       assert.equal(saved.data.session_data.email, 'gst-contact@example.test');
       assert(messages(response).some((message) => message?.text?.includes('gst-contact@example.test')));
       assert.equal(rt.current().data.attributes.variable, 'service');
-      const farmerMenu = messages(response).find((message) => message?.interactive?.type === 'button');
+      const farmerMenu = messages(response).find((message) => message?.interactive?.type === 'list');
       assert.deepEqual(
-        Array.from(farmerMenu.interactive.action.buttons, (button) => button.reply.title),
+        menuOptions(farmerMenu).map((row) => row.title),
         farmerActionsForRole('fpo', ['hi', 'en', 'te', 'kn'][languageIndex]),
       );
     }
@@ -1226,7 +1258,7 @@ test('the verified dashboard role selects the matching farmer list action', asyn
       await rt.start();
       rt.session.variables.role = stale;
       const menu = await rt.click(language);
-      const buttons = menu.interactive.action.buttons;
+      const buttons = menuOptions(menu);
       const expected =
         role === 'fpo'
           ? {
@@ -1242,10 +1274,10 @@ test('the verified dashboard role selects the matching farmer list action', asyn
               kn: ['ರೈತರ ನೋಂದಣಿ', 'ರೈತರ ಆರ್ಡర్ ಸೇರಿಸಿ', 'ನನ್ನ ರೈತರನ್ನು ನೋಡಿ'],
             };
       assert.deepEqual(
-        Array.from(buttons, (b) => b.reply.title.normalize('NFC')),
+        buttons.map((b) => b.title.normalize('NFC')),
         farmerActionsForRole(role, language).map((title) => title.normalize('NFC')),
       );
-      assert(buttons.every((button) => !button.reply.id.endsWith('/import')));
+      assert(buttons.every((button) => !button.id.endsWith('/import')));
       assert(rt.requests.every((request) => request.url.endsWith('/check-user')));
     }
   }
@@ -1565,8 +1597,8 @@ test('previously published upload IDs route FPO and VLE to farmer actions', asyn
     await rt.start();
     const menu = await rt.click('en');
     assert.deepEqual(
-      Array.from(menu.interactive.action.buttons, (button) => button.reply.title),
-      ['Add Farmer', 'Farmer Order', 'View FPO Farmers'],
+      menuOptions(menu).map((row) => row.title),
+      farmerActionsForRole('fpo', 'en'),
     );
     assert.equal(oldButton.title, 'FPO lead import');
     role = 'vle';
@@ -1577,10 +1609,7 @@ test('previously published upload IDs route FPO and VLE to farmer actions', asyn
       },
     });
     assert.equal(rt.current().data.attributes.variable, 'vle_action');
-    assert.deepEqual(
-      prompt.interactive.action.buttons.map((button) => button.reply.title),
-      ['Add Farmer', 'Farmer Order', 'View VLE Farmers'],
-    );
+    assert.deepEqual(menuOptions(prompt).map((row) => row.title), farmerActionsForRole('vle', 'en'));
   }
 });
 
@@ -1593,20 +1622,17 @@ test('FPO users get farmer actions and legacy import replies do not open Excel u
   await rt.start();
   const menu = await rt.click('en');
   assert.deepEqual(
-    Array.from(menu.interactive.action.buttons, (button) => button.reply.title),
-    ['Add Farmer', 'Farmer Order', 'View FPO Farmers'],
+    menuOptions(menu).map((row) => row.title),
+    farmerActionsForRole('fpo', 'en'),
   );
-  assert(menu.interactive.action.buttons.every((button) => !button.reply.id.endsWith('/import')));
+  assert(menuOptions(menu).every((option) => !option.id.endsWith('/import')));
 
   const legacyImport = await rt.receive({
     type: 'interactive',
     interactive: { button_reply: { id: 'services/en/import', title: 'Farmer upload' } },
   });
-  assert.equal(legacyImport.interactive.type, 'button');
-  assert.deepEqual(
-    Array.from(legacyImport.interactive.action.buttons, (button) => button.reply.title),
-    ['Add Farmer', 'Farmer Order', 'View FPO Farmers'],
-  );
+  assert.equal(legacyImport.interactive.type, 'list');
+  assert.deepEqual(menuOptions(legacyImport).map((row) => row.title), farmerActionsForRole('fpo', 'en'));
   assert.equal(rt.session.variables.excel_file, undefined);
 });
 
@@ -1656,11 +1682,8 @@ test('FPO farmer list uses the FPO endpoint and verifies the WhatsApp sender', a
   });
   await rt.start();
   const menu = await rt.click('en');
-  assert.equal(menu.interactive.action.buttons[2].reply.title, 'View FPO Farmers');
-  const response = await rt.receive({
-    type: 'interactive',
-    interactive: { button_reply: menu.interactive.action.buttons[2].reply },
-  });
+  assert.equal(menuOptions(menu)[2].title, 'View FPO Farmers');
+  const response = await receiveMenuOption(rt, menuOptions(menu)[2]);
   const listRequest = rt.requests.find(
     (request) => request.url.includes('/api/fpo/farmers') && request.method === 'GET',
   );
@@ -1843,7 +1866,7 @@ test('published VLE and FPO forms forward each submitted PIN without a lookup or
     await rt.start();
     const menu = await rt.click('en');
     for (const [mobile, pincode] of [['9876543210', '500001'], ['9876543211', '506001']]) {
-      await rt.receive({ type: 'interactive', interactive: { button_reply: menu.interactive.action.buttons[0].reply } });
+      await receiveMenuOption(rt, menuOptions(menu)[0]);
       await rt.submitFlow({ farmer_name: 'Farmer Name', mobile, pincode });
       const req = rt.requests.find(r => r.url.endsWith('/api/' + role + '/farmers') && r.data?.mobile === mobile);
       assert.equal(req?.data.pincode, pincode);
@@ -1866,7 +1889,7 @@ test('the WhatsApp farmer list shows a saved PIN with or without a village', asy
   });
   await rt.start();
   const menu = await rt.click('en');
-  const result = await rt.receive({ type: 'interactive', interactive: { button_reply: menu.interactive.action.buttons[2].reply } });
+  const result = await receiveMenuOption(rt, menuOptions(menu)[2]);
   const text = messages(result).map(m => m?.text).join('\n');
   assert.match(text, /First Farmer.*PIN 500001/);
   assert.match(text, /Second Farmer.*Rampur.*PIN 506001/);
@@ -1891,7 +1914,7 @@ test('FPO registration uses the configured API, verified sender, PIN lookup and 
     });
     await rt.start();
     const menu = await rt.click('en');
-    await rt.receive({ type: 'interactive', interactive: { button_reply: menu.interactive.action.buttons[0].reply } });
+    await receiveMenuOption(rt, menuOptions(menu)[0]);
     const reply = await rt.submitFlow({ farmer_name: 'Farmer Name', mobile: '9876543210', pincode: '500001' });
     const requests = rt.requests.filter(req => req.url.includes('/farmers'));
     assert.equal(requests.length, 1);
@@ -1931,7 +1954,7 @@ test('FPO order uses a mobile directly and requires 2xx, explicit success and no
     });
     await rt.start();
     const menu = await rt.click('en');
-    await rt.receive({ type: 'interactive', interactive: { button_reply: menu.interactive.action.buttons[1].reply } });
+    await receiveMenuOption(rt, menuOptions(menu)[1]);
     const reply = await rt.submitFlow({ mobile: '9876543210', product: 'Paddy Seeds' });
     const requests = rt.requests.filter(req => req.url.includes('/farmers'));
     assert.equal(requests.length, 1);

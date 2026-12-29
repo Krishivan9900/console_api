@@ -11,6 +11,8 @@ const uuid_1 = require("uuid");
 const chatbot_service_1 = require("../../services/chatbot/chatbot.service.js");
 const meta_service_1 = __importDefault(require("../../services/meta.service.js"));
 const audioTranscription_service_1 = require("../../services/audioTranscription.service.js");
+const aiSupport_service_1 = require("../../services/chatbot/aiSupport.service.js");
+const uploadMenu = require("../../services/chatbot/uploadMenu.js");
 const whatsappImport = require("../../services/whatsappLeadImport.service");
 const whatsappVoiceFarmer_service_1 = require("../../services/whatsappVoiceFarmer.service");
 const metaWebhookQueue_service_1 = require("../../services/metaWebhookQueue.service");
@@ -26,8 +28,8 @@ class MessageController {
                 type: 'button',
                 body: {
                     text: retryingRequirements
-                        ? 'The farmer was created, but its spoken requirements were not saved. Try saving the requirements again?'
-                        : 'Create this farmer and save the spoken input requirements?',
+                        ? 'The farmer was created, but its captured requirements were not saved. Try saving them again?'
+                        : 'Create this farmer and save the captured input requirements?',
                 },
                 action: {
                     buttons: [
@@ -242,7 +244,7 @@ class MessageController {
                     await updatePending(null);
                     await sendVoiceFarmerResponse(phoneNumberId, message.from, {
                         type: 'text',
-                        text: `Cannot create the farmer yet. Please send another voice message with ${validation.missingFields.join(', ')}.`,
+                        text: `Cannot create the farmer yet. Please send another ${pending.capture_mode === 'text' ? 'text' : 'voice'} message with ${validation.missingFields.join(', ')}.`,
                     }, 'incomplete voice farmer response');
                     return;
                 }
@@ -279,7 +281,7 @@ class MessageController {
                         await updatePending(null);
                         await sendVoiceFarmerResponse(phoneNumberId, message.from, {
                             type: 'text',
-                            text: `Cannot create the farmer yet. Please send another voice message with ${registration.missingFields.join(', ')}.`,
+                            text: `Cannot create the farmer yet. Please send another ${pending.capture_mode === 'text' ? 'text' : 'voice'} message with ${registration.missingFields.join(', ')}.`,
                         }, 'incomplete voice farmer response');
                         return;
                     }
@@ -340,7 +342,7 @@ class MessageController {
                         messages: [
                             {
                                 type: 'text',
-                                text: 'The farmer was created, but its spoken requirements were not saved.',
+                                text: 'The farmer was created, but its captured requirements were not saved.',
                             },
                             voiceFarmerConfirmation(true),
                         ],
@@ -390,17 +392,6 @@ class MessageController {
                         console.log('STEP 6: MESSAGE ID', message.id ? 'present' : 'missing');
                         console.log('STEP 7: MESSAGE FROM', message.from ? 'present' : 'missing');
                         console.log('STEP 8: MESSAGE TYPE', message.type);
-                        const transcribeIncomingAudio =
-                            message.type === 'audio' &&
-                            process.env.WHATSAPP_AUDIO_TRANSCRIPTION_ENABLED?.trim().toLowerCase() === 'true';
-                        if (message.type === 'audio') {
-                            console.info(
-                                transcribeIncomingAudio
-                                    ? '[WhatsApp audio] Received; transcription is enabled'
-                                    : '[WhatsApp audio] Received; transcription is disabled, using existing handling',
-                                { mimeType: message.audio?.mime_type || 'unknown' },
-                            );
-                        }
                         const isFirstDelivery = await processClaimedEvent(message.id, 'incoming message processing', async () => {
                             const senderQueueKey = `${phoneNumberId}:${message.from}`;
                             await runStage('sender queue processing', () => message_service_1.default.runInSenderQueue(senderQueueKey, async () => {
@@ -417,6 +408,25 @@ class MessageController {
                                 let persistedContent = message;
                                 let farmerDataPreview;
                                 let farmerDataDetails;
+                                let farmerCapturePrompt;
+                                let returnToServicesMenu = false;
+                                const activeSession = await runStage('chatbot session lookup', () =>
+                                    ChatSessionModel.findActiveByPhoneNumberId(message.from, phoneNumberId));
+                                const sessionVariables = activeSession?.variables || {};
+                                const farmerCaptureMode = sessionVariables.farmer_capture_mode;
+                                const aiSupportActive = sessionVariables.ai_support_active === true;
+                                const transcribeIncomingAudio =
+                                    message.type === 'audio' &&
+                                    (process.env.WHATSAPP_AUDIO_TRANSCRIPTION_ENABLED?.trim().toLowerCase() === 'true' ||
+                                        farmerCaptureMode === 'voice');
+                                if (message.type === 'audio') {
+                                    console.info(
+                                        transcribeIncomingAudio
+                                            ? '[WhatsApp audio] Received; transcription is enabled'
+                                            : '[WhatsApp audio] Received; transcription is disabled, using existing handling',
+                                        { mimeType: message.audio?.mime_type || 'unknown' },
+                                    );
+                                }
                                 if (transcribeIncomingAudio) {
                                     if (!message.audio?.id) {
                                         console.error('[WhatsApp audio] Cannot download media: Meta media ID is missing');
@@ -482,6 +492,44 @@ class MessageController {
                                         };
                                     }
                                 }
+                                const messageText =
+                                    typeof chatbotMessage.text?.body === 'string' ? chatbotMessage.text.body.trim() : '';
+                                const isMenuRequest = message.type === 'text' && /^menu$/i.test(messageText);
+                                if (
+                                    isMenuRequest &&
+                                    (aiSupportActive || ['voice', 'text'].includes(farmerCaptureMode))
+                                ) {
+                                    returnToServicesMenu = true;
+                                    await runStage('chatbot mode reset', () =>
+                                        ChatSessionModel.update(activeSession.id, {
+                                            variables: {
+                                                ...sessionVariables,
+                                                farmer_capture_mode: null,
+                                                ai_support_active: false,
+                                                ai_support_history: [],
+                                            },
+                                        }));
+                                } else if (aiSupportActive && messageText) {
+                                    persistedContent = message;
+                                } else if (aiSupportActive) {
+                                    farmerCapturePrompt =
+                                        'Please send your AI support question as a text message, or send menu to return to the options.';
+                                } else if (farmerCaptureMode === 'voice' && message.type === 'text') {
+                                    farmerCapturePrompt = 'Please send a voice note, or send menu to return to the options.';
+                                } else if (farmerCaptureMode === 'text' && message.type !== 'text') {
+                                    farmerCapturePrompt = 'Please type the farmer details in a text message, or send menu to return to the options.';
+                                } else if (farmerCaptureMode === 'text' && message.type === 'text') {
+                                    const extraction = await runStage('OpenAI farmer detail extraction', () =>
+                                        audioTranscription_service_1.extractFarmerAudioDetails(messageText));
+                                    if (extraction.data) {
+                                        farmerDataPreview =
+                                            audioTranscription_service_1.formatFarmerAudioPreview(extraction.data);
+                                        farmerDataDetails = extraction.data;
+                                    } else {
+                                        farmerCapturePrompt =
+                                            'I could not identify farmer details. Please include the farmer name, mobile number, and pincode, or send menu to return to the options.';
+                                    }
+                                }
                                 const buttonId = message.interactive?.button_reply?.id;
                                 const confirmation = message.type === 'interactive' && typeof buttonId === 'string' && buttonId.startsWith('lead-upload:');
                                 const voiceFarmerAction =
@@ -504,7 +552,7 @@ class MessageController {
                                     if (!validation.valid) {
                                         messages.push({
                                             type: 'text',
-                                            text: `To save this farmer, send another voice message with ${validation.missingFields.join(', ')}.`,
+                                            text: `To save this farmer, send another ${message.type === 'audio' ? 'voice' : 'text'} message with ${validation.missingFields.join(', ')}.`,
                                         });
                                     } else {
                                         try {
@@ -514,9 +562,12 @@ class MessageController {
                                                 await ChatSessionModel.update(session.id, {
                                                     variables: {
                                                         ...(session.variables || {}),
+                                                        farmer_capture_mode: null,
+                                                        ai_support_active: false,
                                                         pending_voice_farmer_registration: {
                                                             details: farmerDataDetails,
                                                             audio_message_id: message.id,
+                                                            capture_mode: message.type === 'audio' ? 'voice' : 'text',
                                                             farmer_created: false,
                                                             farmer_id: null,
                                                             farmer_role: owner.role,
@@ -559,6 +610,72 @@ class MessageController {
                                         phoneNumberId,
                                         message,
                                         buttonId === voiceFarmerConfirmId ? 'confirm' : 'cancel',
+                                    );
+                                    return;
+                                }
+                                if (returnToServicesMenu) {
+                                    await sendVoiceFarmerResponse(
+                                        phoneNumberId,
+                                        message.from,
+                                        uploadMenu.farmerServicesMenu(
+                                            sessionVariables.service_language || 'en',
+                                            sessionVariables.dashboard_role,
+                                        ),
+                                        'farmer services menu response',
+                                    );
+                                    return;
+                                }
+                                if (aiSupportActive && messageText) {
+                                    let result;
+                                    try {
+                                        result = await runStage('OpenAI AI support response', () =>
+                                            aiSupport_service_1.answerQuestion({
+                                                question: messageText,
+                                                history: Array.isArray(sessionVariables.ai_support_history)
+                                                    ? sessionVariables.ai_support_history
+                                                    : [],
+                                            }));
+                                    } catch (error) {
+                                        console.error(
+                                            '[WhatsApp AI support] Could not answer question',
+                                            error instanceof Error ? `${error.name}: ${error.message}` : 'Unknown error',
+                                        );
+                                        await sendVoiceFarmerResponse(
+                                            phoneNumberId,
+                                            message.from,
+                                            {
+                                                type: 'text',
+                                                text: 'AI support is unavailable right now. Please try again later or send menu to return to the options.',
+                                            },
+                                            'AI support unavailable notice',
+                                        );
+                                        return;
+                                    }
+                                    const history = [
+                                        ...(Array.isArray(sessionVariables.ai_support_history)
+                                            ? sessionVariables.ai_support_history
+                                            : []),
+                                        { role: 'user', content: messageText },
+                                        { role: 'assistant', content: result.text },
+                                    ].slice(-8);
+                                    await runStage('AI support history update', () =>
+                                        ChatSessionModel.update(activeSession.id, {
+                                            variables: { ...sessionVariables, ai_support_history: history },
+                                        }));
+                                    await sendVoiceFarmerResponse(
+                                        phoneNumberId,
+                                        message.from,
+                                        { type: 'text', text: result.text },
+                                        'AI support answer delivery',
+                                    );
+                                    return;
+                                }
+                                if (farmerCapturePrompt) {
+                                    await sendVoiceFarmerResponse(
+                                        phoneNumberId,
+                                        message.from,
+                                        { type: 'text', text: farmerCapturePrompt },
+                                        'farmer detail capture prompt',
                                     );
                                     return;
                                 }

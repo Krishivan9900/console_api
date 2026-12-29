@@ -14,21 +14,37 @@ const vleActions = {
     ['register', 'Add Farmer'],
     ['order', 'Farmer Order'],
     ['farmers', 'View VLE Farmers'],
+    ['voice', 'Voice Message'],
+    ['text', 'Text Message'],
+    ['excel', 'Excel Sheet Upload'],
+    ['ai', 'AI Support'],
   ],
   hi: [
     ['register', 'किसान पंजीकरण'],
     ['order', 'किसान ऑर्डर जोड़ें'],
     ['farmers', 'मेरे किसान देखें'],
+    ['voice', 'वॉइस संदेश'],
+    ['text', 'टेक्स्ट संदेश'],
+    ['excel', 'Excel शीट अपलोड'],
+    ['ai', 'AI सहायता'],
   ],
   te: [
     ['register', 'రైతు నమోదు'],
-    ['order', 'రైతు ఆర్డర్'],
+    ['order', 'రైతు ఆర్డర్ జోడించండి'],
     ['farmers', 'నా రైతులను చూడండి'],
+    ['voice', 'వాయిస్ మెసేజ్'],
+    ['text', 'టెక్స్ట్ మెసేజ్'],
+    ['excel', 'Excel షీట్ అప్‌లోడ్'],
+    ['ai', 'AI సహాయం'],
   ],
   kn: [
     ['register', 'ರೈತರ ನೋಂದಣಿ'],
     ['order', 'ರೈತರ ಆರ್ಡರ್ ಸೇರಿಸಿ'],
     ['farmers', 'ನನ್ನ ರೈತರನ್ನು ನೋಡಿ'],
+    ['voice', 'ಧ್ವನಿ ಸಂದೇಶ'],
+    ['text', 'ಪಠ್ಯ ಸಂದೇಶ'],
+    ['excel', 'Excel ಶೀಟ್ ಅಪ್‌ಲೋಡ್'],
+    ['ai', 'AI ಸಹಾಯ'],
   ],
 };
 const fpoFarmerTitles = {
@@ -36,6 +52,12 @@ const fpoFarmerTitles = {
   hi: 'FPO किसान देखें',
   te: 'FPO రైతులను చూడండి',
   kn: 'FPO ರೈತರನ್ನು ನೋಡಿ',
+};
+const menuLabels = {
+  en: { button: 'Choose option', section: 'Farmer services', prompt: 'Choose a farmer service.' },
+  hi: { button: 'विकल्प चुनें', section: 'किसान सेवाएँ', prompt: 'किसान सेवा चुनें।' },
+  te: { button: 'ఎంపికను ఎంచుకోండి', section: 'రైతు సేవలు', prompt: 'రైతు సేవను ఎంచుకోండి.' },
+  kn: { button: 'ಆಯ್ಕೆಮಾಡಿ', section: 'ರೈತ ಸೇವೆಗಳು', prompt: 'ರೈತ ಸೇವೆಯನ್ನು ಆಯ್ಕೆಮಾಡಿ.' },
 };
 
 function actionsForRole(language, role) {
@@ -46,10 +68,47 @@ function actionsForRole(language, role) {
   );
 }
 
+function farmerActionsList(response, language, role) {
+  const labels = menuLabels[language] || menuLabels.en;
+  return {
+    ...response,
+    type: 'interactive',
+    interactive: {
+      type: 'list',
+      ...(response.interactive?.header ? { header: response.interactive.header } : {}),
+      body: response.interactive?.body || { text: '' },
+      ...(response.interactive?.footer ? { footer: response.interactive.footer } : {}),
+      action: {
+        button: labels.button,
+        sections: [
+          {
+            title: labels.section,
+            rows: actionsForRole(language, role).map(([action, title]) => ({
+              id: `vle-services/${language}/${action}`,
+              title,
+              description: '',
+            })),
+          },
+        ],
+      },
+    },
+  };
+}
+
+function farmerServicesMenu(language, role, text) {
+  const prompt = text || (menuLabels[language] || menuLabels.en).prompt;
+  return farmerActionsList(
+    { type: 'interactive', interactive: { type: 'list', body: { text: prompt } } },
+    language,
+    role,
+  );
+}
+
 function replaceLegacyVleActionsMenu(response, currentNode, variables = {}) {
   if (
     !['@whatsapp/send-list-message', '@whatsapp/send-button-message'].includes(currentNode?.data?.key) ||
-    currentNode.data.attributes?.variable !== 'vle_action'
+    currentNode.data.attributes?.variable !== 'vle_action' ||
+    !['button', 'list'].includes(response?.interactive?.type)
   )
     return response;
 
@@ -72,42 +131,7 @@ function replaceLegacyVleActionsMenu(response, currentNode, variables = {}) {
   const role = String(variables.dashboard_role || '')
     .trim()
     .toLowerCase();
-  const actions = actionsForRole(language, role);
-  if (response.interactive?.type === 'button') {
-    const titlesByAction = new Map(actions);
-    for (const button of response.interactive.action?.buttons || []) {
-      const action = /^vle-services\/(?:en|hi|te|kn)\/(register|order|farmers)$/.exec(button.reply?.id)?.[1];
-      if (action && titlesByAction.has(action)) button.reply.title = titlesByAction.get(action);
-    }
-    return response;
-  }
-  if (response.interactive?.type !== 'list') return response;
-  const rows = response.interactive.action?.sections?.flatMap((section) => section.rows || []) || [];
-  const findRow = (action, matchesTitle) =>
-    rows.find((row) => row.id?.endsWith(`/${action}`)) ||
-    rows.find((row) => matchesTitle(String(row.title || '').toLowerCase()));
-  const registerRow = findRow('register', (title) => /^(register farmer|add farmer)$/.test(title));
-  const farmersRow = findRow('farmers', (title) => title.includes('view') && title.includes('farmer'));
-  const orderRow = findRow('order', (title) => title.includes('order'));
-  const replyId = (row, action) => row?.id || `vle-services/${language}/${action}`;
-  const [registerTitle, orderTitle, farmersTitle] = actions.map(([, title]) => title);
-
-  return {
-    type: 'interactive',
-    interactive: {
-      type: 'button',
-      ...(response.interactive.header ? { header: response.interactive.header } : {}),
-      body: response.interactive.body || { text: '' },
-      ...(response.interactive.footer ? { footer: response.interactive.footer } : {}),
-      action: {
-        buttons: [
-          { type: 'reply', reply: { id: replyId(registerRow, 'register'), title: registerTitle } },
-          { type: 'reply', reply: { id: replyId(orderRow, 'order'), title: orderTitle } },
-          { type: 'reply', reply: { id: replyId(farmersRow, 'farmers'), title: farmersTitle } },
-        ],
-      },
-    },
-  };
+  return farmerActionsList(response, language, role);
 }
 
 async function getUploadRole(phone) {
@@ -131,11 +155,7 @@ async function uploadMenu(response, phone, verifiedRole = null) {
   if (role === 'vle' || role === 'fpo') {
     const language = buttons.map((button) => importButton.exec(button.reply?.id)?.[1]).find(Boolean);
     if (language && vleActions[language]) {
-      response.interactive.action.buttons = actionsForRole(language, role).map(([action, title]) => ({
-        type: 'reply',
-        reply: { id: `vle-services/${language}/${action}`, title },
-      }));
-      return { response, role };
+      return { response: farmerActionsList(response, language, role), role };
     }
   }
   response.interactive.action.buttons = buttons.filter((button) => {
@@ -184,6 +204,7 @@ async function uploadPrompt(phone, variables) {
 }
 
 exports.uploadMenu = uploadMenu;
+exports.farmerServicesMenu = farmerServicesMenu;
 exports.replaceLegacyVleActionsMenu = replaceLegacyVleActionsMenu;
 exports.uploadPrompt = uploadPrompt;
 exports.getUploadRole = getUploadRole;
