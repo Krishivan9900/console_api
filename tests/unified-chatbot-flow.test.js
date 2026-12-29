@@ -1480,11 +1480,11 @@ test('farmer registration Flow collects name, mobile, pincode, gender and total 
           ['total_land', 'మొత్తం భూమి (ఎకరాల్లో)'],
         ],
         kn: [
-          ['farmer_name', 'ರೈತರ ಹೆಸರು'],
+          ['farmer_name', 'ರೈತರ ಪೂರ್ಣ ಹೆಸರು'],
           ['mobile', 'ಮೊಬೈಲ್ ಸಂಖ್ಯೆ'],
-          ['pincode', 'ಪಿನ್‌ಕೋಡ್'],
-          ['gender', 'ಲಿಂಗ'],
-          ['total_land', 'ಒಟ್ಟು ಭೂಮಿ (ಎಕರೆಗಳಲ್ಲಿ)'],
+          ['pincode', 'ಪಿನ್ ಕೋಡ್'],
+          ['gender', 'ಲಿಂಗವನ್ನು ಆಯ್ಕೆಮಾಡಿ'],
+          ['total_land', 'ಒಟ್ಟು ಕೃಷಿ ಭೂಮಿ (ಎಕರೆಗಳಲ್ಲಿ)'],
         ],
       }[language],
     );
@@ -1503,7 +1503,7 @@ test('farmer registration Flow collects name, mobile, pincode, gender and total 
       }[language],
     );
     assert.equal(localizedForm.children.find((child) => child.type === 'Footer').label,
-      { hi: 'जमा करें', te: 'సమర్పించండి', kn: 'ಸಲ್ಲಿಸಿ' }[language]);
+      { hi: 'जमा करें', te: 'సమర్పించండి', kn: 'ನೋಂದಣಿ ಸಲ್ಲಿಸಿ' }[language]);
     assert.equal(
       localizedForm.children.some((child) => child.type === 'CheckboxGroup'),
       false,
