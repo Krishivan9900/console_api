@@ -43,9 +43,10 @@
                 "label": "లింగం",
                 "required": true,
                 "data": [
-                  { "id": "male", "title": "పురుషుడు" },
-                  { "id": "female", "title": "మహిళ" },
-                  { "id": "other", "title": "ఇతరులు" }
+                  { "id": "Male", "title": "పురుషుడు" },
+                  { "id": "Female", "title": "మహిళ" },
+                  { "id": "Other", "title": "ఇతర"
+                  }
                 ]
               },
               {

@@ -1,9 +1,12 @@
+
 {
   "version": "7.2",
   "screens": [
     {
       "id": "FARMER_REGISTRATION",
-      "title": "ರೈತರ ನೋಂದಣಿ",
+      "title": "ರೈತ ನೋಂದಣಿ",
+      "terminal": true,
+      "data": {},
       "layout": {
         "type": "SingleColumnLayout",
         "children": [
@@ -14,7 +17,7 @@
               {
                 "type": "TextInput",
                 "name": "farmer_name",
-                "label": "ರೈತರ ಹೆಸರು",
+                "label": "ರೈತರ ಪೂರ್ಣ ಹೆಸರು",
                 "input-type": "text",
                 "required": true,
                 "max-chars": 80
@@ -26,41 +29,41 @@
                 "input-type": "number",
                 "required": true,
                 "pattern": "^[6-9][0-9]{9}$",
-                "helper-text": "ಮಾನ್ಯವಾದ 10-ಅಂಕಿಯ ಮೊಬೈಲ್ ಸಂಖ್ಯೆಯನ್ನು ನಮೂದಿಸಿ"
+                "helper-text": "10 ಅಂಕಿಗಳ ಮೊಬೈಲ್ ಸಂಖ್ಯೆಯನ್ನು ನಮೂದಿಸಿ"
               },
               {
                 "type": "TextInput",
                 "name": "pincode",
-                "label": "ಪಿನ್‌ಕೋಡ್",
+                "label": "ಪಿನ್ ಕೋಡ್",
                 "input-type": "number",
                 "required": true,
                 "pattern": "^[0-9]{6}$",
-                "helper-text": "ಮಾನ್ಯವಾದ 6-ಅಂಕಿಯ ಪಿನ್‌ಕೋಡ್ ಅನ್ನು ನಮೂದಿಸಿ"
+                "helper-text": "6 ಅಂಕಿಗಳ ಪಿನ್ ಕೋಡ್ ನಮೂದಿಸಿ"
               },
               {
                 "type": "RadioButtonsGroup",
                 "name": "gender",
-                "label": "ಲಿಂಗ",
+                "label": "ಲಿಂಗವನ್ನು ಆಯ್ಕೆಮಾಡಿ",
                 "required": true,
-                "data": [
-                  { "id": "male", "title": "ಪುರುಷ" },
-                  { "id": "female", "title": "ಮಹಿಳೆ" },
-                  { "id": "other", "title": "ಇತರೆ" }
+                "data-source": [
+                  {"id": "male", "title": "ಪುರುಷ"},
+                  {"id": "female", "title": "ಮಹಿಳೆ"},
+                  {"id": "other", "title": "ಇತರೆ"}
                 ]
               },
               {
                 "type": "TextInput",
                 "name": "total_land",
-                "label": "ಒಟ್ಟು ಭೂಮಿ (ಎಕರೆಗಳಲ್ಲಿ)",
+                "label": "ಒಟ್ಟು ಕೃಷಿ ಭೂಮಿ (ಎಕರೆಗಳಲ್ಲಿ)",
                 "input-type": "number",
                 "required": true,
-                "pattern": "^(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?$",
+                "pattern": "^[0-9]+(\\.[0-9]+)?$",
                 "max-chars": 12,
                 "helper-text": "ಒಟ್ಟು ಭೂಮಿಯನ್ನು ಎಕರೆಗಳಲ್ಲಿ ನಮೂದಿಸಿ"
               },
               {
                 "type": "Footer",
-                "label": "ಸಲ್ಲಿಸಿ",
+                "label": "ನೋಂದಣಿ ಸಲ್ಲಿಸಿ",
                 "on-click-action": {
                   "name": "complete",
                   "payload": {
@@ -75,8 +78,7 @@
             ]
           }
         ]
-      },
-      "terminal": true
+      }
     }
   ]
 }
