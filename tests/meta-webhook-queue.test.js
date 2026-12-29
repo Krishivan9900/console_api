@@ -11,9 +11,11 @@ const {
   formatFarmerAudioPreview,
   AUDIO_MAX_BYTES,
 } = require('../src/app/services/audioTranscription.service');
+const voiceFarmerService = require('../src/app/services/whatsappVoiceFarmer.service');
 
 function moduleFrom(file, mocks, env = {}) {
   const exports = {};
+  const module = { exports };
   vm.runInNewContext(ts.transpileModule(fs.readFileSync(path.join(__dirname, '..', file), 'utf8'), {
     compilerOptions: {
       module: ts.ModuleKind.CommonJS,
@@ -22,11 +24,12 @@ function moduleFrom(file, mocks, env = {}) {
     },
   }).outputText, {
     exports,
+    module,
     process: { env },
     console: { log() {}, error() {} },
     require: createRequire(file, mocks),
   });
-  return exports;
+  return module.exports;
 }
 
 function webhookPayload(count = 1) {
@@ -182,6 +185,10 @@ test('OpenAI extracts explicit farmer details and formats a preview without inve
 
   const details = {
     farmer_name: 'Ramesh Kumar',
+    mobile: '9876543210',
+    pincode: '500001',
+    district: 'Rangareddy',
+    mandal: 'Shankarpally',
     village: 'Shankarpally',
     total_land: '5 acres',
     crops: [
@@ -200,6 +207,7 @@ test('OpenAI extracts explicit farmer details and formats a preview without inve
     const body = JSON.parse(options.body);
     assert.equal(body.model, 'test-extraction-model');
     assert.deepEqual(body.response_format, { type: 'json_object' });
+    assert.match(body.messages[0].content, /mobile \(string or null\)/);
     assert.match(body.messages[1].content, /Shankarpally/);
     return {
       ok: true,
@@ -215,13 +223,140 @@ test('OpenAI extracts explicit farmer details and formats a preview without inve
     formatFarmerAudioPreview(result.data),
     [
       'I have captured the following information.',
-      'Farmer details\nName: Ramesh Kumar\nVillage: Shankarpally\nLand: 5 acres',
+      'Farmer details\nName: Ramesh Kumar\nMobile Number: 9876543210\nVillage: Shankarpally\nMandal: Shankarpally\nDistrict: Rangareddy\nPincode: 500001\nLand: 5 acres',
       'Crop details\nPaddy: 3 acres\nCotton: 2 acres',
       'Requirements\nPaddy seeds: 50 kg\nDAP: 4 bags',
       'Required by: Next week',
     ].join('\n\n'),
   );
   assert.equal(formatFarmerAudioPreview(null), null);
+});
+
+test('voice farmer creation uses verified role-specific farmer and requirement endpoints', async () => {
+  for (const role of ['vle', 'fpo']) {
+    const requests = [];
+    const responses = [
+      {
+        status: 201,
+        data: { success: true, data: { farmer_id: 'FR12345678', registration_status: 'registered' } },
+      },
+      { status: 201, data: { success: true, data: { requirement_ids: ['requirement-1'] } } },
+    ];
+    const service = moduleFrom(
+      'src/app/services/whatsappVoiceFarmer.service.js',
+      {
+        axios: async request => {
+          requests.push(request);
+          return responses.shift();
+        },
+        './dashboardUploader': {
+          findDashboardUploader: async () => ({ role, user_id: 'verified-user', phone: '919372597458' }),
+        },
+        '../../phone': require('../src/phone'),
+      },
+      {
+        KRISHIVAN_INTERNAL_API_KEY: 'test-internal-key',
+        FARMER_SERVICE_BASE_URL: 'https://farmer.test',
+      },
+    );
+    const details = {
+      farmer_name: 'Suresh',
+      mobile: '+91 9876543210',
+      pincode: '500001',
+      district: 'Rangareddy',
+      mandal: 'Shankarpally',
+      village: 'Jagannadhapuram',
+      requirements: [{ item: 'Paddy seeds', quantity: '50', unit: 'kg' }],
+      required_by: 'Next week',
+    };
+    const registration = await service.createFarmerRecord({
+      sender: '919372597458',
+      audioMessageId: 'wamid.voice',
+      details,
+    });
+    assert.deepEqual(JSON.parse(JSON.stringify(registration)), {
+      status: 'created',
+      role,
+      farmerId: 'FR12345678',
+      mobile: '9876543210',
+    });
+    assert(requests[0].url.endsWith(`/api/${role}/farmers`));
+    assert.equal(requests[0].headers['X-WhatsApp-Sender'], '919372597458');
+    assert.equal(requests[0].headers['X-Internal-Api-Key'], 'test-internal-key');
+    assert.equal(requests[0].headers['Idempotency-Key'], 'wamid.voice:register');
+    assert.deepEqual(JSON.parse(JSON.stringify(requests[0].data)), {
+      name: 'Suresh',
+      mobile: '9876543210',
+      pincode: '500001',
+      district: 'Rangareddy',
+      mandal: 'Shankarpally',
+      village: 'Jagannadhapuram',
+    });
+
+    const saved = await service.saveFarmerRequirements({
+      sender: '919372597458',
+      audioMessageId: 'wamid.voice',
+      details,
+      role,
+      farmerId: registration.farmerId,
+      mobile: registration.mobile,
+    });
+    assert.deepEqual(JSON.parse(JSON.stringify(saved)), { saved: 1 });
+    assert(
+      requests[1].url.endsWith(
+        role === 'fpo'
+          ? '/api/fpo/farmers/9876543210/requirements'
+          : '/api/vle/farmers/FR12345678/requirements',
+      ),
+    );
+    assert.equal(
+      requests[1].headers['Idempotency-Key'],
+      `wamid.voice:${role === 'fpo' ? 'requirement' : 'requirements'}`,
+    );
+    assert.deepEqual(JSON.parse(JSON.stringify(requests[1].data)), {
+      requirements: [
+        {
+          category: 'other',
+          product_name: 'Paddy seeds',
+          quantity: 50,
+          unit: 'kg',
+          description: 'Required by: Next week',
+        },
+      ],
+    });
+  }
+});
+
+test('voice farmer creation requires a valid mobile, pincode, and verified dashboard account', async () => {
+  const calls = [];
+  const service = moduleFrom(
+    'src/app/services/whatsappVoiceFarmer.service.js',
+    {
+      axios: async request => {
+        calls.push(request);
+        return { status: 201, data: { success: true, data: { farmer_id: 'FR12345678' } } };
+      },
+      './dashboardUploader': { findDashboardUploader: async () => null },
+      '../../phone': require('../src/phone'),
+    },
+    { KRISHIVAN_INTERNAL_API_KEY: 'test-internal-key' },
+  );
+  const incomplete = await service.createFarmerRecord({
+    sender: '919372597458',
+    audioMessageId: 'wamid.voice',
+    details: { farmer_name: 'Suresh', mobile: '', pincode: '' },
+  });
+  assert.deepEqual(JSON.parse(JSON.stringify(incomplete)), {
+    status: 'missing_fields',
+    missingFields: ['valid Indian mobile number', '6-digit pincode'],
+  });
+  const unverified = await service.createFarmerRecord({
+    sender: '919372597458',
+    audioMessageId: 'wamid.voice',
+    details: { farmer_name: 'Suresh', mobile: '9876543210', pincode: '500001' },
+  });
+  assert.deepEqual(JSON.parse(JSON.stringify(unverified)), { status: 'unauthorized' });
+  assert.equal(calls.length, 0);
 });
 
 function webhookController(enqueueMetaWebhook, options = {}) {
@@ -260,7 +395,16 @@ function webhookController(enqueueMetaWebhook, options = {}) {
         formatFarmerAudioPreview:
           options.formatFarmerAudioPreview || (() => null),
       },
-      ChatSessionModel: { findActiveByPhoneNumberId: async () => null },
+      ChatSessionModel: options.chatSessionModel || {
+        findActiveByPhoneNumberId: async () => null,
+        update: async () => {},
+      },
+      whatsappVoiceFarmer_service_1: options.voiceFarmerService || {
+        validateFarmerDetails: voiceFarmerService.validateFarmerDetails,
+        getVerifiedUploader: async () => null,
+        createFarmerRecord: async () => ({ status: 'unauthorized' }),
+        saveFarmerRequirements: async () => ({ saved: 0 }),
+      },
       fpoLeadImport_service_1: {},
       metaWebhookQueue_service_1: { enqueueMetaWebhook },
     }
@@ -359,12 +503,24 @@ test('enabled WhatsApp audio is transcribed, stored with the original audio, the
   assert.equal(JSON.stringify(audioLogs).includes('English'), false);
 });
 
-test('audio containing farmer details gets a structured preview and does not create farmer records', async () => {
+test('voice farmer creation waits for confirmation, then saves the farmer and spoken requirements', async () => {
   const savedMessages = [];
   const previews = [];
   const chatbotCalls = [];
+  const creationCalls = [];
+  const requirementCalls = [];
+  const session = { id: 'voice-session', variables: { phone_number: '919372597458' } };
+  const chatSessionModel = {
+    findActiveByPhoneNumberId: async (sender, phoneNumberId) =>
+      sender === 'sender' && phoneNumberId === 'phone-id' ? session : null,
+    update: async (_id, update) => Object.assign(session, update),
+  };
   const details = {
     farmer_name: 'Ramesh Kumar',
+    mobile: '9876543210',
+    pincode: '500001',
+    district: 'Rangareddy',
+    mandal: 'Shankarpally',
     village: 'Shankarpally',
     total_land: '5 acres',
     crops: [{ name: 'Paddy', area: '3 acres' }],
@@ -392,7 +548,119 @@ test('audio containing farmer details gets a structured preview and does not cre
       return { data: details, model: 'test-extraction-model' };
     },
     formatFarmerAudioPreview,
+    chatSessionModel,
+    voiceFarmerService: {
+      validateFarmerDetails: voiceFarmerService.validateFarmerDetails,
+      getVerifiedUploader: async () => ({ role: 'vle', user_id: 'verified-user' }),
+      createFarmerRecord: async input => {
+        creationCalls.push(input);
+        return {
+          status: 'created',
+          role: 'vle',
+          farmerId: 'FR12345678',
+          mobile: '9876543210',
+        };
+      },
+      saveFarmerRequirements: async input => {
+        requirementCalls.push(input);
+        return { saved: 1 };
+      },
+    },
     handleIncomingMessageChatBot: async (...args) => chatbotCalls.push(args),
+  });
+
+  const webhookFor = message => ({
+    entry: [{
+      id: 'waba',
+      changes: [{
+        field: 'messages',
+        value: {
+          metadata: { phone_number_id: 'phone-id' },
+          messages: [message],
+        },
+      }],
+    }],
+  });
+  await controller.processWebhookPayload(webhookFor({
+    id: 'wamid.audio-preview',
+    from: 'sender',
+    type: 'audio',
+    audio: { id: 'audio-media-id', mime_type: 'audio/ogg' },
+  }));
+
+  assert.deepEqual(
+    JSON.parse(JSON.stringify(savedMessages[0].content.transcription.extracted_data)),
+    details,
+  );
+  assert.equal(previews[0][2].messages[0].type, 'text');
+  assert.match(previews[0][2].messages[0].text, /Name: Ramesh Kumar/);
+  assert.match(previews[0][2].messages[0].text, /Mobile Number: 9876543210/);
+  assert.match(previews[0][2].messages[0].text, /Pincode: 500001/);
+  assert.match(previews[0][2].messages[0].text, /District: Rangareddy/);
+  assert.match(previews[0][2].messages[0].text, /Mandal: Shankarpally/);
+  assert.match(previews[0][2].messages[0].text, /Paddy seeds: 50 kg/);
+  assert.equal(previews[0][2].messages[1].interactive.type, 'button');
+  assert.equal(previews[0][2].messages[1].interactive.action.buttons[0].reply.id, 'voice-farmer:confirm');
+  assert.equal(creationCalls.length, 0);
+  assert.deepEqual(
+    JSON.parse(JSON.stringify(session.variables.pending_voice_farmer_registration.details)),
+    details,
+  );
+
+  await controller.processWebhookPayload(webhookFor({
+    id: 'wamid.voice-confirm',
+    from: 'sender',
+    type: 'interactive',
+    interactive: {
+      button_reply: { id: 'voice-farmer:confirm', title: 'Create farmer' },
+    },
+  }));
+
+  assert.equal(creationCalls.length, 1);
+  assert.equal(creationCalls[0].audioMessageId, 'wamid.audio-preview');
+  assert.equal(requirementCalls.length, 1);
+  assert.equal(requirementCalls[0].farmerId, 'FR12345678');
+  assert.equal(requirementCalls[0].details.requirements[0].item, 'Paddy seeds');
+  assert.equal(session.variables.pending_voice_farmer_registration, undefined);
+  assert.match(previews[1][2].text, /Farmer Ramesh Kumar created successfully/);
+  assert.match(previews[1][2].text, /Saved 1 input requirement/);
+  assert.equal(chatbotCalls.length, 0);
+});
+
+test('cancelling voice farmer confirmation clears the pending details without saving', async () => {
+  const session = {
+    id: 'voice-session',
+    variables: {
+      pending_voice_farmer_registration: {
+        audio_message_id: 'wamid.audio-preview',
+        details: { farmer_name: 'Suresh', mobile: '9876543210', pincode: '500001' },
+      },
+    },
+  };
+  let createCalls = 0;
+  const responses = [];
+  const controller = webhookController(async () => 1, {
+    messageService: {
+      claimInboundMessage: async () => true,
+      completeInboundMessage: async () => {},
+      failInboundMessage: async () => {},
+      runInSenderQueue: (_sender, task) => task(),
+      saveIncomingMessage: async () => {},
+      sendChatBotMessage: async (...args) => responses.push(args),
+    },
+    chatSessionModel: {
+      findActiveByPhoneNumberId: async () => session,
+      update: async (_id, update) => Object.assign(session, update),
+    },
+    voiceFarmerService: {
+      validateFarmerDetails: voiceFarmerService.validateFarmerDetails,
+      getVerifiedUploader: async () => ({ role: 'vle' }),
+      createFarmerRecord: async () => {
+        createCalls++;
+        return { status: 'created', role: 'vle', farmerId: 'FR12345678', mobile: '9876543210' };
+      },
+      saveFarmerRequirements: async () => ({ saved: 0 }),
+    },
   });
 
   await controller.processWebhookPayload({
@@ -403,26 +671,98 @@ test('audio containing farmer details gets a structured preview and does not cre
         value: {
           metadata: { phone_number_id: 'phone-id' },
           messages: [{
-            id: 'wamid.audio-preview',
+            id: 'wamid.voice-cancel',
             from: 'sender',
-            type: 'audio',
-            audio: { id: 'audio-media-id', mime_type: 'audio/ogg' },
+            type: 'interactive',
+            interactive: {
+              button_reply: { id: 'voice-farmer:cancel', title: 'Cancel' },
+            },
           }],
         },
       }],
     }],
   });
 
-  assert.deepEqual(
-    JSON.parse(JSON.stringify(savedMessages[0].content.transcription.extracted_data)),
-    details,
-  );
-  assert.equal(previews.length, 1);
-  assert.equal(previews[0][2].type, 'text');
-  assert.match(previews[0][2].text, /Name: Ramesh Kumar/);
-  assert.match(previews[0][2].text, /Paddy seeds: 50 kg/);
-  assert.doesNotMatch(previews[0][2].text, /mobile number/i);
-  assert.equal(chatbotCalls.length, 0);
+  assert.equal(createCalls, 0);
+  assert.equal(session.variables.pending_voice_farmer_registration, undefined);
+  assert.match(responses[0][2].text, /was not saved/);
+});
+
+test('retrying failed requirement saving does not create the farmer twice', async () => {
+  const session = {
+    id: 'voice-session',
+    variables: {
+      pending_voice_farmer_registration: {
+        audio_message_id: 'wamid.audio-preview',
+        farmer_created: false,
+        farmer_id: null,
+        farmer_role: 'fpo',
+        details: {
+          farmer_name: 'Suresh',
+          mobile: '9876543210',
+          pincode: '500001',
+          requirements: [{ item: 'Paddy seeds', quantity: '50', unit: 'kg' }],
+        },
+      },
+    },
+  };
+  const responses = [];
+  let createCalls = 0;
+  let requirementCalls = 0;
+  const controller = webhookController(async () => 1, {
+    messageService: {
+      claimInboundMessage: async () => true,
+      completeInboundMessage: async () => {},
+      failInboundMessage: async () => {},
+      runInSenderQueue: (_sender, task) => task(),
+      saveIncomingMessage: async () => {},
+      sendChatBotMessage: async (...args) => responses.push(args),
+    },
+    chatSessionModel: {
+      findActiveByPhoneNumberId: async () => session,
+      update: async (_id, update) => Object.assign(session, update),
+    },
+    voiceFarmerService: {
+      validateFarmerDetails: voiceFarmerService.validateFarmerDetails,
+      createFarmerRecord: async () => {
+        createCalls++;
+        return { status: 'created', role: 'fpo', farmerId: null, mobile: '9876543210' };
+      },
+      saveFarmerRequirements: async () => {
+        requirementCalls++;
+        if (requirementCalls === 1) throw new Error('temporary requirement service error');
+        return { saved: 1 };
+      },
+    },
+  });
+  const confirmation = (id) => ({
+    entry: [{
+      id: 'waba',
+      changes: [{
+        field: 'messages',
+        value: {
+          metadata: { phone_number_id: 'phone-id' },
+          messages: [{
+            id,
+            from: 'sender',
+            type: 'interactive',
+            interactive: { button_reply: { id: 'voice-farmer:confirm', title: 'Create farmer' } },
+          }],
+        },
+      }],
+    }],
+  });
+
+  await controller.processWebhookPayload(confirmation('wamid.voice-confirm-1'));
+  assert.equal(createCalls, 1);
+  assert.equal(session.variables.pending_voice_farmer_registration.farmer_created, true);
+  assert.equal(responses[0][2].messages[1].interactive.action.buttons[0].reply.title, 'Save requirements');
+
+  await controller.processWebhookPayload(confirmation('wamid.voice-confirm-2'));
+  assert.equal(createCalls, 1);
+  assert.equal(requirementCalls, 2);
+  assert.equal(session.variables.pending_voice_farmer_registration, undefined);
+  assert.match(responses[1][2].text, /Saved 1 input requirement/);
 });
 
 test('WhatsApp audio transcription stays opt-in and does not change disabled audio handling', async () => {

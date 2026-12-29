@@ -12,11 +12,37 @@ const chatbot_service_1 = require("../../services/chatbot/chatbot.service.js");
 const meta_service_1 = __importDefault(require("../../services/meta.service.js"));
 const audioTranscription_service_1 = require("../../services/audioTranscription.service.js");
 const whatsappImport = require("../../services/whatsappLeadImport.service");
+const whatsappVoiceFarmer_service_1 = require("../../services/whatsappVoiceFarmer.service");
 const metaWebhookQueue_service_1 = require("../../services/metaWebhookQueue.service");
 const ChatSessionModel = require('../../models/chatSession.model');
 const { chatbotText } = require('../../services/chatbot/i18n');
 class MessageController {
     constructor() {
+        const voiceFarmerConfirmId = 'voice-farmer:confirm';
+        const voiceFarmerCancelId = 'voice-farmer:cancel';
+        const voiceFarmerConfirmation = (retryingRequirements = false) => ({
+            type: 'interactive',
+            interactive: {
+                type: 'button',
+                body: {
+                    text: retryingRequirements
+                        ? 'The farmer was created, but its spoken requirements were not saved. Try saving the requirements again?'
+                        : 'Create this farmer and save the spoken input requirements?',
+                },
+                action: {
+                    buttons: [
+                        {
+                            type: 'reply',
+                            reply: {
+                                id: voiceFarmerConfirmId,
+                                title: retryingRequirements ? 'Save requirements' : 'Create farmer',
+                            },
+                        },
+                        { type: 'reply', reply: { id: voiceFarmerCancelId, title: 'Cancel' } },
+                    ],
+                },
+            },
+        });
         /**
          * POST /v1/messages/send
          * Send a message
@@ -181,6 +207,157 @@ class MessageController {
                     throw error;
                 }
             };
+            const sendVoiceFarmerResponse = async (phoneNumberId, sender, response, stage) => {
+                const sent = await runStage(stage, () =>
+                    message_service_1.default.sendChatBotMessage(phoneNumberId, sender, response));
+                if (sent === null) throw new Error(`WhatsApp could not deliver the ${stage}.`);
+            };
+            const processVoiceFarmerAction = async (phoneNumberId, message, action) => {
+                const session = await ChatSessionModel.findActiveByPhoneNumberId(message.from, phoneNumberId);
+                const pending = session?.variables?.pending_voice_farmer_registration;
+                if (!session || !pending) {
+                    await sendVoiceFarmerResponse(phoneNumberId, message.from, {
+                        type: 'text',
+                        text: 'This farmer confirmation has expired. Please send the voice message again.',
+                    }, 'expired voice farmer confirmation');
+                    return;
+                }
+                const updatePending = async (pendingData) => {
+                    const variables = { ...(session.variables || {}) };
+                    if (pendingData) variables.pending_voice_farmer_registration = pendingData;
+                    else delete variables.pending_voice_farmer_registration;
+                    await ChatSessionModel.update(session.id, { variables });
+                };
+                if (action === 'cancel') {
+                    await updatePending(null);
+                    await sendVoiceFarmerResponse(phoneNumberId, message.from, {
+                        type: 'text',
+                        text: 'The farmer information was not saved.',
+                    }, 'voice farmer cancellation response');
+                    return;
+                }
+
+                const validation = whatsappVoiceFarmer_service_1.validateFarmerDetails(pending.details);
+                if (!validation.valid) {
+                    await updatePending(null);
+                    await sendVoiceFarmerResponse(phoneNumberId, message.from, {
+                        type: 'text',
+                        text: `Cannot create the farmer yet. Please send another voice message with ${validation.missingFields.join(', ')}.`,
+                    }, 'incomplete voice farmer response');
+                    return;
+                }
+
+                let registration;
+                if (pending.farmer_created) {
+                    registration = {
+                        status: 'created',
+                        role: pending.farmer_role,
+                        farmerId: pending.farmer_id || null,
+                        mobile: validation.data.mobile,
+                    };
+                } else {
+                    try {
+                        registration = await whatsappVoiceFarmer_service_1.createFarmerRecord({
+                            sender: message.from,
+                            audioMessageId: pending.audio_message_id,
+                            details: pending.details,
+                        });
+                    } catch (error) {
+                        console.error(
+                            '[WhatsApp audio] Farmer registration failed',
+                            error instanceof Error ? error.message : 'Unknown error',
+                        );
+                        await sendVoiceFarmerResponse(phoneNumberId, message.from, {
+                            messages: [
+                                { type: 'text', text: 'We could not create the farmer. Please try again.' },
+                                voiceFarmerConfirmation(),
+                            ],
+                        }, 'voice farmer registration retry prompt');
+                        return;
+                    }
+                    if (registration.status === 'missing_fields') {
+                        await updatePending(null);
+                        await sendVoiceFarmerResponse(phoneNumberId, message.from, {
+                            type: 'text',
+                            text: `Cannot create the farmer yet. Please send another voice message with ${registration.missingFields.join(', ')}.`,
+                        }, 'incomplete voice farmer response');
+                        return;
+                    }
+                    if (registration.status === 'unauthorized') {
+                        await sendVoiceFarmerResponse(phoneNumberId, message.from, {
+                            type: 'text',
+                            text: 'Only an active, verified VLE or FPO dashboard account can create farmers. Please contact your administrator.',
+                        }, 'unverified voice farmer response');
+                        return;
+                    }
+                    if (registration.status === 'already_registered') {
+                        await updatePending(null);
+                        await sendVoiceFarmerResponse(phoneNumberId, message.from, {
+                            type: 'text',
+                            text: 'This farmer is already registered. No additional requirements were saved.',
+                        }, 'existing voice farmer response');
+                        return;
+                    }
+                    registration = { ...registration, mobile: validation.data.mobile };
+                    await updatePending({
+                        ...pending,
+                        farmer_created: true,
+                        farmer_id: registration.farmerId,
+                        farmer_role: registration.role,
+                        farmer_mobile: registration.mobile,
+                    });
+                }
+
+                let savedRequirements = 0;
+                try {
+                    const result = await whatsappVoiceFarmer_service_1.saveFarmerRequirements({
+                        sender: message.from,
+                        audioMessageId: pending.audio_message_id,
+                        details: pending.details,
+                        role: registration.role,
+                        farmerId: registration.farmerId,
+                        mobile: registration.mobile,
+                    });
+                    if (result.status === 'unauthorized') {
+                        await sendVoiceFarmerResponse(phoneNumberId, message.from, {
+                            messages: [
+                                {
+                                    type: 'text',
+                                    text: 'The farmer was created, but the verified VLE/FPO account could not be confirmed to save its requirements.',
+                                },
+                                voiceFarmerConfirmation(true),
+                            ],
+                        }, 'unverified voice farmer requirements response');
+                        return;
+                    }
+                    savedRequirements = result.saved;
+                } catch (error) {
+                    console.error(
+                        '[WhatsApp audio] Farmer requirements could not be saved',
+                        error instanceof Error ? error.message : 'Unknown error',
+                    );
+                    await sendVoiceFarmerResponse(phoneNumberId, message.from, {
+                        messages: [
+                            {
+                                type: 'text',
+                                text: 'The farmer was created, but its spoken requirements were not saved.',
+                            },
+                            voiceFarmerConfirmation(true),
+                        ],
+                    }, 'voice farmer requirements retry prompt');
+                    return;
+                }
+
+                await updatePending(null);
+                const farmerIdText = registration.farmerId ? ` Farmer ID: ${registration.farmerId}.` : '';
+                const requirementsText = savedRequirements
+                    ? ` Saved ${savedRequirements} input requirement${savedRequirements === 1 ? '' : 's'}.`
+                    : '';
+                await sendVoiceFarmerResponse(phoneNumberId, message.from, {
+                    type: 'text',
+                    text: `Farmer ${validation.data.name} created successfully.${farmerIdText}${requirementsText}`,
+                }, 'voice farmer success response');
+            };
             for (const item of Array.isArray(entry) ? entry : []) {
                 console.log('STEP 2: WABA ID', item.id ? 'present' : 'missing');
                 for (const change of item.changes || []) {
@@ -239,6 +416,7 @@ class MessageController {
                                 let chatbotMessage = message;
                                 let persistedContent = message;
                                 let farmerDataPreview;
+                                let farmerDataDetails;
                                 if (transcribeIncomingAudio) {
                                     if (!message.audio?.id) {
                                         console.error('[WhatsApp audio] Cannot download media: Meta media ID is missing');
@@ -275,6 +453,7 @@ class MessageController {
                                         if (extractedData) {
                                             farmerDataPreview =
                                                 audioTranscription_service_1.formatFarmerAudioPreview(extractedData);
+                                            farmerDataDetails = extractedData;
                                             console.info('[WhatsApp audio] Farmer details extracted for preview', {
                                                 model: extraction.model,
                                                 crops: extractedData.crops.length,
@@ -305,6 +484,9 @@ class MessageController {
                                 }
                                 const buttonId = message.interactive?.button_reply?.id;
                                 const confirmation = message.type === 'interactive' && typeof buttonId === 'string' && buttonId.startsWith('lead-upload:');
+                                const voiceFarmerAction =
+                                    message.type === 'interactive' &&
+                                    (buttonId === voiceFarmerConfirmId || buttonId === voiceFarmerCancelId);
                                 await runStage('incoming message persistence', () => message_service_1.default.saveIncomingMessage({
                                     phone_number_id: phoneNumberId,
                                     profile_name: value.contacts?.[0]?.profile?.name || '',
@@ -317,17 +499,67 @@ class MessageController {
                                     context: message?.context?.id,
                                 }));
                                 if (farmerDataPreview) {
-                                    await runStage('farmer audio preview delivery', () =>
-                                        message_service_1.default.sendChatBotMessage(phoneNumberId, message.from, {
+                                    const messages = [{ type: 'text', text: farmerDataPreview }];
+                                    const validation = whatsappVoiceFarmer_service_1.validateFarmerDetails(farmerDataDetails);
+                                    if (!validation.valid) {
+                                        messages.push({
                                             type: 'text',
-                                            text: farmerDataPreview,
-                                        }));
+                                            text: `To save this farmer, send another voice message with ${validation.missingFields.join(', ')}.`,
+                                        });
+                                    } else {
+                                        try {
+                                            const owner = await whatsappVoiceFarmer_service_1.getVerifiedUploader(message.from);
+                                            const session = await ChatSessionModel.findActiveByPhoneNumberId(message.from, phoneNumberId);
+                                            if (owner && session && message.id) {
+                                                await ChatSessionModel.update(session.id, {
+                                                    variables: {
+                                                        ...(session.variables || {}),
+                                                        pending_voice_farmer_registration: {
+                                                            details: farmerDataDetails,
+                                                            audio_message_id: message.id,
+                                                            farmer_created: false,
+                                                            farmer_id: null,
+                                                            farmer_role: owner.role,
+                                                        },
+                                                    },
+                                                });
+                                                messages.push(voiceFarmerConfirmation());
+                                            } else {
+                                                messages.push({
+                                                    type: 'text',
+                                                    text: owner
+                                                        ? 'A chatbot session is required to confirm saving this farmer. Please start a chat and send the voice message again.'
+                                                        : 'Farmer creation is available only to active, verified VLE or FPO dashboard accounts.',
+                                                });
+                                            }
+                                        } catch (error) {
+                                            console.error(
+                                                '[WhatsApp audio] Could not prepare farmer confirmation',
+                                                error instanceof Error ? error.message : 'Unknown error',
+                                            );
+                                            messages.push({
+                                                type: 'text',
+                                                text: 'We could not verify your farmer-creation access. The information was not saved.',
+                                            });
+                                        }
+                                    }
+                                    await sendVoiceFarmerResponse(phoneNumberId, message.from, {
+                                        messages,
+                                    }, 'farmer audio preview delivery');
                                     return;
                                 }
                                 // The order handler has already sent the confirmation or rejection.
                                 if (message.type === 'order') return;
                                 if (confirmation) {
                                     await runStage('upload confirmation', () => whatsappImport.confirmUpload(phoneNumberId, message.from, buttonId));
+                                    return;
+                                }
+                                if (voiceFarmerAction) {
+                                    await processVoiceFarmerAction(
+                                        phoneNumberId,
+                                        message,
+                                        buttonId === voiceFarmerConfirmId ? 'confirm' : 'cancel',
+                                    );
                                     return;
                                 }
                                 if (transcribeIncomingAudio && !chatbotMessage.text?.body) {
