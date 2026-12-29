@@ -12,12 +12,33 @@ const { randomUUID } = require('node:crypto');
 const chatSession_model_1 = __importDefault(require('../../../models/chatSession.model.js'));
 const utils_1 = require('../../../../utils.js');
 const utils_2 = require('../../../../utils.js');
+const message_service_1 = __importDefault(require('../../message.service.js'));
 const productSearch_1 = require('./productSearch');
 const contact_model_1 = __importDefault(require('../../../models/contact.model.js'));
 const contactTagRelation_model_1 = __importDefault(require('../../../models/contactTagRelation.model.js'));
 const condition_logic_1 = require('./condition.logic');
 const DEFAULT_FARMER_API_BASE_URL = 'https://l07yapr0ub.execute-api.ap-south-1.amazonaws.com/prod/farmer-function';
 const DEFAULT_FARMER_ORDER_FLOW_ID = '1715690416659313';
+const farmerRegistrationGreeting = (language, name) => {
+  const link = 'https://fpo-krishivan.web.app/';
+  const messages = {
+    en: `Welcome to Krishivan, ${name}! Your farmer registration is complete. Explore our products and services:`,
+    hi: `कृषिवन में आपका स्वागत है, ${name}! किसान पंजीकरण पूरा हो गया है। हमारे उत्पादों और सेवाओं को यहां देखें:`,
+    te: `కృషివన్‌కు స్వాగతం, ${name}! మీ రైతు నమోదు పూర్తయింది. మా ఉత్పత్తులు మరియు సేవలను ఇక్కడ చూడండి:`,
+    kn: `ಕೃಷಿವನ್‌ಗೆ ಸ್ವಾಗತ, ${name}! ರೈತರ ನೋಂದಣಿ ಪೂರ್ಣಗೊಂಡಿದೆ. ನಮ್ಮ ಉತ್ಪನ್ನಗಳು ಮತ್ತು ಸೇವೆಗಳನ್ನು ಇಲ್ಲಿ ನೋಡಿ:`,
+  };
+  const value = String(language || '')
+    .trim()
+    .toLowerCase();
+  const languageKey = /^(te|telugu|తెలుగు)$/.test(value)
+    ? 'te'
+    : /^(hi|hindi|हिंदी)$/.test(value)
+      ? 'hi'
+      : /^(kn|kannada|ಕನ್ನಡ)$/.test(value)
+        ? 'kn'
+        : 'en';
+  return `${messages[languageKey]}\n${link}`;
+};
 const endSession = async (sessionId) => {
   await chatSession_model_1.default.update(sessionId, {
     active: false,
@@ -399,6 +420,45 @@ const executeNode = async ({ bot, session, currentNode }) => {
       const farmerAlreadyRegistered = response.data?.data?.registration_status === 'already_registered';
       const farmerRegistrationFailed =
         farmerRegistrationUrl && response.data?.success !== true && !farmerAlreadyRegistered;
+      if (
+        farmerRegistrationUrl &&
+        response.status >= 200 &&
+        response.status < 300 &&
+        response.data?.success === true &&
+        !farmerAlreadyRegistered
+      ) {
+        const farmerMobile = String(session.variables?.farmer_mobile || '');
+        const phoneNumberId = session.phoneNumberId;
+        if (/^[6-9]\d{9}$/.test(farmerMobile) && phoneNumberId) {
+          const language =
+            session.variables?.farmer_language ||
+            session.variables?.native_language ||
+            session.variables?.primary_language;
+          const farmerName = String(session.variables?.farmer_name || 'Farmer').trim() || 'Farmer';
+          try {
+            const greeting = await message_service_1.default.sendChatBotMessage(
+              phoneNumberId,
+              `91${farmerMobile}`,
+              {
+                type: 'text',
+                text: farmerRegistrationGreeting(language, farmerName),
+              },
+            );
+            if (!greeting) {
+              console.error('Farmer registration greeting was not accepted for delivery.');
+            }
+          } catch (error) {
+            console.error(
+              'Farmer registration greeting failed:',
+              error instanceof Error ? error.name : 'Unknown error',
+            );
+          }
+        } else {
+          console.error(
+            'Farmer registration greeting skipped because the farmer mobile or WhatsApp number is invalid.',
+          );
+        }
+      }
       const listData = response.data?.data;
       const farmers = Array.isArray(listData)
         ? listData

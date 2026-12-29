@@ -54,6 +54,7 @@ function runtime({
 } = {}) {
   bot = { id: 'bot', user_id: 'owner', flow_type: 'menu', ...bot };
   const requests = [];
+  const farmerGreetings = [];
   const catalogLookups = [];
   const downloads = [];
   let restarts = 0;
@@ -225,6 +226,12 @@ function runtime({
       '@surefy/console/app/models/contact.model': {},
       '@surefy/console/app/models/contactTagRelation.model': {},
       '@surefy/console/app/models/column.model': {},
+      '../../message.service.js': {
+        sendChatBotMessage: async (...args) => {
+          farmerGreetings.push(args);
+          return { messages: [{ id: 'greeting-message' }] };
+        },
+      },
       './condition.logic': logic,
       '../i18n': require('../src/app/services/chatbot/i18n'),
       './productSearch': { executeProductMessageNode },
@@ -315,6 +322,7 @@ function runtime({
     });
   return {
     requests,
+    farmerGreetings,
     session,
     catalogLookups,
     downloads,
@@ -1534,6 +1542,53 @@ test('both WhatsApp roles send gender and numeric acres to the registration API 
       assert.equal(posted.length, 1, role + ' ' + language);
       assert.equal(posted[0].data.gender, 'Female');
       assert.equal(posted[0].data.total_land, Number(acre));
+    }
+  }
+});
+
+test('new farmer registration sends a localized plain-text greeting to the submitted mobile only once', async () => {
+  for (const registrationStatus of ['registered', 'already_registered', 'failed']) {
+    const rt = runtime({
+      dashboardRole: 'vle',
+      override: (request) => {
+        if (request.url.includes('/search-pincode/')) {
+          return {
+            status: 200,
+            data: { success: true, data: { District: 'District', Talukka: 'Talukka' } },
+          };
+        }
+        if (request.url.endsWith('/api/vle/farmers') && request.method === 'POST') {
+          return {
+            status: 201,
+            data: {
+              success: registrationStatus !== 'failed',
+              data: { farmer_id: 'FR1', registration_status: registrationStatus },
+            },
+          };
+        }
+      },
+    });
+    await rt.start();
+    const menu = await rt.click('te');
+    await receiveMenuOption(rt, menuOptions(menu)[0]);
+    await rt.submitFlow({
+      farmer_name: 'Ramesh',
+      mobile: '9876543210',
+      pincode: '500001',
+      gender: 'Male',
+      total_land: '2',
+    });
+
+    if (registrationStatus === 'registered') {
+      assert.equal(rt.farmerGreetings.length, 1);
+      const [phoneNumberId, recipient, greeting] = rt.farmerGreetings[0];
+      assert.equal(phoneNumberId, rt.session.phoneNumberId);
+      assert.equal(recipient, '919876543210');
+      assert.equal(greeting.type, 'text');
+      assert.match(greeting.text, /కృషివన్‌కు స్వాగతం, Ramesh!/);
+      assert.match(greeting.text, /https:\/\/fpo-krishivan\.web\.app\//);
+    } else {
+      assert.equal(rt.farmerGreetings.length, 0);
     }
   }
 });
