@@ -216,18 +216,18 @@ const executeNode = async ({ bot, session, currentNode }) => {
         !Array.isArray(requestBody)
       ) {
         const variables = session.variables || {};
-        // Older published forms skip the lookup and omit the PIN from the save template.
-        // Only use a submitted PIN for the farmer whose form supplied it.
-        if (variables.farmer_mobile && requestBody?.mobile === variables.farmer_mobile &&
+        // Published templates can predate these fields. Bind them to the submitted farmer.
+        const sameFarmer = variables.farmer_mobile && requestBody.mobile === variables.farmer_mobile;
+        if (sameFarmer &&
             /^[1-9]\d{5}$/.test(variables.farmer_pincode)) {
           requestBody = { ...requestBody, pincode: variables.farmer_pincode };
         }
-        if (['Male', 'Female', 'Other'].includes(variables.farmer_gender)) {
+        if (sameFarmer && ['Male', 'Female', 'Other'].includes(variables.farmer_gender)) {
           requestBody = { ...requestBody, gender: variables.farmer_gender };
         } else {
           delete requestBody.gender;
         }
-        if (Number.isFinite(variables.farmer_total_land) && variables.farmer_total_land >= 0) {
+        if (sameFarmer && Number.isFinite(variables.farmer_total_land) && variables.farmer_total_land >= 0) {
           requestBody = { ...requestBody, total_land: variables.farmer_total_land };
         } else {
           delete requestBody.total_land;

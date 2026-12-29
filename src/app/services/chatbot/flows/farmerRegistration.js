@@ -62,7 +62,7 @@ function parseFarmerRegistrationSubmission(message, expectedFlowToken) {
   if (!gender) {
     return { error: 'Select a gender.' };
   }
-  if (!/^(?:0|[1-9]\d*)(?:\.\d+)?$/.test(totalLandValue) || !Number.isFinite(totalLand)) {
+  if (!/^\d+(?:\.\d+)?$/.test(totalLandValue) || !Number.isFinite(totalLand) || totalLand > 1e9) {
     return { error: 'Enter total land in acres as a non-negative number.' };
   }
   if (lookupPincode && lookupPincode !== pincode) {

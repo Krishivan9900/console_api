@@ -1429,7 +1429,7 @@ test('farmer registration Flow collects name, mobile, pincode, gender and total 
   const genderField = form.children.find((child) => child.type === 'RadioButtonsGroup');
   assert.equal(genderField.required, true);
   assert.deepEqual(
-    genderField.data.map((option) => option.id),
+    genderField['data-source'].map((option) => option.id),
     ['male', 'female', 'other'],
   );
   const landField = form.children.find((child) => child.name === 'total_land');
@@ -1491,11 +1491,11 @@ test('farmer registration Flow collects name, mobile, pincode, gender and total 
     const localizedGender = localizedForm.children.find((child) => child.type === 'RadioButtonsGroup');
     assert.equal(localizedGender.required, true);
     assert.deepEqual(
-      localizedGender.data.map((option) => option.id),
+      localizedGender['data-source'].map((option) => option.id),
       ['male', 'female', 'other'],
     );
     assert.deepEqual(
-      localizedGender.data.map((option) => option.title),
+      localizedGender['data-source'].map((option) => option.title),
       {
         hi: ['पुरुष', 'महिला', 'अन्य'],
         te: ['పురుషుడు', 'మహిళ', 'ఇతరులు'],
@@ -1515,6 +1515,26 @@ test('farmer registration Flow collects name, mobile, pincode, gender and total 
       gender: '${form.gender}',
       total_land: '${form.total_land}',
     });
+  }
+});
+
+test('both WhatsApp roles send gender and numeric acres to the registration API in every language', async () => {
+  for (const role of ['vle', 'fpo']) {
+    for (const language of ['en', 'te', 'hi', 'kn']) {
+      const rt = runtime({ dashboardRole: role, override: req => {
+        if (req.url.includes('/search-pincode/')) return { status: 200, data: { success: true, data: { District: 'District' } } };
+        if (req.url.endsWith('/farmers')) return { status: 201, data: { success: true, data: { farmer_id: 'FR1', registration_status: 'registered' } } };
+      } });
+      await rt.start();
+      const menu = await rt.click(language);
+      await receiveMenuOption(rt, menuOptions(menu)[0]);
+      const acre = role === 'vle' ? '2.75' : '0';
+      await rt.submitFlow({ farmer_name: 'Farmer', mobile: '9876543210', pincode: '500001', gender: 'female', total_land: acre });
+      const posted = rt.requests.filter(r => r.url.endsWith('/api/' + role + '/farmers') && r.method === 'POST');
+      assert.equal(posted.length, 1, role + ' ' + language);
+      assert.equal(posted[0].data.gender, 'Female');
+      assert.equal(posted[0].data.total_land, Number(acre));
+    }
   }
 });
 
@@ -1609,7 +1629,7 @@ test('farmer registration requires a supported gender and non-negative numeric l
     ).error,
     /Select a gender/,
   );
-  for (const total_land of ['', '-1', '1.2 acres', '1e3']) {
+  for (const total_land of ['', '-1', '1.2 acres', '1e3', '1000000001']) {
     assert.match(
       farmerRegistration.parseFarmerRegistrationSubmission(
         submission({ ...validValues, total_land }),
