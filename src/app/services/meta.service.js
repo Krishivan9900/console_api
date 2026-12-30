@@ -94,11 +94,30 @@ class MetaService {
         payload = limitProductListItems(payload);
         try {
             const response = await this.client.post(`/${phoneNumberId}/messages`, payload);
+            console.log('[WhatsApp] Meta message request accepted:', {
+                phoneNumberId,
+                recipient: payload?.to || null,
+                type: payload?.type || null,
+                templateName: payload?.template?.name || null,
+                templateLanguage: payload?.template?.language?.code || null,
+                wamid: response.data?.messages?.[0]?.id || null,
+            });
             return response.data;
         }
         catch (error) {
-            console.log(`Sending message via Meta API to phone number ID: ${phoneNumberId} with payload: ${JSON.stringify(payload)}`);
-            console.error('Meta API Error - Send Message:', error.response?.data || error.message);
+            const metaError = error.response?.data?.error;
+            console.error('[WhatsApp] Meta message request rejected:', {
+                phoneNumberId,
+                recipient: payload?.to || null,
+                type: payload?.type || null,
+                templateName: payload?.template?.name || null,
+                httpStatus: error.response?.status || null,
+                metaCode: metaError?.code || null,
+                metaTitle: metaError?.title || null,
+                metaMessage: metaError?.message || null,
+                metaDetails: metaError?.error_data || null,
+            });
+            console.log('[WhatsApp] Rejected Meta payload:', JSON.stringify(payload));
             throw new HTTP400Error_1.default({
                 message: 'Failed to send message via Meta API',
                 details: error.response?.data || error.message,

@@ -409,12 +409,25 @@ const executeNode = async ({ bot, session, currentNode }) => {
       ) {
         const farmerMobile = String(session.variables?.farmer_mobile || '');
         const phoneNumberId = session.phoneNumberId;
+        console.log('[FarmerWelcome] Registration successful:', {
+          sessionId: session.id,
+          farmerName: String(session.variables?.farmer_name || 'Farmer').trim() || 'Farmer',
+          farmerMobile,
+          phoneNumberId,
+          templateId: '4261358957440459',
+        });
         if (/^[6-9]\d{9}$/.test(farmerMobile) && phoneNumberId) {
           const farmerName = String(session.variables?.farmer_name || 'Farmer').trim() || 'Farmer';
+          const recipient = `91${farmerMobile}`;
+          console.log('[FarmerWelcome] Sending welcome template:', {
+            recipient,
+            templateId: '4261358957440459',
+            templateVariableName: farmerName,
+          });
           try {
             const greeting = await message_service_1.default.sendChatBotMessage(
               phoneNumberId,
-              `91${farmerMobile}`,
+              recipient,
               {
                 type: 'template',
                 template: { template_id: '4261358957440459' },
@@ -423,17 +436,36 @@ const executeNode = async ({ bot, session, currentNode }) => {
               },
             );
             if (!greeting) {
-              console.error('Farmer registration greeting was not accepted for delivery.');
+              console.error('[FarmerWelcome] Meta did not accept the welcome template:', {
+                recipient,
+                templateId: '4261358957440459',
+              });
+            } else {
+              console.log('[FarmerWelcome] Welcome template accepted by Meta:', {
+                recipient,
+                templateId: '4261358957440459',
+                wamid: greeting?.messages?.[0]?.id || null,
+              });
             }
           } catch (error) {
             console.error(
-              'Farmer registration greeting failed:',
-              error instanceof Error ? error.name : 'Unknown error',
+              '[FarmerWelcome] Welcome template delivery failed:',
+              {
+                error: error instanceof Error ? error.name : 'UnknownError',
+                recipient,
+                templateId: '4261358957440459',
+                details: error?.details || error?.response?.data || null,
+              },
             );
           }
         } else {
           console.error(
-            'Farmer registration greeting skipped because the farmer mobile or WhatsApp number is invalid.',
+            '[FarmerWelcome] Welcome template skipped:', {
+              reason: 'Invalid farmer mobile or missing WhatsApp phone number ID',
+              farmerMobile,
+              phoneNumberId: phoneNumberId || null,
+              templateId: '4261358957440459',
+            },
           );
         }
       }

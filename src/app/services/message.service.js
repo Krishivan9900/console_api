@@ -562,6 +562,15 @@ class MessageService {
                     if (!template?.name) {
                         throw new Error(`WhatsApp template ${requestedTemplateId || response.template.name || ''} was not found`);
                     }
+                    console.log('[FarmerWelcome] Template resolved:', {
+                        templateId: String(requestedTemplateId || ''),
+                        templateName: template.name,
+                        language: typeof template.language === 'string'
+                            ? template.language
+                            : template.language?.code || 'en',
+                        recipient: to,
+                        logContext: response.logContext || 'chatbot',
+                    });
                     const language = typeof template.language === 'string'
                         ? template.language
                         : template.language?.code || 'en';
