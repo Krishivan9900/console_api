@@ -19,26 +19,6 @@ const contactTagRelation_model_1 = __importDefault(require('../../../models/cont
 const condition_logic_1 = require('./condition.logic');
 const DEFAULT_FARMER_API_BASE_URL = 'https://l07yapr0ub.execute-api.ap-south-1.amazonaws.com/prod/farmer-function';
 const DEFAULT_FARMER_ORDER_FLOW_ID = '1715690416659313';
-const farmerRegistrationGreeting = (language, name) => {
-  const link = 'https://fpo-krishivan.web.app/';
-  const messages = {
-    en: `Welcome to Krishivan, ${name}! Your farmer registration is complete. Explore our products and services:`,
-    hi: `कृषिवन में आपका स्वागत है, ${name}! किसान पंजीकरण पूरा हो गया है। हमारे उत्पादों और सेवाओं को यहां देखें:`,
-    te: `కృషివన్‌కు స్వాగతం, ${name}! మీ రైతు నమోదు పూర్తయింది. మా ఉత్పత్తులు మరియు సేవలను ఇక్కడ చూడండి:`,
-    kn: `ಕೃಷಿವನ್‌ಗೆ ಸ್ವಾಗತ, ${name}! ರೈತರ ನೋಂದಣಿ ಪೂರ್ಣಗೊಂಡಿದೆ. ನಮ್ಮ ಉತ್ಪನ್ನಗಳು ಮತ್ತು ಸೇವೆಗಳನ್ನು ಇಲ್ಲಿ ನೋಡಿ:`,
-  };
-  const value = String(language || '')
-    .trim()
-    .toLowerCase();
-  const languageKey = /^(te|telugu|తెలుగు)$/.test(value)
-    ? 'te'
-    : /^(hi|hindi|हिंदी)$/.test(value)
-      ? 'hi'
-      : /^(kn|kannada|ಕನ್ನಡ)$/.test(value)
-        ? 'kn'
-        : 'en';
-  return `${messages[languageKey]}\n${link}`;
-};
 const endSession = async (sessionId) => {
   await chatSession_model_1.default.update(sessionId, {
     active: false,
@@ -430,18 +410,15 @@ const executeNode = async ({ bot, session, currentNode }) => {
         const farmerMobile = String(session.variables?.farmer_mobile || '');
         const phoneNumberId = session.phoneNumberId;
         if (/^[6-9]\d{9}$/.test(farmerMobile) && phoneNumberId) {
-          const language =
-            session.variables?.farmer_language ||
-            session.variables?.native_language ||
-            session.variables?.primary_language;
           const farmerName = String(session.variables?.farmer_name || 'Farmer').trim() || 'Farmer';
           try {
             const greeting = await message_service_1.default.sendChatBotMessage(
               phoneNumberId,
               `91${farmerMobile}`,
               {
-                type: 'text',
-                text: farmerRegistrationGreeting(language, farmerName),
+                type: 'template',
+                template: { template_id: '4261358957440459' },
+                templateVariables: { 1: farmerName, name: farmerName },
                 logContext: 'farmer-registration-greeting',
               },
             );

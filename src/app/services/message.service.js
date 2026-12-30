@@ -498,7 +498,7 @@ class MessageService {
         }
         {
             try {
-                const supportedTypes = ["text", "interactive", "image", "video", "document", "audio"];
+                const supportedTypes = ["text", "interactive", "image", "video", "document", "audio", "template"];
                 if (!supportedTypes.includes(response.type) || !response[response.type]) {
                     throw new Error("Chatbot response must include a supported message type and its content");
                 }
@@ -541,6 +541,49 @@ class MessageService {
                 // ✅ AUDIO MESSAGE
                 else if (response.type === "audio" && response.audio) {
                     metaPayload.audio = response.audio;
+                }
+                // ✅ TEMPLATE MESSAGE
+                else if (response.type === "template" && response.template) {
+                    let template = null;
+                    const requestedTemplateId = response.template.template_id || response.template.templateId;
+                    if (requestedTemplateId) {
+                        template = await template_model_1.default.findByTemplateId(requestedTemplateId);
+                        if (!template && phoneNumber?.waba_id) {
+                            const waba = await waba_model_1.default.findById(phoneNumber.waba_id);
+                            if (waba) {
+                                const metaTemplates = await meta_service_1.default.getTemplates(waba.waba_id);
+                                template = (metaTemplates.data || []).find((item) => String(item.id) === String(requestedTemplateId)) || null;
+                            }
+                        }
+                    }
+                    else if (response.template.name) {
+                        template = response.template;
+                    }
+                    if (!template?.name) {
+                        throw new Error(`WhatsApp template ${requestedTemplateId || response.template.name || ''} was not found`);
+                    }
+                    const language = typeof template.language === 'string'
+                        ? template.language
+                        : template.language?.code || 'en';
+                    const variables = response.templateVariables || {};
+                    const components = [];
+                    for (const component of template.components || []) {
+                        const placeholders = [...String(component.text || '').matchAll(/\{\{\s*(\d+)\s*\}\}/g)].map((match) => match[1]);
+                        if (placeholders.length > 0) {
+                            components.push({
+                                type: component.type.toLowerCase(),
+                                parameters: placeholders.map((index) => ({
+                                    type: 'text',
+                                    text: String(variables[index] ?? variables.name ?? ''),
+                                })),
+                            });
+                        }
+                    }
+                    metaPayload.template = {
+                        name: template.name,
+                        language: { code: language },
+                        ...(components.length > 0 ? { components } : {}),
+                    };
                 }
                 const body = response.type === 'text' ? metaPayload.text.body : '';
                 const importPrompt = body.trim().replace(/\s+/g, ' ').toLowerCase().replace(/[.!]+$/, '')

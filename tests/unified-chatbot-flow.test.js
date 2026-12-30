@@ -1546,7 +1546,7 @@ test('both WhatsApp roles send gender and numeric acres to the registration API 
   }
 });
 
-test('new farmer registration sends a localized plain-text greeting to the submitted mobile only once', async () => {
+test('new farmer registration sends the configured welcome template to the submitted mobile only once', async () => {
   for (const registrationStatus of ['registered', 'already_registered', 'failed']) {
     const rt = runtime({
       dashboardRole: 'vle',
@@ -1584,10 +1584,10 @@ test('new farmer registration sends a localized plain-text greeting to the submi
       const [phoneNumberId, recipient, greeting] = rt.farmerGreetings[0];
       assert.equal(phoneNumberId, rt.session.phoneNumberId);
       assert.equal(recipient, '919876543210');
-      assert.equal(greeting.type, 'text');
+      assert.equal(greeting.type, 'template');
       assert.equal(greeting.logContext, 'farmer-registration-greeting');
-      assert.match(greeting.text, /కృషివన్‌కు స్వాగతం, Ramesh!/);
-      assert.match(greeting.text, /https:\/\/fpo-krishivan\.web\.app\//);
+      assert.equal(greeting.template.template_id, '4261358957440459');
+      assert.equal(greeting.templateVariables['1'], 'Ramesh');
     } else {
       assert.equal(rt.farmerGreetings.length, 0);
     }

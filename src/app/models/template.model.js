@@ -46,6 +46,10 @@ class TemplateModel extends MongooseBaseModel {
     return this.model.findOne({ user_id: userId, name, language, deleted_at: null }).lean().exec();
   }
 
+  async findByTemplateId(templateId) {
+    return this.model.findOne({ template_id: String(templateId), deleted_at: null }).lean().exec();
+  }
+
   async updateSyncTimestamp(id) {
     return this.update(id, { synced_at: new Date() });
   }
