@@ -3,6 +3,7 @@
 const { findDashboardUploader } = require('../dashboardUploader');
 
 const { chatbotText, isKannada } = require('./i18n');
+const checkoutText = require('./checkoutText');
 
 const titles = {
   vle: { en: 'VLE farmer upload', hi: 'VLE किसान अपलोड', te: 'VLE రైతు అప్‌లోడ్', kn: 'VLE ರೈತರ ಅಪ್‌ಲೋಡ್' },
@@ -62,8 +63,12 @@ const menuLabels = {
 
 function actionsForRole(language, role) {
   const actions = vleActions[language] || vleActions.en;
-  if (role !== 'fpo') return actions;
-  return actions.map(([action, title]) =>
+  const titles = role === 'fpo'
+    ? { en: 'FPO purchase', hi: 'FPO खरीदारी', te: 'FPO కొనుగోలు', kn: 'FPO ಖರೀದಿ' }
+    : { en: 'Book for farmer', hi: 'किसान के लिए खरीदें', te: 'రైతు కోసం కొనండి', kn: 'ರೈತರಿಗೆ ಖರೀದಿಸಿ' };
+  const menu = [...actions, ['checkout', titles[language] || titles.en]];
+  if (role !== 'fpo') return menu;
+  return menu.map(([action, title]) =>
     action === 'farmers' ? [action, fpoFarmerTitles[language] || fpoFarmerTitles.en] : [action, title],
   );
 }
@@ -86,7 +91,7 @@ function farmerActionsList(response, language, role) {
             rows: actionsForRole(language, role).map(([action, title]) => ({
               id: `vle-services/${language}/${action}`,
               title,
-              description: '',
+              description: ['order', 'checkout'].includes(action) ? (checkoutText[language] || checkoutText.en)[action] : '',
             })),
           },
         ],

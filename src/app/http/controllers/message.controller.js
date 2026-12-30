@@ -13,6 +13,7 @@ const meta_service_1 = __importDefault(require("../../services/meta.service.js")
 const audioTranscription_service_1 = require("../../services/audioTranscription.service.js");
 const aiSupport_service_1 = require("../../services/chatbot/aiSupport.service.js");
 const uploadMenu = require("../../services/chatbot/uploadMenu.js");
+const whatsappCheckout = require('../../services/whatsappCheckout.service');
 const whatsappImport = require("../../services/whatsappLeadImport.service");
 const whatsappVoiceFarmer_service_1 = require("../../services/whatsappVoiceFarmer.service");
 const metaWebhookQueue_service_1 = require("../../services/metaWebhookQueue.service");
@@ -188,7 +189,7 @@ class MessageController {
          */
         this.handleWebhook = async (req, res) => {
             try {
-                const queued = await (0, metaWebhookQueue_service_1.enqueueMetaWebhook)(req.body);
+                const queued = await (0, metaWebhookQueue_service_1.enqueueMetaWebhook)(req.body, req.metaSignatureVerified);
                 return res.status(200).json({ success: true, queued });
             }
             catch (error) {
@@ -421,7 +422,17 @@ class MessageController {
                         const isFirstDelivery = await processClaimedEvent(message.id, 'incoming message processing', async () => {
                             const senderQueueKey = `${phoneNumberId}:${message.from}`;
                             await runStage('sender queue processing', () => message_service_1.default.runInSenderQueue(senderQueueKey, async () => {
-                                if (message.type === 'order' &&
+                                // Process only verified inbound messages. A marketplace cart is
+                                // separate from farmer registration and free-text enquiries.
+                                const activeSession = await runStage('chatbot session lookup', () =>
+                                    ChatSessionModel.findActiveByPhoneNumberId(message.from, phoneNumberId));
+                                const sessionVariables = activeSession?.variables || {};
+                                const checkoutReply = await runStage('marketplace checkout', () =>
+                                    whatsappCheckout.handle(message, phoneNumberId, {
+                                        language: sessionVariables.service_language,
+                                        verified: payload.metaSignatureVerified === true,
+                                    }));
+                                if (!checkoutReply && message.type === 'order' &&
                                     message.order &&
                                     Array.isArray(message.order.product_items)) {
                                     message.productItems = message.order.product_items;
@@ -436,9 +447,6 @@ class MessageController {
                                 let farmerDataDetails;
                                 let farmerCapturePrompt;
                                 let returnToServicesMenu = false;
-                                const activeSession = await runStage('chatbot session lookup', () =>
-                                    ChatSessionModel.findActiveByPhoneNumberId(message.from, phoneNumberId));
-                                const sessionVariables = activeSession?.variables || {};
                                 const farmerCaptureMode = sessionVariables.farmer_capture_mode;
                                 const aiSupportActive = sessionVariables.ai_support_active === true;
                                 const aiSupportImage = aiSupportActive && message.type === 'image';
@@ -522,7 +530,10 @@ class MessageController {
                                 const messageText =
                                     typeof chatbotMessage.text?.body === 'string' ? chatbotMessage.text.body.trim() : '';
                                 const isMenuRequest = message.type === 'text' && /^menu$/i.test(messageText);
-                                if (
+                                if (checkoutReply) {
+                                    // Never send a checkout address or mobile to AI capture.
+                                    persistedContent = message;
+                                } else if (
                                     isMenuRequest &&
                                     (aiSupportActive || ['voice', 'text'].includes(farmerCaptureMode))
                                 ) {
@@ -572,6 +583,10 @@ class MessageController {
                                     } : persistedContent,
                                     context: message?.context?.id,
                                 }));
+                                if (checkoutReply) {
+                                    await sendVoiceFarmerResponse(phoneNumberId, message.from, checkoutReply, 'checkout reply');
+                                    return;
+                                }
                                 if (farmerDataPreview) {
                                     const messages = [{ type: 'text', text: farmerDataPreview }];
                                     const validation = whatsappVoiceFarmer_service_1.validateFarmerDetails(farmerDataDetails);

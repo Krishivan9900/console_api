@@ -9,7 +9,7 @@ const sqsClient = new client_sqs_1.SQSClient({});
 function hash(value) {
     return (0, node_crypto_1.createHash)('sha256').update(value).digest('hex');
 }
-function buildMetaWebhookQueueMessages(payload) {
+function buildMetaWebhookQueueMessages(payload, verified = false) {
     const queueMessages = [];
     for (const item of Array.isArray(payload?.entry) ? payload.entry : []) {
         for (const change of item.changes || []) {
@@ -18,6 +18,8 @@ function buildMetaWebhookQueueMessages(payload) {
             const phoneNumberId = change.value?.metadata?.phone_number_id;
             const body = JSON.stringify({
                 object: payload.object,
+                // The HTTP middleware supplies this value separately from the body.
+                ...(verified === true && { metaSignatureVerified: true }),
                 entry: [{ id: item.id, changes: [change] }],
             });
             queueMessages.push({
@@ -29,8 +31,8 @@ function buildMetaWebhookQueueMessages(payload) {
     }
     return queueMessages;
 }
-async function enqueueMetaWebhook(payload) {
-    const messages = buildMetaWebhookQueueMessages(payload);
+async function enqueueMetaWebhook(payload, verified) {
+    const messages = buildMetaWebhookQueueMessages(payload, verified);
     if (messages.length === 0)
         return 0;
     const queueUrl = process.env.META_WEBHOOK_QUEUE_URL;

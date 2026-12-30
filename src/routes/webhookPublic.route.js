@@ -8,8 +8,8 @@ Object.defineProperty(exports, '__esModule', { value: true });
 const express_1 = require('express');
 const message_controller_1 = __importDefault(require('../app/http/controllers/message.controller.js'));
 const WebhookPublicRoute = (0, express_1.Router)();
-// Meta Webhook Endpoints (no auth - verified by Meta token)
+const { verifyMetaWebhook } = require('../app/http/verifyMetaWebhook');
 WebhookPublicRoute.get('/meta', message_controller_1.default.verifyWebhook);
-WebhookPublicRoute.post('/meta', message_controller_1.default.handleWebhook);
+WebhookPublicRoute.post('/meta', verifyMetaWebhook, message_controller_1.default.handleWebhook);
 // WebhookPublicRoute.post('/razorpay', MessageController.handleRazorpayPayment);
 exports.default = WebhookPublicRoute;

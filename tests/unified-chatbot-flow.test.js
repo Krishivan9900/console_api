@@ -147,6 +147,7 @@ function runtime({
     },
   );
   const uploadMenu = loadModule('src/app/services/chatbot/uploadMenu.js', {
+    './checkoutText': require('../src/app/services/chatbot/checkoutText'),
     './i18n': require('../src/app/services/chatbot/i18n'),
     '../dashboardUploader': {
       findDashboardUploader: async (phone) => {
@@ -419,16 +420,16 @@ const receiveMenuOption = (rt, option) =>
     interactive: option.id.startsWith('vle-services/') ? { list_reply: option } : { button_reply: option },
   });
 const farmerActions = {
-  en: ['Add Farmer', 'Farmer Order', 'View VLE Farmers', 'Voice Message', 'Text Message', 'Excel Sheet Upload', 'AI Support'],
-  hi: ['किसान पंजीकरण', 'किसान ऑर्डर जोड़ें', 'मेरे किसान देखें', 'वॉइस संदेश', 'टेक्स्ट संदेश', 'Excel शीट अपलोड', 'AI सहायता'],
-  te: ['రైతు నమోదు', 'రైతు ఆర్డర్ జోడించండి', 'నా రైతులను చూడండి', 'వాయిస్ మెసేజ్', 'టెక్స్ట్ మెసేజ్', 'Excel షీట్ అప్‌లోడ్', 'AI సహాయం'],
-  kn: ['ರೈತರ ನೋಂದಣಿ', 'ರೈತರ ಆರ್ಡರ್ ಸೇರಿಸಿ', 'ನನ್ನ ರೈತರನ್ನು ನೋಡಿ', 'ಧ್ವನಿ ಸಂದೇಶ', 'ಪಠ್ಯ ಸಂದೇಶ', 'Excel ಶೀಟ್ ಅಪ್‌ಲೋಡ್', 'AI ಸಹಾಯ'],
+  en: ['Add Farmer', 'Farmer Order', 'View VLE Farmers', 'Voice Message', 'Text Message', 'Excel Sheet Upload', 'AI Support', 'Book for farmer'],
+  hi: ['किसान पंजीकरण', 'किसान ऑर्डर जोड़ें', 'मेरे किसान देखें', 'वॉइस संदेश', 'टेक्स्ट संदेश', 'Excel शीट अपलोड', 'AI सहायता', 'किसान के लिए खरीदें'],
+  te: ['రైతు నమోదు', 'రైతు ఆర్డర్ జోడించండి', 'నా రైతులను చూడండి', 'వాయిస్ మెసేజ్', 'టెక్స్ట్ మెసేజ్', 'Excel షీట్ అప్‌లోడ్', 'AI సహాయం', 'రైతు కోసం కొనండి'],
+  kn: ['ರೈತರ ನೋಂದಣಿ', 'ರೈತರ ಆರ್ಡರ್ ಸೇರಿಸಿ', 'ನನ್ನ ರೈತರನ್ನು ನೋಡಿ', 'ಧ್ವನಿ ಸಂದೇಶ', 'ಪಠ್ಯ ಸಂದೇಶ', 'Excel ಶೀಟ್ ಅಪ್‌ಲೋಡ್', 'AI ಸಹಾಯ', 'ರೈತರಿಗೆ ಖರೀದಿಸಿ'],
 };
 const fpoFarmerActions = {
-  en: ['Add Farmer', 'Farmer Order', 'View FPO Farmers', 'Voice Message', 'Text Message', 'Excel Sheet Upload', 'AI Support'],
-  hi: ['किसान पंजीकरण', 'किसान ऑर्डर जोड़ें', 'FPO किसान देखें', 'वॉइस संदेश', 'टेक्स्ट संदेश', 'Excel शीट अपलोड', 'AI सहायता'],
-  te: ['రైతు నమోదు', 'రైతు ఆర్డర్ జోడించండి', 'FPO రైతులను చూడండి', 'వాయిస్ మెసేజ్', 'టెక్స్ట్ మెసేజ్', 'Excel షీట్ అప్‌లోడ్', 'AI సహాయం'],
-  kn: ['ರೈತರ ನೋಂದಣಿ', 'ರೈತರ ಆರ್ಡರ್ ಸೇರಿಸಿ', 'FPO ರೈತರನ್ನು ನೋಡಿ', 'ಧ್ವನಿ ಸಂದೇಶ', 'ಪಠ್ಯ ಸಂದೇಶ', 'Excel ಶೀಟ್ ಅಪ್‌ಲೋಡ್', 'AI ಸಹಾಯ'],
+  en: ['Add Farmer', 'Farmer Order', 'View FPO Farmers', 'Voice Message', 'Text Message', 'Excel Sheet Upload', 'AI Support', 'FPO purchase'],
+  hi: ['किसान पंजीकरण', 'किसान ऑर्डर जोड़ें', 'FPO किसान देखें', 'वॉइस संदेश', 'टेक्स्ट संदेश', 'Excel शीट अपलोड', 'AI सहायता', 'FPO खरीदारी'],
+  te: ['రైతు నమోదు', 'రైతు ఆర్డర్ జోడించండి', 'FPO రైతులను చూడండి', 'వాయిస్ మెసేజ్', 'టెక్స్ట్ మెసేజ్', 'Excel షీట్ అప్‌లోడ్', 'AI సహాయం', 'FPO కొనుగోలు'],
+  kn: ['ರೈತರ ನೋಂದಣಿ', 'ರೈತರ ಆರ್ಡರ್ ಸೇರಿಸಿ', 'FPO ರೈತರನ್ನು ನೋಡಿ', 'ಧ್ವನಿ ಸಂದೇಶ', 'ಪಠ್ಯ ಸಂದೇಶ', 'Excel ಶೀಟ್ ಅಪ್‌ಲೋಡ್', 'AI ಸಹಾಯ', 'FPO ಖರೀದಿ'],
 };
 const farmerActionsForRole = (role, language) => (role === 'fpo' ? fpoFarmerActions : farmerActions)[language];
 
@@ -513,6 +514,9 @@ test('FPO and VLE see role-specific farmer service lists in every supported lang
       );
       assert(menuOptions(menu).every((row) => row.title.length <= 24));
       assert.equal(rt.current().data.attributes.variable, 'service');
+      const catalog = await receiveMenuOption(rt, menuOptions(menu).at(-1));
+      assert.equal(catalog.interactive.type, 'catalog_message');
+      assert.equal(catalog.interactive.action.name, 'catalog_message');
       for (const [action, expectedKey] of [
         ['register', '@whatsapp/send-business-flow'],
         ['order', '@whatsapp/send-business-flow'],
@@ -570,7 +574,7 @@ test('legacy VLE action lists are replaced with role-specific farmer labels', as
     );
     assert.deepEqual(
       menuOptions(menu).map((row) => row.id),
-      ['register', 'order', 'farmers', 'voice', 'text', 'excel', 'ai'].map(
+      ['register', 'order', 'farmers', 'voice', 'text', 'excel', 'ai', 'checkout'].map(
         (action) => `vle-services/en/${action}`,
       ),
     );

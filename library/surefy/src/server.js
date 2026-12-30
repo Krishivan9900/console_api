@@ -68,6 +68,7 @@ const fs = __importStar(require('fs'));
 const errorHandler_1 = require('./middleware/errorHandler');
 const health_route_1 = __importDefault(require('./routes/health.route'));
 const mongo_database_1 = require('../../../src/database/mongo.database.js');
+const { captureMetaBody } = require('../../../src/app/http/verifyMetaWebhook');
 const createBaseApp = async (routes = []) => {
   const app = (0, express_1.default)();
   const PORT = process.env.PORT || 8000;
@@ -80,7 +81,7 @@ const createBaseApp = async (routes = []) => {
   app.use((0, cors_1.default)());
   app.use((0, hpp_1.default)());
   app.use((0, compression_1.default)());
-  app.use(express_1.default.json({ limit: '10mb' }));
+  app.use(express_1.default.json({ limit: '10mb', verify: captureMetaBody }));
   app.use(express_1.default.urlencoded({ extended: true, limit: '10mb' }));
   app.use((0, morgan_1.default)('dev'));
   // Swagger Documentation
