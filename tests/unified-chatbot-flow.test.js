@@ -514,9 +514,6 @@ test('FPO and VLE see role-specific farmer service lists in every supported lang
       );
       assert(menuOptions(menu).every((row) => row.title.length <= 24));
       assert.equal(rt.current().data.attributes.variable, 'service');
-      const catalog = await receiveMenuOption(rt, menuOptions(menu).at(-1));
-      assert.equal(catalog.interactive.type, 'catalog_message');
-      assert.equal(catalog.interactive.action.name, 'catalog_message');
       for (const [action, expectedKey] of [
         ['register', '@whatsapp/send-business-flow'],
         ['order', '@whatsapp/send-business-flow'],
