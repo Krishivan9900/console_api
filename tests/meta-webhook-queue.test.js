@@ -900,7 +900,7 @@ test('AI Support answers questions, keeps short history, and returns to the farm
   assert.deepEqual(JSON.parse(JSON.stringify(questions[0].history)), [{ role: 'user', content: 'Old question' }]);
   assert.equal(session.variables.ai_support_history.at(-1).content, 'Check soil health before applying fertilizer.');
   assert.match(sent[0][2].text, /^Check soil health before applying fertilizer\./);
-  assert.match(sent[0][2].text, /\*Help:\* Send \*menu\* to see the options list\.$/);
+  assert.match(sent[0][2].text, /\*సహాయం:\* ఎంపికల జాబితా కోసం \*menu\* పంపండి\.$/);
 
   await sendText('wamid.ai-menu', 'menu');
   assert.equal(session.variables.ai_support_active, false);
