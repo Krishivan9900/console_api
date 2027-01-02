@@ -82,7 +82,7 @@ function parseFarmerRegistrationSubmission(message, expectedFlowToken) {
   };
 }
 
-function parseFarmerOrderSubmission(message, expectedFlowToken) {
+function parseFarmerOrderSubmission(message, expectedFlowToken, options = {}) {
   const reply = message?.interactive?.nfm_reply;
   if (reply?.name !== 'flow' || typeof reply.response_json !== 'string') {
     return { error: 'The form response could not be read. Please open the order form again.' };
@@ -110,7 +110,7 @@ function parseFarmerOrderSubmission(message, expectedFlowToken) {
   const mobile = normalizeFarmerMobile(values.mobile);
   const product = typeof values.product === 'string' ? values.product.trim() : '';
 
-  if (!mobile) {
+  if (!options.allowMissingMobile && !mobile) {
     return { error: 'Enter a valid 10-digit Indian mobile number.' };
   }
   if (!product || product.length > 200) {

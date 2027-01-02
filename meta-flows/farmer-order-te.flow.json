@@ -17,7 +17,7 @@
                 "name": "mobile",
                 "label": "రైతు ఫోన్ నంబర్",
                 "input-type": "number",
-                "required": true,
+                "required": false,
                 "pattern": "^[6-9][0-9]{9}$",
                 "helper-text": "చెల్లుబాటు అయ్యే 10-అంకెల ఫోన్ నంబర్ నమోదు చేయండి"
               },

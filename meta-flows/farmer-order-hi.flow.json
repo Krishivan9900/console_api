@@ -17,7 +17,7 @@
                 "name": "mobile",
                 "label": "किसान का फ़ोन नंबर",
                 "input-type": "number",
-                "required": true,
+                "required": false,
                 "pattern": "^[6-9][0-9]{9}$",
                 "helper-text": "एक वैध 10-अंकीय फ़ोन नंबर दर्ज करें"
               },

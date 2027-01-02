@@ -56,6 +56,132 @@ function extractFarmerList(responseData) {
     }
     return null;
 }
+function normalizeOrderMobile(mobile) {
+    return String(mobile || '').replace(/\D/g, '').slice(-10);
+}
+async function submitVleOrFpoSelfOrder({ session, message, submission }) {
+    const userModel = require('../../../models/user.model.js');
+    const { findDashboardUploader } = require('../../dashboardUploader');
+    const internalApiKey = process.env.KRISHIVAN_INTERNAL_API_KEY?.trim();
+    const sender = normalizeOrderMobile(message.from);
+    const uploader = await findDashboardUploader(message.from);
+    const role = String(uploader?.role || session.variables?.dashboard_role || '').trim().toLowerCase();
+    if (!uploader || !['vle', 'fpo'].includes(role)) {
+        return { success: false, message: 'This order is available only to active VLE and FPO dashboard accounts.' };
+    }
+    if (!internalApiKey) {
+        return { success: false, message: 'We could not save the order because the API configuration is incomplete.' };
+    }
+
+    const suppliedMobile = normalizeOrderMobile(submission.data.farmer_mobile);
+    let roleId = uploader.id || uploader.user_id;
+    let firm = sender;
+    let createdById = uploader.user_id || uploader.id;
+    let targetUser = null;
+
+    if (suppliedMobile) {
+        try {
+            targetUser = await userModel.findByPhone(suppliedMobile);
+        } catch (error) {
+            console.warn('[Standalone farmer order] Local user lookup failed:', error?.message || error);
+        }
+        if (targetUser) {
+            roleId = targetUser.role_id || targetUser.id || targetUser.user_id || roleId;
+            createdById = targetUser.parent_user_id || targetUser.user_id || createdById;
+            if (targetUser.parent_user_id) {
+                try {
+                    const parentFpo = await userModel.findById(targetUser.parent_user_id);
+                    if (parentFpo?.phone) firm = String(parentFpo.phone).replace(/\D/g, '').slice(-10);
+                } catch (error) {
+                    console.warn('[Standalone farmer order] FPO lookup failed:', error?.message || error);
+                }
+            }
+        } else {
+            const checkUserUrl = process.env.FARMER_SERVICE_API_URL?.replace(/\/$/, '')
+                ? `${process.env.FARMER_SERVICE_API_URL.replace(/\/$/, '')}/check-user`
+                : 'https://l07yapr0ub.execute-api.ap-south-1.amazonaws.com/prod/farmer-function/check-user';
+            try {
+                const lookup = await axios.post(checkUserUrl, { mobile_number: suppliedMobile }, {
+                    timeout: 10000,
+                    headers: { 'X-Internal-Api-Key': internalApiKey, 'Content-Type': 'application/json' },
+                    validateStatus: () => true,
+                });
+                const candidate = lookup.data?.success === true
+                    ? (Array.isArray(lookup.data?.data) ? lookup.data.data[0] : lookup.data?.data)
+                    : null;
+                if (candidate) {
+                    roleId = candidate.role_id || candidate.id || candidate.user_id || roleId;
+                    createdById = candidate.parent_user_id || candidate.user_id || createdById;
+                    if (candidate.parent_phone || candidate.fpo_phone) {
+                        firm = String(candidate.parent_phone || candidate.fpo_phone).replace(/\D/g, '').slice(-10);
+                    }
+                }
+            } catch (error) {
+                console.warn('[Standalone farmer order] Check-user lookup failed:', error?.message || error);
+            }
+            firm = role === 'fpo' ? sender : firm;
+        }
+    } else if (role === 'fpo') {
+        roleId = uploader.id || uploader.user_id;
+        firm = sender;
+    } else {
+        roleId = uploader.id || uploader.user_id;
+        firm = sender;
+    }
+
+    const productName = String(submission.data.product || '').trim();
+    const productId = `Product-${Date.now()}`;
+    const payload = {
+        productId,
+        firm,
+        user_id: roleId,
+        type: 'input',
+        status: 'IN_PROCESS',
+        subtotal: 0,
+        total_price: 0,
+        total_discount: 0,
+        delivery_fees: 0,
+        total_fees: 0,
+        billing_type: 'CASH',
+        createdById,
+        mode_of_booking: 'DELIVERY',
+        cart: [{
+            product_name: productName,
+            qty: 1,
+            unit: 0,
+            sizeColor: null,
+            product_id: productId,
+            image: null,
+            category: [],
+            subcategory: [],
+            price: 0,
+            discount: 0,
+            total_no: null,
+        }],
+        is_deleted: false,
+    };
+    const orderApiUrl = process.env.FARMER_SERVICE_API_URL?.replace(/\/$/, '')
+        || 'https://l07yapr0ub.execute-api.ap-south-1.amazonaws.com/prod/farmer-function';
+    try {
+        const response = await axios.post(`${orderApiUrl}/order`, payload, {
+            timeout: 10000,
+            headers: { 'X-Internal-Api-Key': internalApiKey, 'Content-Type': 'application/json' },
+            validateStatus: () => true,
+        });
+        if (response.status < 200 || response.status >= 300 ||
+            response.data?.success !== true || !response.data?.orderId) {
+            console.error('[Standalone farmer order] Order API rejected the request:', response.status, response.data);
+            return { success: false, message: standaloneOrderFailure };
+        }
+        return {
+            success: true,
+            message: `Order registered successfully. Order ID: ${String(response.data.orderId)}`,
+        };
+    } catch (error) {
+        console.error('[Standalone farmer order] Order API request failed:', error?.code || error?.name || 'Unknown error');
+        return { success: false, message: standaloneOrderFailure };
+    }
+}
 async function submitStandaloneFarmerOrder({ session, message, submission, returnNodeId }) {
     const phone = message.from;
     const internalApiKey = process.env.KRISHIVAN_INTERNAL_API_KEY?.trim();
@@ -75,6 +201,10 @@ async function submitStandaloneFarmerOrder({ session, message, submission, retur
     if (!phone || phone !== (session.variables?.phone_number || session.phone_number) || !internalApiKey) {
         console.error('Standalone Farmer Order is missing a verified sender or internal API key.');
         return finish(standaloneOrderFailure, 'Farmer order submission failed');
+    }
+    if (session.variables?.standalone_farmer_order_mode === 'self') {
+        const result = await submitVleOrFpoSelfOrder({ session, message, submission });
+        return finish(result.message, result.success ? 'Farmer order submitted' : 'Farmer order submission failed');
     }
 
     const baseUrl = (process.env.FARMER_SERVICE_BASE_URL || DEFAULT_FARMER_API_BASE_URL).replace(/\/+$/, '');
@@ -242,6 +372,7 @@ const menuFlow = async ({ bot, session, incomingId, incomingText, message }) => 
         const submission = farmerRegistration_1.parseFarmerOrderSubmission(
             message,
             session.variables?.farmer_registration_flow_token,
+            { allowMissingMobile: session.variables?.standalone_farmer_order_mode === 'self' },
         );
         if (submission.error || !message.id) {
             const form = await (0, executeNode_1.executeNode)({ bot, session, currentNode });
@@ -252,7 +383,16 @@ const menuFlow = async ({ bot, session, incomingId, incomingText, message }) => 
                 }, form],
             };
         }
-        return submitStandaloneFarmerOrder({ session, message, submission });
+        const standaloneLanguage = session.variables.standalone_farmer_order_language || 'en';
+        const returnNode = bot.nodes.find(node =>
+            node.data?.title === `VLE farmer services (${standaloneLanguage})`) ||
+            bot.nodes.find(node => node.data?.title === `Services (${standaloneLanguage})`);
+        return submitStandaloneFarmerOrder({
+            session,
+            message,
+            submission,
+            returnNodeId: returnNode?.id,
+        });
     }
     // =========================================
     // START FLOW
@@ -409,29 +549,73 @@ const menuFlow = async ({ bot, session, incomingId, incomingText, message }) => 
         let variable;
         let variableValue = message?.interactive?.list_reply?.title ||
             message?.interactive?.button_reply?.title || incomingText;
+        const standaloneOrderReply = /^vle-services\/(en|hi|te|kn)\/(order|order-self)$/.exec(incomingId);
+        if (standaloneOrderReply) {
+            const [, language, action] = standaloneOrderReply;
+            const verifiedRole = String(session.variables?.dashboard_role || '').trim().toLowerCase();
+            const selfOrder = action === 'order-self' && ['vle', 'fpo'].includes(verifiedRole);
+            const standaloneVariables = {
+                ...(session.variables || {}),
+                vle_action: variableValue || (selfOrder ? (verifiedRole === 'fpo' ? 'FPO Order' : 'VLE Order') : 'Farmer Order'),
+                service_language: language,
+                standalone_farmer_order_active: true,
+                standalone_farmer_order_language: language,
+                standalone_farmer_order_mode: selfOrder ? 'self' : 'requirement',
+                ...(message?.id ? { whatsapp_message_id: message.id } : {}),
+            };
+            let standaloneNode = bot.nodes.find(node =>
+                node.data?.key === '@whatsapp/send-business-flow' &&
+                node.data?.attributes?.isOrderForm === true &&
+                node.data?.attributes?.language === language);
+            if (!standaloneNode) {
+                standaloneNode = standaloneFarmerOrderNode(language);
+                bot.nodes.push(standaloneNode);
+            }
+            await chatSession_model_1.default.update(session.id, {
+                variables: standaloneVariables,
+                current_node_id: standaloneNode.id,
+                last_message: incomingText,
+            });
+            return (0, executeNode_1.executeNode)({
+                bot,
+                session: { ...session, variables: standaloneVariables, current_node_id: standaloneNode.id },
+                currentNode: standaloneNode,
+            });
+        }
         console.log("Global");
         const globalEdge = (0, trigger_logic_1.getInteractiveReplyEdge)(bot, incomingId, currentNodeId);
         console.log("Global Edge", globalEdge);
-        if (!globalEdge && ['vle', 'fpo'].includes(String(session.variables?.dashboard_role || '').trim().toLowerCase())) {
-            const orderReply = /^vle-services\/(en|hi|te|kn)\/order$/.exec(incomingId);
+        if (['vle', 'fpo'].includes(String(session.variables?.dashboard_role || '').trim().toLowerCase())) {
+            const orderReply = /^vle-services\/(en|hi|te|kn)\/(order|order-self)$/.exec(incomingId);
             if (orderReply) {
                 const language = orderReply[1];
+                const selfOrder = orderReply[2] === 'order-self';
                 const updatedVariables = {
                     ...(session.variables || {}),
-                    vle_action: 'Farmer Order',
+                    vle_action: variableValue || 'Farmer Order',
                     service_language: language,
                     standalone_farmer_order_active: true,
                     standalone_farmer_order_language: language,
+                    standalone_farmer_order_mode: selfOrder ? 'self' : 'requirement',
                     ...(message?.id ? { whatsapp_message_id: message.id } : {}),
                 };
+                let standaloneNode = bot.nodes.find(node =>
+                    node.data?.key === '@whatsapp/send-business-flow' &&
+                    node.data?.attributes?.isOrderForm === true &&
+                    node.data?.attributes?.language === language);
+                if (!standaloneNode) {
+                    standaloneNode = standaloneFarmerOrderNode(language);
+                    bot.nodes.push(standaloneNode);
+                }
                 await chatSession_model_1.default.update(session.id, {
                     variables: updatedVariables,
+                    current_node_id: standaloneNode.id,
                     last_message: incomingText,
                 });
                 return (0, executeNode_1.executeNode)({
                     bot,
-                    session: { ...session, variables: updatedVariables },
-                    currentNode: standaloneFarmerOrderNode(language),
+                    session: { ...session, variables: updatedVariables, current_node_id: standaloneNode.id },
+                    currentNode: standaloneNode,
                 });
             }
         }

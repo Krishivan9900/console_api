@@ -262,6 +262,7 @@ function buildUnifiedFlow({
       vleGreeting: 'Namaste! 👋\nHow can I assist you today?',
       registerFarmer: 'Add Farmer',
       addFarmerOrder: 'Farmer Order',
+      selfFarmerOrder: 'VLE Order',
       viewFarmers: 'View VLE Farmers',
       voiceMessage: 'Voice Message',
       textMessage: 'Text Message',
@@ -298,6 +299,7 @@ function buildUnifiedFlow({
       vleGreeting: 'नमस्ते! 👋\nमैं आपकी कैसे सहायता करूँ?',
       registerFarmer: 'किसान पंजीकरण',
       addFarmerOrder: 'किसान ऑर्डर जोड़ें',
+      selfFarmerOrder: 'VLE ऑर्डर',
       viewFarmers: 'मेरे किसान देखें',
       voiceMessage: 'वॉइस संदेश',
       textMessage: 'टेक्स्ट संदेश',
@@ -334,6 +336,7 @@ function buildUnifiedFlow({
       vleGreeting: 'నమస్తే! 👋\nనేను మీకు ఎలా సహాయం చేయగలను?',
       registerFarmer: 'రైతు నమోదు',
       addFarmerOrder: 'రైతు ఆర్డర్ జోడించండి',
+      selfFarmerOrder: 'VLE ఆర్డర్',
       viewFarmers: 'నా రైతులను చూడండి',
       voiceMessage: 'వాయిస్ మెసేజ్',
       textMessage: 'టెక్స్ట్ మెసేజ్',
@@ -371,6 +374,7 @@ function buildUnifiedFlow({
     vleGreeting: 'ನಮಸ್ಕಾರ! 👋\nನಾನು ನಿಮಗೆ ಹೇಗೆ ಸಹಾಯ ಮಾಡಬಹುದು?',
     registerFarmer: 'ರೈತರ ನೋಂದಣಿ',
     addFarmerOrder: 'ರೈತರ ಆರ್ಡರ್ ಸೇರಿಸಿ',
+    selfFarmerOrder: 'VLE ಆರ್ಡರ್',
     viewFarmers: 'ನನ್ನ ರೈತರನ್ನು ನೋಡಿ',
     voiceMessage: 'ಧ್ವನಿ ಸಂದೇಶ',
     textMessage: 'ಪಠ್ಯ ಸಂದೇಶ',
@@ -423,6 +427,7 @@ function buildUnifiedFlow({
       [
         ['register', t.registerFarmer],
         ['order', t.addFarmerOrder],
+        ['order-self', t.selfFarmerOrder],
         ['farmers', t.viewFarmers],
         ['voice', t.voiceMessage],
         ['text', t.textMessage],
@@ -498,6 +503,7 @@ function buildUnifiedFlow({
     const farmerFailed = text(`vle/${language}/register/failure`, 'Farmer registration failed', t.farmerSaveFailed);
     vleMenu.connect('register', farmerRegistrationForm);
     vleMenu.connect('order', farmerOrderForm);
+    vleMenu.connect('order-self', farmerOrderForm);
     edge(farmerRegistrationForm, pincodeLookup);
     edge(pincodeLookup, registerFarmer);
     edge(registerFarmer, alreadyRegistered);

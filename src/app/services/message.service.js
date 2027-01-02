@@ -944,7 +944,7 @@ class MessageService {
         const payload = {
             productId: `Product-${Date.now()}`,
             firm: phoneNumber,
-            user_id: phoneNumber, // Validate with phone number instead of ID
+            user_id: roleId,
             type: "input",
             status: "IN_PROCESS",
             subtotal: total,
@@ -972,7 +972,20 @@ class MessageService {
             is_deleted: false
         };
         console.log("Order Confirmation Payload:", JSON.stringify(payload), JSON.stringify(payload.cart));
-        const response = await axios_1.default.post("https://l07yapr0ub.execute-api.ap-south-1.amazonaws.com/prod/farmer-function/order", payload);
+        const internalApiKey = process.env.KRISHIVAN_INTERNAL_API_KEY?.trim();
+        if (!internalApiKey) {
+            throw new Error('KRISHIVAN_INTERNAL_API_KEY must be configured.');
+        }
+        const farmerServiceApiUrl = process.env.FARMER_SERVICE_API_URL?.replace(/\/$/, '')
+            || 'https://l07yapr0ub.execute-api.ap-south-1.amazonaws.com/prod/farmer-function';
+        const requestConfig = {
+            timeout: 10000,
+            headers: {
+                'X-Internal-Api-Key': internalApiKey,
+                'Content-Type': 'application/json'
+            }
+        };
+        const response = await axios_1.default.post(`${farmerServiceApiUrl}/order`, payload, requestConfig);
         console.log("Order Confirmation Response:", response.data);
         const existingSessions = response.data?.success === true
             ? await chatSession_model_1.default.findActiveByPhoneNumberId(from, data.phoneNumberId)

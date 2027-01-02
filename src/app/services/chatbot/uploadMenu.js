@@ -13,6 +13,7 @@ const vleActions = {
   en: [
     ['register', 'Add Farmer'],
     ['order', 'Farmer Order'],
+    ['order-self', 'VLE Order'],
     ['farmers', 'View VLE Farmers'],
     ['voice', 'Voice Message'],
     ['text', 'Text Message'],
@@ -22,6 +23,7 @@ const vleActions = {
   hi: [
     ['register', 'किसान पंजीकरण'],
     ['order', 'किसान ऑर्डर जोड़ें'],
+    ['order-self', 'VLE ऑर्डर'],
     ['farmers', 'मेरे किसान देखें'],
     ['voice', 'वॉइस संदेश'],
     ['text', 'टेक्स्ट संदेश'],
@@ -31,6 +33,7 @@ const vleActions = {
   te: [
     ['register', 'రైతు నమోదు'],
     ['order', 'రైతు ఆర్డర్ జోడించండి'],
+    ['order-self', 'VLE ఆర్డర్'],
     ['farmers', 'నా రైతులను చూడండి'],
     ['voice', 'వాయిస్ మెసేజ్'],
     ['text', 'టెక్స్ట్ మెసేజ్'],
@@ -40,6 +43,7 @@ const vleActions = {
   kn: [
     ['register', 'ರೈತರ ನೋಂದಣಿ'],
     ['order', 'ರೈತರ ಆರ್ಡರ್ ಸೇರಿಸಿ'],
+    ['order-self', 'VLE ಆರ್ಡರ್'],
     ['farmers', 'ನನ್ನ ರೈತರನ್ನು ನೋಡಿ'],
     ['voice', 'ಧ್ವನಿ ಸಂದೇಶ'],
     ['text', 'ಪಠ್ಯ ಸಂದೇಶ'],
@@ -63,9 +67,14 @@ const menuLabels = {
 function actionsForRole(language, role) {
   const actions = vleActions[language] || vleActions.en;
   if (role !== 'fpo') return actions;
-  return actions.map(([action, title]) =>
-    action === 'farmers' ? [action, fpoFarmerTitles[language] || fpoFarmerTitles.en] : [action, title],
-  );
+  return actions.map(([action, title]) => {
+    if (action === 'farmers') return [action, fpoFarmerTitles[language] || fpoFarmerTitles.en];
+    if (action === 'order-self') {
+      const titlesByLanguage = { en: 'FPO Order', hi: 'FPO ऑर्डर', te: 'FPO ఆర్డర్', kn: 'FPO ಆರ್ಡರ್' };
+      return [action, titlesByLanguage[language] || titlesByLanguage.en];
+    }
+    return [action, title];
+  });
 }
 
 function farmerActionsList(response, language, role) {

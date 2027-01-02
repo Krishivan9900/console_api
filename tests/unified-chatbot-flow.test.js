@@ -419,16 +419,16 @@ const receiveMenuOption = (rt, option) =>
     interactive: option.id.startsWith('vle-services/') ? { list_reply: option } : { button_reply: option },
   });
 const farmerActions = {
-  en: ['Add Farmer', 'Farmer Order', 'View VLE Farmers', 'Voice Message', 'Text Message', 'Excel Sheet Upload', 'AI Support'],
-  hi: ['किसान पंजीकरण', 'किसान ऑर्डर जोड़ें', 'मेरे किसान देखें', 'वॉइस संदेश', 'टेक्स्ट संदेश', 'Excel शीट अपलोड', 'AI सहायता'],
-  te: ['రైతు నమోదు', 'రైతు ఆర్డర్ జోడించండి', 'నా రైతులను చూడండి', 'వాయిస్ మెసేజ్', 'టెక్స్ట్ మెసేజ్', 'Excel షీట్ అప్‌లోడ్', 'AI సహాయం'],
-  kn: ['ರೈತರ ನೋಂದಣಿ', 'ರೈತರ ಆರ್ಡರ್ ಸೇರಿಸಿ', 'ನನ್ನ ರೈತರನ್ನು ನೋಡಿ', 'ಧ್ವನಿ ಸಂದೇಶ', 'ಪಠ್ಯ ಸಂದೇಶ', 'Excel ಶೀಟ್ ಅಪ್‌ಲೋಡ್', 'AI ಸಹಾಯ'],
+  en: ['Add Farmer', 'Farmer Order', 'VLE Order', 'View VLE Farmers', 'Voice Message', 'Text Message', 'Excel Sheet Upload', 'AI Support'],
+  hi: ['किसान पंजीकरण', 'किसान ऑर्डर जोड़ें', 'VLE ऑर्डर', 'मेरे किसान देखें', 'वॉइस संदेश', 'टेक्स्ट संदेश', 'Excel शीट अपलोड', 'AI सहायता'],
+  te: ['రైతు నమోదు', 'రైతు ఆర్డర్ జోడించండి', 'VLE ఆర్డర్', 'నా రైతులను చూడండి', 'వాయిస్ మెసేజ్', 'టెక్స్ట్ మెసేజ్', 'Excel షీట్ అప్‌లోడ్', 'AI సహాయం'],
+  kn: ['ರೈತರ ನೋಂದಣಿ', 'ರೈತರ ಆರ್ಡರ್ ಸೇರಿಸಿ', 'VLE ಆರ್ಡರ್', 'ನನ್ನ ರೈತರನ್ನು ನೋಡಿ', 'ಧ್ವನಿ ಸಂದೇಶ', 'ಪಠ್ಯ ಸಂದೇಶ', 'Excel ಶೀಟ್ ಅಪ್‌ಲೋಡ್', 'AI ಸಹಾಯ'],
 };
 const fpoFarmerActions = {
-  en: ['Add Farmer', 'Farmer Order', 'View FPO Farmers', 'Voice Message', 'Text Message', 'Excel Sheet Upload', 'AI Support'],
-  hi: ['किसान पंजीकरण', 'किसान ऑर्डर जोड़ें', 'FPO किसान देखें', 'वॉइस संदेश', 'टेक्स्ट संदेश', 'Excel शीट अपलोड', 'AI सहायता'],
-  te: ['రైతు నమోదు', 'రైతు ఆర్డర్ జోడించండి', 'FPO రైతులను చూడండి', 'వాయిస్ మెసేజ్', 'టెక్స్ట్ మెసేజ్', 'Excel షీట్ అప్‌లోడ్', 'AI సహాయం'],
-  kn: ['ರೈತರ ನೋಂದಣಿ', 'ರೈತರ ಆರ್ಡರ್ ಸೇರಿಸಿ', 'FPO ರೈತರನ್ನು ನೋಡಿ', 'ಧ್ವನಿ ಸಂದೇಶ', 'ಪಠ್ಯ ಸಂದೇಶ', 'Excel ಶೀಟ್ ಅಪ್‌ಲೋಡ್', 'AI ಸಹಾಯ'],
+  en: ['Add Farmer', 'Farmer Order', 'FPO Order', 'View FPO Farmers', 'Voice Message', 'Text Message', 'Excel Sheet Upload', 'AI Support'],
+  hi: ['किसान पंजीकरण', 'किसान ऑर्डर जोड़ें', 'FPO ऑर्डर', 'FPO किसान देखें', 'वॉइस संदेश', 'टेक्स्ट संदेश', 'Excel शीट अपलोड', 'AI सहायता'],
+  te: ['రైతు నమోదు', 'రైతు ఆర్డర్ జోడించండి', 'FPO ఆర్డర్', 'FPO రైతులను చూడండి', 'వాయిస్ మెసేజ్', 'టెక్స్ట్ మెసేజ్', 'Excel షీట్ అప్‌లోడ్', 'AI సహాయం'],
+  kn: ['ರೈತರ ನೋಂದಣಿ', 'ರೈತರ ಆರ್ಡರ್ ಸೇರಿಸಿ', 'FPO ಆರ್ಡರ್', 'FPO ರೈತರನ್ನು ನೋಡಿ', 'ಧ್ವನಿ ಸಂದೇಶ', 'ಪಠ್ಯ ಸಂದೇಶ', 'Excel ಶೀಟ್ ಅಪ್‌ಲೋಡ್', 'AI ಸಹಾಯ'],
 };
 const farmerActionsForRole = (role, language) => (role === 'fpo' ? fpoFarmerActions : farmerActions)[language];
 
@@ -500,7 +500,7 @@ test('FPO and VLE see role-specific farmer service lists in every supported lang
           vleMenu.data.attributes.message.interactive.action.sections[0].rows,
           (row) => row.id,
         ),
-        ['register', 'order', 'farmers', 'voice', 'text', 'excel', 'ai'].map(
+        ['register', 'order', 'order-self', 'farmers', 'voice', 'text', 'excel', 'ai'].map(
           (action) => `vle-services/${language}/${action}`,
         ),
       );
@@ -516,12 +516,13 @@ test('FPO and VLE see role-specific farmer service lists in every supported lang
       for (const [action, expectedKey] of [
         ['register', '@whatsapp/send-business-flow'],
         ['order', '@whatsapp/send-business-flow'],
+        ['order-self', '@whatsapp/send-business-flow'],
         ['farmers', '@whatsapp/send-button-message'],
       ]) {
         const actionRuntime = runtime({ dashboardRole: role });
         await actionRuntime.start();
         await actionRuntime.click(language);
-        const actionIndex = ['register', 'order', 'farmers'].indexOf(action);
+        const actionIndex = ['register', 'order', 'order-self', 'farmers'].indexOf(action);
         const replyId = `vle-services/${language}/${action}`;
         await receiveMenuOption(actionRuntime, {
           id: replyId,
@@ -570,7 +571,7 @@ test('legacy VLE action lists are replaced with role-specific farmer labels', as
     );
     assert.deepEqual(
       menuOptions(menu).map((row) => row.id),
-      ['register', 'order', 'farmers', 'voice', 'text', 'excel', 'ai'].map(
+      ['register', 'order', 'order-self', 'farmers', 'voice', 'text', 'excel', 'ai'].map(
         (action) => `vle-services/en/${action}`,
       ),
     );
@@ -738,7 +739,7 @@ test('VLE Farmer Order opens and saves without saved order nodes or menu edges',
   assert.equal(rt.session.variables.standalone_farmer_order_active, false);
   assert.equal(rt.restarts(), 0);
   assert.equal(rt.session.active, true);
-  assert.equal(rt.current().data.title, 'Services (en)');
+  assert.equal(rt.current().data.title, 'VLE farmer services (en)');
 });
 
 test('FPO Farmer Order submits by phone without looking up a farmer ID', async () => {
@@ -1316,14 +1317,14 @@ test('the verified dashboard role selects the matching farmer list action', asyn
       const expected =
         role === 'fpo'
           ? {
-              en: ['Add Farmer', 'Farmer Order', 'View FPO Farmers'],
-              hi: ['किसान पंजीकरण', 'किसान ऑर्डर जोड़ें', 'FPO किसान देखें'],
-              te: ['రైతు నమోదు', 'రైతు ఆర్డర్', 'FPO రైతులను చూడండి'],
+              en: ['Add Farmer', 'Farmer Order', 'FPO Order', 'View FPO Farmers'],
+              hi: ['किसान पंजीकरण', 'किसान ऑर्डर जोड़ें', 'FPO ऑर्डर', 'FPO किसान देखें'],
+              te: ['రైతు నమోదు', 'రైతు ఆర్డర్ జోడించండి', 'FPO ఆర్డర్', 'FPO రైతులను చూడండి'],
               kn: ['ರೈತರ ನೋಂದಣಿ', 'ರೈತರ ಆರ್ಡర్ ಸೇರಿಸಿ', 'FPO ರೈತರನ್ನು ನೋಡಿ'],
             }
           : {
-              en: ['Add Farmer', 'Farmer Order', 'View VLE Farmers'],
-              hi: ['किसान पंजीकरण', 'किसान ऑर्डर जोड़ें', 'मेरे किसान देखें'],
+              en: ['Add Farmer', 'Farmer Order', 'VLE Order', 'View VLE Farmers'],
+              hi: ['किसान पंजीकरण', 'किसान ऑर्डर जोड़ें', 'VLE ऑर्डर', 'मेरे किसान देखें'],
               te: ['రైతు నమోదు', 'రైతు ఆర్డర్', 'నా రైతులను చూడండి'],
               kn: ['ರೈತರ ನೋಂದಣಿ', 'ರೈತರ ಆರ್ಡర్ ಸೇರಿಸಿ', 'ನನ್ನ ರೈತರನ್ನು ನೋಡಿ'],
             };
@@ -1937,8 +1938,8 @@ test('FPO farmer list uses the FPO endpoint and verifies the WhatsApp sender', a
   });
   await rt.start();
   const menu = await rt.click('en');
-  assert.equal(menuOptions(menu)[2].title, 'View FPO Farmers');
-  const response = await receiveMenuOption(rt, menuOptions(menu)[2]);
+  assert.equal(menuOptions(menu)[3].title, 'View FPO Farmers');
+  const response = await receiveMenuOption(rt, menuOptions(menu)[3]);
   const listRequest = rt.requests.find(
     (request) => request.url.includes('/api/fpo/farmers') && request.method === 'GET',
   );
@@ -2152,7 +2153,7 @@ test('the WhatsApp farmer list shows a saved PIN with or without a village', asy
   });
   await rt.start();
   const menu = await rt.click('en');
-  const result = await receiveMenuOption(rt, menuOptions(menu)[2]);
+  const result = await receiveMenuOption(rt, menuOptions(menu)[3]);
   const text = messages(result).map(m => m?.text).join('\n');
   assert.match(text, /First Farmer.*PIN 500001/);
   assert.match(text, /Second Farmer.*Rampur.*PIN 506001/);

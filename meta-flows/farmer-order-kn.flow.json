@@ -17,7 +17,7 @@
                 "name": "mobile",
                 "label": "ರೈತರ ಫೋನ್ ಸಂಖ್ಯೆ",
                 "input-type": "number",
-                "required": true,
+                "required": false,
                 "pattern": "^[6-9][0-9]{9}$",
                 "helper-text": "ಮಾನ್ಯವಾದ 10-ಅಂಕಿಯ ಫೋನ್ ಸಂಖ್ಯೆಯನ್ನು ನಮೂದಿಸಿ"
               },

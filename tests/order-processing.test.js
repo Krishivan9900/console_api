@@ -17,8 +17,8 @@ function runtime(options = {}) {
     findById: async id => { calls.parent.push(id); return options.fpo; },
   };
   const productVariantModel = { findByRetailerId: async id => { calls.products.push(id); return options.products?.[id]; } };
-  const axios = { post: async (url, payload) => {
-    calls.orders.push({ url, payload });
+  const axios = { post: async (url, payload, config) => {
+    calls.orders.push({ url, payload, config });
     if (options.apiError) throw options.apiError;
     return { data: options.apiResponse ?? { success: true, orderId: 'registered-order' } };
   } };
@@ -28,6 +28,7 @@ function runtime(options = {}) {
   };
   const service = vm.runInNewContext(ts.transpileModule(sourceText, { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText, {
     console: { log() {}, warn() {} },
+    process: { env: { KRISHIVAN_INTERNAL_API_KEY: 'test-internal-key', FARMER_SERVICE_API_URL: 'https://farmer-service.test/prod/farmer-function' } },
     HTTP400Error_1: { default: BadRequest },
     user_model_1: { default: userModel },
     productVariant_model_1: { default: productVariantModel },
@@ -96,6 +97,8 @@ test('valid mappings submit the order, calculate totals, and confirm using the r
   const result = await service.productOrderProcessor(orderData());
   assert.equal(result.data.orderId, 'registered-order');
   assert.equal(calls.orders.length, 1);
+  assert.equal(calls.orders[0].url, 'https://farmer-service.test/prod/farmer-function/order');
+  assert.equal(calls.orders[0].config.headers['X-Internal-Api-Key'], 'test-internal-key');
   const payload = calls.orders[0].payload;
   assert.equal(payload.firm, fpo.phone);
   assert.equal(payload.user_id, customer.role_id);
