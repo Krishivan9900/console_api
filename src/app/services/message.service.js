@@ -982,6 +982,7 @@ class MessageService {
             timeout: 10000,
             headers: {
                 'X-Internal-Api-Key': internalApiKey,
+                'X-WhatsApp-Sender': from,
                 'Content-Type': 'application/json'
             }
         };

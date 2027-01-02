@@ -110,7 +110,7 @@ function parseFarmerOrderSubmission(message, expectedFlowToken, options = {}) {
   const mobile = normalizeFarmerMobile(values.mobile);
   const product = typeof values.product === 'string' ? values.product.trim() : '';
 
-  if (!options.allowMissingMobile && !mobile) {
+  if (!mobile && (!options.allowMissingMobile || String(values.mobile ?? '').trim())) {
     return { error: 'Enter a valid 10-digit Indian mobile number.' };
   }
   if (!product || product.length > 200) {

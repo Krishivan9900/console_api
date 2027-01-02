@@ -99,6 +99,7 @@ test('valid mappings submit the order, calculate totals, and confirm using the r
   assert.equal(calls.orders.length, 1);
   assert.equal(calls.orders[0].url, 'https://farmer-service.test/prod/farmer-function/order');
   assert.equal(calls.orders[0].config.headers['X-Internal-Api-Key'], 'test-internal-key');
+  assert.equal(calls.orders[0].config.headers['X-WhatsApp-Sender'], orderData().from);
   const payload = calls.orders[0].payload;
   assert.equal(payload.firm, fpo.phone);
   assert.equal(payload.user_id, customer.role_id);
