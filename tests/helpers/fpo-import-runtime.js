@@ -297,6 +297,7 @@ function runtime(options = {}) {
           return 1;
         },
       },
+      whatsappCheckout: options.whatsappCheckout || { handle: async () => null },
       ChatSessionModel: sessions,
       ...require('../../src/app/services/chatbot/i18n'),
     },

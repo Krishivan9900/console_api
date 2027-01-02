@@ -489,7 +489,7 @@ const menuFlow = async ({ bot, session, incomingId, incomingText, message }) => 
                 currentNode: vleMenu,
             });
         }
-        const farmerServiceReply = /^vle-services\/(en|hi|te|kn)\/(voice|text|excel|ai)$/.exec(incomingId);
+        const farmerServiceReply = /^vle-services\/(en|hi|te|kn)\/(voice|text|excel|ai|checkout)$/.exec(incomingId);
         if (
             farmerServiceReply &&
             ['service', 'vle_action'].includes(currentNode?.data?.attributes?.variable)
@@ -523,7 +523,7 @@ const menuFlow = async ({ bot, session, incomingId, incomingText, message }) => 
                     ),
                 };
             }
-            if (action !== 'excel' && !process.env.OPENAI_API_KEY?.trim()) {
+            if (!['excel', 'checkout'].includes(action) && !process.env.OPENAI_API_KEY?.trim()) {
                 return {
                     type: 'text',
                     text: farmerInputPrompts[language].unavailable,
@@ -539,6 +539,17 @@ const menuFlow = async ({ bot, session, incomingId, incomingText, message }) => 
                 ...(message?.id ? { whatsapp_message_id: message.id } : {}),
             };
             await chatSession_model_1.default.update(session.id, { variables: updatedVariables });
+            if (action === 'checkout') {
+                const prompts = {
+                    en: 'Choose products in the catalogue and send the cart. Review delivery and the total before placing your order.',
+                    hi: 'कैटलॉग में उत्पाद चुनकर कार्ट भेजें। ऑर्डर देने से पहले डिलीवरी और कुल राशि जाँचें।',
+                    te: 'కాటలాగ్‌లో ఉత్పత్తులు ఎంచుకుని కార్ట్ పంపండి. ఆర్డర్ చేసే ముందు డెలివరీ మరియు మొత్తం తనిఖీ చేయండి.',
+                    kn: 'ಕ್ಯಾಟಲಾಗ್‌ನಲ್ಲಿ ಉತ್ಪನ್ನಗಳನ್ನು ಆಯ್ಕೆ ಮಾಡಿ ಕಾರ್ಟ್ ಕಳುಹಿಸಿ. ಆರ್ಡರ್ ಮಾಡುವ ಮೊದಲು ವಿತರಣೆ ಮತ್ತು ಮೊತ್ತ ಪರಿಶೀಲಿಸಿ.',
+                };
+                return { type: 'interactive', interactive: {
+                    type: 'catalog_message', body: { text: prompts[language] }, action: { name: 'catalog_message' },
+                } };
+            }
             if (action === 'excel') {
                 return require('../uploadMenu').uploadPrompt(message?.from, updatedVariables);
             }

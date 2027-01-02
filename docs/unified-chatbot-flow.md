@@ -66,7 +66,26 @@ This change requires the updated API, with no flow reimport or database migratio
 
 English, Hindi, Telugu and Kannada registration offer nine roles, including **FPO** and **VLE**. FPO verifies GST. VLE asks for name, optional email, location and optional photo, with no GST question or verification. A successful FPO or VLE registration goes to the farmer services menu; neither role is prompted to upload an Excel file. Other roles continue directly from their welcome to services. Existing users choose a service language. GST validation still uses the supplied AWS GST verification endpoint; registration, local user lookup, and catalog search use `https://nlnc7g62lm2rvsk7gm3gtjxug40yvclm.lambda-url.ap-south-1.on.aws`.
 
-After language selection, FPO and VLE users receive a WhatsApp list with **Add Farmer**, **Farmer Order**, the role-specific **View FPO Farmers** or **View VLE Farmers**, **Voice Message**, **Text Message**, **Excel Sheet Upload**, and **AI Support**. The existing farmer-list action is retained and uses the matching `/api/fpo/farmers` or `/api/vle/farmers` endpoint for the sender.
+After language selection, FPO and VLE users receive a WhatsApp list with **Add Farmer**, **Farmer Order**, the role-specific **View FPO Farmers** or **View VLE Farmers**, **Voice Message**, **Text Message**, **Excel Sheet Upload**, **AI Support** and **FPO purchase** or **Book for farmer**. The existing farmer-list action uses the matching `/api/fpo/farmers` or `/api/vle/farmers` endpoint for the sender.
+
+### Marketplace checkout
+
+The runtime menu action `vle-services/{language}/checkout` opens the connected WhatsApp catalogue. The product-only **Farmer Order** form still records an enquiry without billing anyone. A native cart from a verified FPO or VLE starts checkout even if the sender opened the catalogue directly.
+
+| Action | Buyer | Farmer Service path | Result |
+| --- | --- | --- | --- |
+| FPO purchase | The verified FPO | `/api/fpo/orders` | The FPO sees the order in Marketplace Orders and the invoice in Purchase Invoices. Confirm receipt after delivery to add FPO stock. |
+| Book for farmer | The registered farmer selected by the VLE | `/api/vle/farmers/{mobile}/requirements` | The Krishivan sales invoice names the farmer as buyer. The sale is attributed to the VLE under the configured commission rules. |
+
+The bot maps each retailer ID through the synced catalogue, collects a farmer mobile for VLE sales and asks for a delivery address. It appends `/preview` to the path to get current prices and the total including delivery. **Place order** submits the cart, address and quote ID and deducts company stock. **Cancel** discards the draft. After a timeout, **Check order** retries the same confirmed cart with the same key. Sending a fresh cart starts a new purchase. An active draft is scoped to the sender and receiving WhatsApp number in `whatsapp_checkouts` for 30 minutes.
+
+Release the Farmer Service checkout routes first. Configure the console with `META_APP_SECRET` from the Meta app, `KRISHIVAN_INTERNAL_API_KEY`, the matching Farmer Service base URL (`FARMER_SERVICE_BASE_URL`), a connected WhatsApp catalogue and synced marketplace variants. The new checkout uses the runtime menu and existing catalogue, with no new published form.
+
+Keep the app secret in server configuration. The webhook subscription token (`META_WEBHOOK_VERIFY_TOKEN`) serves a separate purpose. With the app secret configured, the console checks [Meta's signature](https://developers.facebook.com/docs/graph-api/webhooks/getting-started) on the original JSON bytes before enqueueing any webhook POST. Missing or invalid signatures return `403`. Without the secret, existing unrelated messages still work and partner checkout stays disabled. The worker accepts checkout verification only from the queue metadata set by the HTTP service.
+
+Test locally with `node --test tests/whatsapp-checkout.test.js tests/meta-webhook-queue.test.js tests/unified-chatbot-flow.test.js`.
+
+### Registration and enquiry forms
 
 The backend sends stable reply IDs (`vle-services/{language}/{action}`); Add Farmer, Farmer Order and View Farmers retain their graph connections, while voice/text capture, Excel upload and AI Support are handled directly at runtime. The visible farmer-list title and farmer API routes are selected from the dashboard role. Farmer Order also has a standalone runtime fallback when an older graph lacks its order node or menu edge.
 

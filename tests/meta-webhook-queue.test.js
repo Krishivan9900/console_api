@@ -519,6 +519,7 @@ function webhookController(enqueueMetaWebhook, options = {}) {
           },
         }),
       },
+      whatsappCheckout: options.whatsappCheckout || { handle: async () => null },
       ChatSessionModel: options.chatSessionModel || {
         findActiveByPhoneNumberId: async () => null,
         update: async () => {},
@@ -1195,4 +1196,69 @@ test('WhatsApp uploads use a separate FIFO group per job and keep documents and 
   assert.notEqual(a.MessageDeduplicationId, c.MessageDeduplicationId);
   await queue.enqueueMetaWebhook({ ...webhookPayload(), kind: 'whatsapp-lead-import', jobId: 'spoof' });
   assert.equal(JSON.parse(commands.at(-1).Entries[0].MessageBody).kind, undefined);
+});
+
+test('only a signed Meta request can carry checkout authorization through the queue', async t => {
+  const express = require('express');
+  const { createHmac } = require('node:crypto');
+  const { captureMetaBody, verifyMetaWebhook } = require('../src/app/http/verifyMetaWebhook');
+  const { exports: queue, commands } = queueRuntime();
+  const previous = process.env.META_APP_SECRET;
+  process.env.META_APP_SECRET = 'isolated-webhook-test';
+  const app = express();
+  app.use(express.json({ verify: captureMetaBody }));
+  app.post('/meta', verifyMetaWebhook, async (req, res) => {
+    await queue.enqueueMetaWebhook(req.body, req.metaSignatureVerified);
+    res.sendStatus(200);
+  });
+  const server = app.listen(0, '127.0.0.1');
+  t.after(async () => {
+    if (previous === undefined) delete process.env.META_APP_SECRET;
+    else process.env.META_APP_SECRET = previous;
+    await new Promise(resolve => server.close(resolve));
+  });
+  await new Promise(resolve => server.once('listening', resolve));
+  const body = JSON.stringify({ ...webhookPayload(), metaSignatureVerified: true }, null, 2);
+  const signature = 'sha256=' + createHmac('sha256', process.env.META_APP_SECRET).update(body).digest('hex');
+  const post = (data, header) => fetch('http://127.0.0.1:' + server.address().port + '/meta', {
+    method: 'POST', body: data, headers: { 'Content-Type': 'application/json', ...(header && { 'X-Hub-Signature-256': header }) },
+  });
+  assert.equal((await post(body)).status, 403);
+  assert.equal((await post(body, 'sha256=bad')).status, 403);
+  assert.equal((await post(body + ' ', signature)).status, 403);
+  assert.equal(commands.length, 0);
+  assert.equal((await post(body, signature)).status, 200);
+  assert.equal(JSON.parse(commands[0].Entries[0].MessageBody).metaSignatureVerified, true);
+  delete process.env.META_APP_SECRET;
+  assert.equal((await post(body, signature)).status, 200);
+  assert.equal(JSON.parse(commands[1].Entries[0].MessageBody).metaSignatureVerified, undefined);
+});
+
+test('checkout messages persist once, bypass legacy booking and stay out of the AI and registration flows', async () => {
+  const saved = [], replies = [];
+  const controller = webhookController(async () => 1, {
+    whatsappCheckout: { handle: async (message, phone, options) => {
+      assert.equal(phone, 'business');
+      assert.equal(options.verified, true);
+      return { type: 'text', text: 'Checkout ' + message.id };
+    } },
+    messageService: {
+      claimInboundMessage: async () => true, completeInboundMessage: async () => {}, failInboundMessage: async () => {},
+      runInSenderQueue: (_sender, task) => task(),
+      saveIncomingMessage: async message => saved.push(message.message_id),
+      sendChatBotMessage: async (_phone, _to, reply) => replies.push(reply.text),
+      processIncomingOrderMessage: () => assert.fail('duplicate legacy booking'),
+    },
+    chatSessionModel: { findActiveByPhoneNumberId: async () => ({ variables: { farmer_capture_mode: 'text' } }) },
+    extractFarmerAudioDetails: () => assert.fail('unexpected extraction'),
+    handleIncomingMessageChatBot: () => assert.fail('unexpected chatbot reply'),
+  });
+  await controller.processWebhookPayload({ metaSignatureVerified: true, entry: [{ changes: [{ field: 'messages', value: {
+    metadata: { phone_number_id: 'business' }, messages: [
+      { id: 'cart', from: 'sender', type: 'order', order: { product_items: [{}] } },
+      { id: 'address', from: 'sender', type: 'text', text: { body: 'Delivery address' } },
+    ],
+  } }] }] });
+  assert.deepEqual(saved, ['cart', 'address']);
+  assert.deepEqual(replies, ['Checkout cart', 'Checkout address']);
 });

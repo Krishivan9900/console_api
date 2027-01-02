@@ -3,6 +3,7 @@
 const { findDashboardUploader } = require('../dashboardUploader');
 
 const { chatbotText, isKannada } = require('./i18n');
+const checkoutText = require('./checkoutText');
 
 const titles = {
   vle: { en: 'VLE farmer upload', hi: 'VLE किसान अपलोड', te: 'VLE రైతు అప్‌లోడ్', kn: 'VLE ರೈತರ ಅಪ್‌ಲೋಡ್' },
@@ -95,7 +96,7 @@ function farmerActionsList(response, language, role) {
             rows: actionsForRole(language, role).map(([action, title]) => ({
               id: `vle-services/${language}/${action}`,
               title,
-              description: '',
+              description: ['order', 'checkout'].includes(action) ? (checkoutText[language] || checkoutText.en)[action] : '',
             })),
           },
         ],
