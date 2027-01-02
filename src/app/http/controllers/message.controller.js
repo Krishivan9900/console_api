@@ -25,24 +25,28 @@ class MessageController {
         const voiceFarmerCancelId = 'voice-farmer:cancel';
         const aiSupportPrompts = {
             en: {
-                question: 'Please send a text question or crop image, or send menu to return to the options.',
-                unavailable: 'AI support is unavailable right now. Please try again later or send menu to return to the options.',
-                imageUnavailable: 'We could not analyze that image right now. Please try another clear crop photo or send menu to return to the options.',
+                question: 'Please send a text question or crop image. *Help:* Send *menu* to see the options list.',
+                unavailable: 'AI support is unavailable right now. Please try again later. *Help:* Send *menu* to see the options list.',
+                imageUnavailable: 'We could not analyze that image right now. Please try another clear crop photo. *Help:* Send *menu* to see the options list.',
+                answerHint: '*Help:* Send *menu* to see the options list.',
             },
             hi: {
-                question: 'कृपया अपना सवाल लिखें या फसल की तस्वीर भेजें। विकल्पों पर लौटने के लिए menu भेजें।',
-                unavailable: 'AI सहायता अभी उपलब्ध नहीं है। कृपया बाद में फिर कोशिश करें या विकल्पों पर लौटने के लिए menu भेजें।',
-                imageUnavailable: 'तस्वीर का विश्लेषण नहीं हो सका। कृपया फसल की एक स्पष्ट तस्वीर भेजें या विकल्पों पर लौटने के लिए menu भेजें।',
+                question: 'कृपया अपना सवाल लिखें या फसल की तस्वीर भेजें। *मदद:* विकल्पों की सूची देखने के लिए *menu* भेजें।',
+                unavailable: 'AI सहायता अभी उपलब्ध नहीं है। कृपया बाद में फिर कोशिश करें। *मदद:* विकल्पों की सूची देखने के लिए *menu* भेजें।',
+                imageUnavailable: 'तस्वीर का विश्लेषण नहीं हो सका। कृपया फसल की एक स्पष्ट तस्वीर भेजें। *मदद:* विकल्पों की सूची देखने के लिए *menu* भेजें।',
+                answerHint: '*मदद:* विकल्पों की सूची देखने के लिए *menu* भेजें।',
             },
             te: {
-                question: 'దయచేసి మీ ప్రశ్నను టైప్ చేయండి లేదా పంట ఫోటో పంపండి. ఎంపికలకు తిరిగి వెళ్లడానికి menu పంపండి.',
-                unavailable: 'AI సహాయం ప్రస్తుతం అందుబాటులో లేదు. తర్వాత మళ్లీ ప్రయత్నించండి లేదా ఎంపికలకు తిరిగి వెళ్లడానికి menu పంపండి.',
-                imageUnavailable: 'ఈ చిత్రాన్ని విశ్లేషించలేకపోయాము. స్పష్టమైన పంట ఫోటోను మళ్లీ పంపండి లేదా ఎంపికలకు తిరిగి వెళ్లడానికి menu పంపండి.',
+                question: 'దయచేసి మీ ప్రశ్నను టైప్ చేయండి లేదా పంట ఫోటో పంపండి. *సహాయం:* ఎంపికల జాబితా కోసం *menu* పంపండి.',
+                unavailable: 'AI సహాయం ప్రస్తుతం అందుబాటులో లేదు. తర్వాత మళ్లీ ప్రయత్నించండి. *సహాయం:* ఎంపికల జాబితా కోసం *menu* పంపండి.',
+                imageUnavailable: 'ఈ చిత్రాన్ని విశ్లేషించలేకపోయాము. స్పష్టమైన పంట ఫోటోను మళ్లీ పంపండి. *సహాయం:* ఎంపికల జాబితా కోసం *menu* పంపండి.',
+                answerHint: '*సహాయం:* ఎంపికల జాబితా కోసం *menu* పంపండి.',
             },
             kn: {
-                question: 'ದಯವಿಟ್ಟು ನಿಮ್ಮ ಪ್ರಶ್ನೆಯನ್ನು ಟೈಪ್ ಮಾಡಿ ಅಥವಾ ಬೆಳೆಯ ಫೋಟೋ ಕಳುಹಿಸಿ. ಆಯ್ಕೆಗಳಿಗೆ ಹಿಂತಿರುಗಲು menu ಕಳುಹಿಸಿ.',
-                unavailable: 'AI ಸಹಾಯ ಈಗ ಲಭ್ಯವಿಲ್ಲ. ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ ಅಥವಾ ಆಯ್ಕೆಗಳಿಗೆ ಹಿಂತಿರುಗಲು menu ಕಳುಹಿಸಿ.',
-                imageUnavailable: 'ಈ ಚಿತ್ರವನ್ನು ವಿಶ್ಲೇಷಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ಸ್ಪಷ್ಟವಾದ ಬೆಳೆ ಫೋಟೋವನ್ನು ಮತ್ತೆ ಕಳುಹಿಸಿ ಅಥವಾ ಆಯ್ಕೆಗಳಿಗೆ ಹಿಂತಿರುಗಲು menu ಕಳುಹಿಸಿ.',
+                question: 'ದಯವಿಟ್ಟು ನಿಮ್ಮ ಪ್ರಶ್ನೆಯನ್ನು ಟೈಪ್ ಮಾಡಿ ಅಥವಾ ಬೆಳೆಯ ಫೋಟೋ ಕಳುಹಿಸಿ. *ಸಹಾಯ:* ಆಯ್ಕೆಗಳ ಪಟ್ಟಿಯನ್ನು ನೋಡಲು *menu* ಕಳುಹಿಸಿ.',
+                unavailable: 'AI ಸಹಾಯ ಈಗ ಲಭ್ಯವಿಲ್ಲ. ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ. *ಸಹಾಯ:* ಆಯ್ಕೆಗಳ ಪಟ್ಟಿಯನ್ನು ನೋಡಲು *menu* ಕಳುಹಿಸಿ.',
+                imageUnavailable: 'ಈ ಚಿತ್ರವನ್ನು ವಿಶ್ಲೇಷಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ಸ್ಪಷ್ಟವಾದ ಬೆಳೆ ಫೋಟೋವನ್ನು ಮತ್ತೆ ಕಳುಹಿಸಿ. *ಸಹಾಯ:* ಆಯ್ಕೆಗಳ ಪಟ್ಟಿಯನ್ನು ನೋಡಲು *menu* ಕಳುಹಿಸಿ.',
+                answerHint: '*ಸಹಾಯ:* ಆಯ್ಕೆಗಳ ಪಟ್ಟಿಯನ್ನು ನೋಡಲು *menu* ಕಳುಹಿಸಿ.',
             },
         };
         const aiSupportText = (variables, key) => {
@@ -730,7 +734,10 @@ class MessageController {
                                     await sendVoiceFarmerResponse(
                                         phoneNumberId,
                                         message.from,
-                                        { type: 'text', text: result.text },
+                                        {
+                                            type: 'text',
+                                            text: `${result.text}\n\n${aiSupportText(sessionVariables, 'answerHint')}`,
+                                        },
                                         'AI support answer delivery',
                                     );
                                     return;

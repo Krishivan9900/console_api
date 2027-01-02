@@ -17,25 +17,25 @@ const farmerInputPrompts = {
     en: {
         voice: 'Please send a voice note with the farmer name, mobile number, pincode, and any location or input requirements.',
         text: 'Please type the farmer name, mobile number, pincode, and any location or input requirements in one message.',
-        ai: 'Ask a farming or Krishivan service question, or send a crop photo for analysis. Send menu to return to the options.',
+        ai: 'Ask a farming or Krishivan service question, or send a crop photo for analysis. *Help:* Send *menu* to see the options list.',
         unavailable: 'This option is not configured yet. Please contact your administrator.',
     },
     hi: {
         voice: 'किसान का नाम, मोबाइल नंबर, पिनकोड और अन्य जानकारी बोलकर एक वॉइस नोट भेजें।',
         text: 'किसान का नाम, मोबाइल नंबर, पिनकोड और अन्य जानकारी एक संदेश में लिखें।',
-        ai: 'खेती या कृषिवन सेवा से जुड़ा सवाल पूछें या फसल की तस्वीर भेजें। विकल्पों पर लौटने के लिए menu भेजें।',
+        ai: 'खेती या कृषिवन सेवा से जुड़ा सवाल पूछें या फसल की तस्वीर भेजें। *मदद:* विकल्पों की सूची देखने के लिए *menu* भेजें।',
         unavailable: 'यह विकल्प अभी कॉन्फ़िगर नहीं है। कृपया अपने व्यवस्थापक से संपर्क करें।',
     },
     te: {
         voice: 'రైతు పేరు, మొబైల్ నంబర్, పిన్‌కోడ్ మరియు ఇతర వివరాలతో వాయిస్ మెసేజ్ పంపండి.',
         text: 'రైతు పేరు, మొబైల్ నంబర్, పిన్‌కోడ్ మరియు ఇతర వివరాలను ఒక మెసేజ్‌లో టైప్ చేయండి.',
-        ai: 'వ్యవసాయం లేదా కృషివన్ సేవల గురించి ప్రశ్న అడగండి లేదా పంట ఫోటో పంపండి. ఎంపికలకు తిరిగి వెళ్లడానికి menu పంపండి.',
+        ai: 'వ్యవసాయం లేదా కృషివన్ సేవల గురించి ప్రశ్న అడగండి లేదా పంట ఫోటో పంపండి. *సహాయం:* ఎంపికల జాబితా కోసం *menu* పంపండి.',
         unavailable: 'ఈ ఎంపిక ఇంకా కాన్ఫిగర్ కాలేదు. దయచేసి మీ నిర్వాహకుడిని సంప్రదించండి.',
     },
     kn: {
         voice: 'ರೈತರ ಹೆಸರು, ಮೊಬೈಲ್ ಸಂಖ್ಯೆ, ಪಿನ್‌ಕೋಡ್ ಮತ್ತು ಇತರ ವಿವರಗಳನ್ನು ಧ್ವನಿ ಸಂದೇಶದಲ್ಲಿ ಕಳುಹಿಸಿ.',
         text: 'ರೈತರ ಹೆಸರು, ಮೊಬೈಲ್ ಸಂಖ್ಯೆ, ಪಿನ್‌ಕೋಡ್ ಮತ್ತು ಇತರ ವಿವರಗಳನ್ನು ಒಂದೇ ಸಂದೇಶದಲ್ಲಿ ಟೈಪ್ ಮಾಡಿ.',
-        ai: 'ಕೃಷಿ ಅಥವಾ ಕೃಷಿವನ್ ಸೇವೆಗಳ ಬಗ್ಗೆ ಪ್ರಶ್ನೆ ಕೇಳಿ ಅಥವಾ ಬೆಳೆಯ ಫೋಟೋ ಕಳುಹಿಸಿ. ಆಯ್ಕೆಗಳಿಗೆ ಹಿಂತಿರುಗಲು menu ಕಳುಹಿಸಿ.',
+        ai: 'ಕೃಷಿ ಅಥವಾ ಕೃಷಿವನ್ ಸೇವೆಗಳ ಬಗ್ಗೆ ಪ್ರಶ್ನೆ ಕೇಳಿ ಅಥವಾ ಬೆಳೆಯ ಫೋಟೋ ಕಳುಹಿಸಿ. *ಸಹಾಯ:* ಆಯ್ಕೆಗಳ ಪಟ್ಟಿಯನ್ನು ನೋಡಲು *menu* ಕಳುಹಿಸಿ.',
         unavailable: 'ಈ ಆಯ್ಕೆಯನ್ನು ಇನ್ನೂ ಹೊಂದಿಸಲಾಗಿಲ್ಲ. ದಯವಿಟ್ಟು ನಿಮ್ಮ ನಿರ್ವಾಹಕರನ್ನು ಸಂಪರ್ಕಿಸಿ.',
     },
 };
@@ -64,7 +64,13 @@ async function submitVleOrFpoSelfOrder({ session, message, submission }) {
     const { findDashboardUploader } = require('../../dashboardUploader');
     const internalApiKey = process.env.KRISHIVAN_INTERNAL_API_KEY?.trim();
     const sender = normalizeOrderMobile(message.from);
-    const uploader = await findDashboardUploader(message.from);
+    let uploader;
+    try {
+        uploader = await findDashboardUploader(message.from);
+    } catch (error) {
+        console.error('[Standalone farmer order] Dashboard account lookup failed:', error?.code || error?.name || 'Unknown error');
+        return { success: false, message: standaloneOrderFailure };
+    }
     const role = String(uploader?.role || session.variables?.dashboard_role || '').trim().toLowerCase();
     if (!uploader || !['vle', 'fpo'].includes(role)) {
         return { success: false, message: 'This order is available only to active VLE and FPO dashboard accounts.' };
@@ -186,17 +192,29 @@ async function submitStandaloneFarmerOrder({ session, message, submission, retur
     const phone = message.from;
     const internalApiKey = process.env.KRISHIVAN_INTERNAL_API_KEY?.trim();
     const finish = async (text, lastMessage) => {
+        const variables = {
+            ...(session.variables || {}),
+            standalone_farmer_order_active: false,
+            farmer_registration_flow_token: null,
+            whatsapp_message_id: message.id,
+        };
         await chatSession_model_1.default.update(session.id, {
-            variables: {
-                ...(session.variables || {}),
-                standalone_farmer_order_active: false,
-                farmer_registration_flow_token: null,
-                whatsapp_message_id: message.id,
-            },
+            variables,
             ...(returnNodeId ? { current_node_id: returnNodeId } : {}),
             last_message: lastMessage,
         });
-        return { type: 'text', text };
+        const language = variables.standalone_farmer_order_language || 'en';
+        const role = String(variables.dashboard_role || '').trim().toLowerCase();
+        const response = {
+            type: 'text',
+            text: `${text}\n\n*Next:* Choose an option below, or send *menu* to see the list again.`,
+        };
+        if (!['vle', 'fpo'].includes(role)) {
+            console.error('Farmer Order completed without a valid dashboard role.', { sessionId: session.id });
+            return response;
+        }
+        const options = require('../uploadMenu').farmerServicesMenu(language, role);
+        return { messages: [response, options] };
     };
     if (!phone || phone !== (session.variables?.phone_number || session.phone_number) || !internalApiKey) {
         console.error('Standalone Farmer Order is missing a verified sender or internal API key.');

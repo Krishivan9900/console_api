@@ -899,7 +899,8 @@ test('AI Support answers questions, keeps short history, and returns to the farm
   assert.equal(questions[0].question, 'How can I improve paddy yield?');
   assert.deepEqual(JSON.parse(JSON.stringify(questions[0].history)), [{ role: 'user', content: 'Old question' }]);
   assert.equal(session.variables.ai_support_history.at(-1).content, 'Check soil health before applying fertilizer.');
-  assert.equal(sent[0][2].text, 'Check soil health before applying fertilizer.');
+  assert.match(sent[0][2].text, /^Check soil health before applying fertilizer\./);
+  assert.match(sent[0][2].text, /\*Help:\* Send \*menu\* to see the options list\.$/);
 
   await sendText('wamid.ai-menu', 'menu');
   assert.equal(session.variables.ai_support_active, false);
@@ -974,7 +975,8 @@ test('AI Support downloads farmer crop images and responds in the session langua
   assert.equal(analyses[0].question, 'ఈ వరి ఆకులపై ఏమి సమస్య?');
   assert.equal(analyses[0].language, 'te');
   assert.equal(sent[0].persisted.content.image.id, 'crop-media-id');
-  assert.equal(sent[1][2].text, 'ఈ వరి ఆకులపై మచ్చలు కనిపిస్తున్నాయి.');
+  assert.match(sent[1][2].text, /^ఈ వరి ఆకులపై మచ్చలు కనిపిస్తున్నాయి\./);
+  assert.match(sent[1][2].text, /\*సహాయం:\* ఎంపికల జాబితా కోసం \*menu\* పంపండి\.$/);
   assert.equal(session.variables.ai_support_history[0].content, '[Crop image] ఈ వరి ఆకులపై ఏమి సమస్య?');
 });
 

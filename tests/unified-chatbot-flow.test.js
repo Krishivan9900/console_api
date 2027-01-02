@@ -737,6 +737,8 @@ test('VLE Farmer Order opens and saves without saved order nodes or menu edges',
   assert.equal(requirementRequest.headers['X-WhatsApp-Sender'], '919372597458');
   assert.match(requirementRequest.headers['Idempotency-Key'], /^wamid\.test\.\d+:requirement$/);
   assert(messages(savedResponse).some((message) => message?.text?.includes('Product saved successfully')));
+  assert(messages(savedResponse).some((message) => message?.text?.includes('*menu*')));
+  assert.equal(messages(savedResponse).filter((message) => message?.interactive?.type === 'list').length, 1);
   assert.equal(rt.session.variables.standalone_farmer_order_active, false);
   assert.equal(rt.restarts(), 0);
   assert.equal(rt.session.active, true);
@@ -772,6 +774,7 @@ test('FPO Farmer Order submits by phone without looking up a farmer ID', async (
   assert(!rt.requests.some((request) => request.url.includes('/api/fpo/farmers/FR12345678/requirements')));
   assert(!rt.requests.some((request) => request.url.includes('/api/vle/farmers')));
   assert(messages(saved).some((message) => message?.text?.includes('Product saved successfully')));
+  assert.equal(messages(saved).filter((message) => message?.interactive?.type === 'list').length, 1);
 });
 
 test('all nine roles register once in each language; FPO and VLE continue to farmer services', async () => {
@@ -2238,5 +2241,6 @@ test('FPO order uses a mobile directly and requires 2xx, explicit success and no
     assert.match(req.headers['Idempotency-Key'], /^wamid\.test\.\d+:requirement$/);
     assert.deepEqual(JSON.parse(JSON.stringify(req.data)), { requirements: [{ category: 'other', product_name: 'Paddy Seeds' }] });
     assert.equal(messages(reply).some(msg => /Product saved successfully/.test(msg.text)), accepted);
+    assert.equal(messages(reply).some(msg => msg?.interactive?.type === 'list'), true);
   }
 });
