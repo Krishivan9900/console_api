@@ -101,7 +101,15 @@ const executeNode = async ({ bot, session, currentNode }) => {
           : language === 'hi'
             ? 'किसान पंजीकरण'
             : 'Farmer Registration';
-    const bodyText = isOrderForm
+    const vleOrder = isOrderForm && variables.standalone_farmer_order_mode === 'self' && variables.dashboard_role === 'vle';
+    const bodyText = vleOrder
+      ? {
+          en: 'Enter the product and optional farmer mobile number. Delivery is limited to your registered VLE state.',
+          hi: 'उत्पाद दर्ज करें। किसान का मोबाइल नंबर वैकल्पिक है। डिलीवरी केवल आपके वीएलई पंजीकरण वाले राज्य में होगी।',
+          te: 'ఉత్పత్తి వివరాలు నమోదు చేయండి. రైతు మొబైల్ నంబర్ ఐచ్ఛికం. మీ VLE నమోదైన రాష్ట్రంలో మాత్రమే డెలివరీ జరుగుతుంది.',
+          kn: 'ಉತ್ಪನ್ನವನ್ನು ನಮೂದಿಸಿ. ರೈತರ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ ಐಚ್ಛಿಕ. ನಿಮ್ಮ VLE ನೋಂದಣಿಯಾದ ರಾಜ್ಯದಲ್ಲಿ ಮಾತ್ರ ವಿತರಣೆ ಮಾಡಲಾಗುತ್ತದೆ.',
+        }[language]
+      : isOrderForm
       ? {
           en: 'Enter the farmer mobile number and product to save an order.',
           hi: 'ऑर्डर सहेजने के लिए किसान का मोबाइल नंबर और उत्पाद दर्ज करें।',

@@ -85,7 +85,9 @@ async function submitVleOrFpoSelfOrder({ session, message, submission }) {
     let createdById = uploader.user_id || uploader.id;
     let targetUser = null;
 
-    if (suppliedMobile) {
+    // A VLE remains the seller even when a farmer mobile is supplied.
+    // The farmer service verifies the sender and snapshots the VLE state.
+    if (role === 'fpo' && suppliedMobile) {
         try {
             targetUser = await userModel.findByPhone(suppliedMobile);
         } catch (error) {
@@ -127,12 +129,6 @@ async function submitVleOrFpoSelfOrder({ session, message, submission }) {
             }
             firm = role === 'fpo' ? sender : firm;
         }
-    } else if (role === 'fpo') {
-        roleId = uploader.id || uploader.user_id;
-        firm = sender;
-    } else {
-        roleId = uploader.id || uploader.user_id;
-        firm = sender;
     }
 
     const productName = String(submission.data.product || '').trim();
@@ -141,6 +137,7 @@ async function submitVleOrFpoSelfOrder({ session, message, submission }) {
         productId,
         firm,
         user_id: roleId,
+        ...(role === 'vle' && { vleBooking: true, farmer_mobile: suppliedMobile }),
         type: 'input',
         status: 'IN_PROCESS',
         subtotal: 0,
@@ -171,13 +168,16 @@ async function submitVleOrFpoSelfOrder({ session, message, submission }) {
     try {
         const response = await axios.post(`${orderApiUrl}/order`, payload, {
             timeout: 10000,
-            headers: { 'X-Internal-Api-Key': internalApiKey, 'Content-Type': 'application/json' },
+            headers: { 'X-Internal-Api-Key': internalApiKey, 'X-WhatsApp-Sender': message.from, 'Content-Type': 'application/json' },
             validateStatus: () => true,
         });
         if (response.status < 200 || response.status >= 300 ||
             response.data?.success !== true || !response.data?.orderId) {
-            console.error('[Standalone farmer order] Order API rejected the request:', response.status, response.data);
-            return { success: false, message: standaloneOrderFailure };
+            console.error('[Standalone farmer order] Order API rejected the request:', response.status);
+            const message = response.status === 400 && role === 'vle'
+                ? 'Check the farmer mobile number and your VLE state. Orders must be delivered in your registered state.'
+                : standaloneOrderFailure;
+            return { success: false, message };
         }
         return {
             success: true,

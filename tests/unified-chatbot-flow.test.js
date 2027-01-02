@@ -240,6 +240,7 @@ function runtime({
     },
     { FARMER_SERVICE_BASE_URL: farmerServiceBaseUrl, ...environment },
   );
+  axiosRequest.post = (url, data, config) => axiosRequest({ url, method: 'POST', data, ...config });
   const { menuFlow } = loadModule(
     'src/app/services/chatbot/flows/menu.flow.js',
     {
@@ -247,6 +248,8 @@ function runtime({
       '@surefy/console/services/chatbot/engine/executeNode': { executeNode },
       '../uploadMenu': uploadMenu,
       axios: axiosRequest,
+      '../../../models/user.model.js': { findByPhone: async () => { throw new Error('Unexpected farmer lookup'); } },
+      '../../dashboardUploader': { findDashboardUploader: async () => ({ user_id: 'VLE-A', role: dashboardRole }) },
       '@surefy/console/utils': {
         downloadImage: async (id) => {
           downloads.push(id);
@@ -1171,6 +1174,29 @@ test('FPO GST email reaches the Render request and localized welcome in every la
 
 test.skip('lookup failures never start registration or services - flow behavior changed', async () => {
   // Lookup failure behavior has changed with updated flow
+});
+
+test('VLE orders carry the verified WhatsApp sender and keep farmer contact separate', async () => {
+  for (const mobile of ['', '9000000009']) {
+    const rt = runtime({ dashboardRole: 'vle', override: request =>
+      request.url.endsWith('/order') ? { status: 201, data: { success: true, orderId: 'ORD-1' } } : undefined });
+    await rt.start();
+    await rt.click('en');
+    const opened = await rt.receive({
+      type: 'interactive',
+      interactive: { button_reply: { id: 'vle-services/en/order-self', title: 'VLE Order' } },
+    });
+    assert.match(JSON.stringify(opened), /registered VLE state/);
+    const response = await rt.submitFlow({ mobile, product: 'Seeds' });
+    const order = rt.requests.find(r => r.url.endsWith('/order'));
+    assert.equal(order.headers['X-WhatsApp-Sender'], '919372597458');
+    assert.equal(order.headers['X-Internal-Api-Key'], 'test-internal-key');
+    assert.equal(order.data.vleBooking, true);
+    assert.equal(order.data.user_id, 'VLE-A');
+    assert.equal(order.data.createdById, 'VLE-A');
+    assert.equal(order.data.farmer_mobile, mobile);
+    assert.match(JSON.stringify(response), /ORD-1/);
+  }
 });
 
 test('a VLE Farmer Order button opens the dedicated order Flow screen', async () => {
